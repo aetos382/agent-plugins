@@ -1,6 +1,6 @@
 ---
 name: feature-testing
-description: This skill should be used when the user asks to "write a test for a feature", "add a scenario", "edit scenarios.json", "write test.sh", "add a negative test", "write duplicate.sh", "add an idempotency test", "change the architectures a feature is tested on", "add or drop a base image the repository tests on", "add an architecture to the repository", "change the runner of an architecture", or otherwise works on files under `test/<feature>/` or a Feature's job in the CI workflow in a Dev Container Features repository. Explains how `devcontainer features test` discovers and runs tests and how to cover failure paths it cannot express.
+description: This skill should be used when the user asks to "write a test for a feature", "add a scenario", "edit scenarios.json", "write test.sh", "add a negative test", "write duplicate.sh", "add an idempotency test", "change the architectures a feature is tested on", "add or drop a base image the repository tests on", "add an architecture to the repository", "change the runner of an architecture", or otherwise works on files under `test/<feature>/` in a Dev Container Features repository. Explains how `devcontainer features test` discovers and runs tests and how to cover failure paths it cannot express.
 ---
 
 # Testing Dev Container Features
@@ -17,8 +17,9 @@ Tests live in `test/<id>/`, mirroring `src/<id>/`. They run with `devcontainer f
 | `test/<id>/duplicate.sh` | Duplicate | Installs the Feature twice, first with option values the CLI picks and then with the defaults; the values are exposed as `<OPTION>` and `<OPTION>__DEFAULT`. |
 | `test/_global/scenarios.json` | Global scenario | Scenarios spanning several Features. |
 | `test/<id>/negative-tests.md` | Manual | Cases the CLI cannot express, run by `docker run`: failures, and second runs that the duplicate test cannot exercise. See below. |
+| `test/<id>/architectures.json` | Architectures | Not read by the CLI. Lists the architectures CI tests the Feature on; see "Architectures and CI" below. |
 
-`test.sh` and a `scenarios.json` with at least one scenario are mandatory for every Feature, and `test/_global/scenarios.json`, when it exists, needs at least one scenario too. `test-feature.yaml` fails without them: the CLI itself fails the auto-generated run without `test.sh`, but passes when no scenario runs. Every Feature also needs a job in the CI workflow, which names the architectures to test on (see "Test jobs" below); the global scenarios need one too.
+`test.sh` and a `scenarios.json` with at least one scenario are mandatory for every Feature, and `test/_global/scenarios.json`, when it exists, needs at least one scenario too. `test-feature.yaml` fails without them: the CLI itself fails the auto-generated run without `test.sh`, but passes when no scenario runs. Every Feature also needs an `architectures.json`, which names the architectures to test on (see "Architectures and CI" below); the global scenarios need one too.
 
 Make every test script executable, following the rule in the `new-feature` skill: `chmod +x`, then record the mode with `git add --chmod=+x <files>`, since Git does not pick up the bit on Windows or with `core.fileMode=false`. Tell the user that this stages the files.
 
@@ -34,46 +35,32 @@ Make every test script executable, following the rule in the `new-feature` skill
    - The values the CLI picks fail on some base image, which fails the build. A Feature for one distribution refuses them on the others; so does any option whose valid values depend on the base image, such as a mirror URL.
    - The runs that matter are two runs with values set. The CLI never does that: its last run always uses the defaults, and for options without `enum` or `proposals` its first run does too. A Feature whose defaults do nothing is the usual case.
 6. **Failure paths** (`negative-tests.md`): invalid option values, verification failures, a missing dependency on an image without `apt-get`, and, for a Feature for one distribution, the refusal on the others.
-7. **No-op paths** (scenario): when the Feature warns and changes nothing on a supported architecture, a scenario that turns the option on, on an image of a distribution the Feature is for. `test.sh` cannot cover this, because it runs with the default options, which do nothing anyway. The scenario runs on every architecture of the job, so its script branches on `uname -m`: where the Feature works, assert the effect; where it does not, assert that nothing changed.
+7. **No-op paths** (scenario): when the Feature warns and changes nothing on a supported architecture, a scenario that turns the option on, on an image of a distribution the Feature is for. `test.sh` cannot cover this, because it runs with the default options, which do nothing anyway. The scenario runs on every architecture in `architectures.json`, so its script branches on `uname -m`: where the Feature works, assert the effect; where it does not, assert that nothing changed.
 
-Scenarios pin their own `image`, so they run once per architecture rather than once per base image. Use only images of the `baseImage` matrix, the repository's list of supported base images, written as they are there (including any digest), both for `image` and for the `FROM` of a scenario's Dockerfile. It is in the reusable workflow called by the test jobs of the CI workflow (usually `test-feature.yaml`); "Where a repository's platforms are defined" in `${CLAUDE_PLUGIN_ROOT}/skills/feature-authoring/references/supported-platforms.md` says where to read it when the CI workflow has no test job or does not exist, and when to stop because it cannot be read from the workflow the test jobs call. Spread scenarios across its releases instead of putting all of them on one image. A scenario on any other image suggests support for a release that CI does not otherwise test, and it fails unrelated pull requests once that image stops being updated or is removed. Images in the examples of this skill are illustrations taken from the initial values of the `init-repository` template; take the ones to use from the repository's matrix.
+Scenarios pin their own `image`, so they run once per architecture rather than once per base image. Use only images of the `baseImage` matrix, the repository's list of supported base images, written as they are there (including any digest), both for `image` and for the `FROM` of a scenario's Dockerfile. It is in the reusable workflow `test-feature.yaml`, which the CI workflow calls; "Where a repository's platforms are defined" in `${CLAUDE_PLUGIN_ROOT}/skills/feature-authoring/references/supported-platforms.md` says where to read it when that file does not exist. Spread scenarios across its releases instead of putting all of them on one image. A scenario on any other image suggests support for a release that CI does not otherwise test, and it fails unrelated pull requests once that image stops being updated or is removed. Images in the examples of this skill are illustrations taken from the initial values of the `init-repository` template; take the ones to use from the repository's matrix.
 
 To add or remove a base image or an architecture of the repository, or to change a runner, follow "Changing a repository's lists" in `supported-platforms.md`, which says what else changes with each.
 
-## Test jobs
+## Architectures and CI
 
-The CLI does not decide where tests run; the CI workflow does. The CI workflow is the workflow under `.github/workflows/` with the line `# dev-container-feature-development: ci`, usually `ci.yaml`; find it by that line, not by its file name, and never edit or remove the line. When no workflow has it, suggest the `init-repository` skill, which creates the CI workflow. When the user declines, work on the files under `test/` only and do not edit any workflow, even one that tests the other Features: this plugin edits no workflow but the CI workflow it manages. Tell the user that the Feature has no test job until `init-repository` has run. The CI workflow has one job per Feature, named `test-<id>`, which calls the reusable workflow `.github/workflows/test-feature.yaml`:
-
-```yaml
-  test-mytool:
-    uses: ./.github/workflows/test-feature.yaml
-    with:
-      feature: mytool
-      architectures: '["amd64", "arm64"]'
-```
+The CLI does not decide where tests run; the CI workflow does. The CI workflow is the workflow under `.github/workflows/` with the line `# dev-container-feature-development: ci`, usually `ci.yaml`; find it by that line, not by its file name. It belongs to this plugin, and the `init-repository` skill replaces it with its template: do not edit it. It lists every Feature under `src/`, and `_global` when `test/_global/scenarios.json` exists, and calls the reusable workflow `.github/workflows/test-feature.yaml` once for each, so adding, removing, or renaming a Feature needs no change to it. When no workflow has the line, suggest the `init-repository` skill, which creates the CI workflow. When the user declines, work on the files under `test/` only and do not edit any workflow, even one that tests the other Features: this plugin edits no workflow but those it manages. Tell the user that CI does not test the Feature until `init-repository` has run.
 
 `test-feature.yaml` runs the Feature's auto-generated and duplicate tests once per architecture and base image, and its scenarios once per architecture, each on a native runner of that architecture. Negative tests are not run by the workflow.
 
-`architectures` is a JSON array of keys of `RUNNERS` in `test-feature.yaml`, in single quotes; those keys are the architectures the repository supports. List every one of them unless the upstream publishes no build for one (see the `feature-authoring` skill). The input is required and has no default, so that the architectures a Feature is tested on are always stated rather than implied. The workflow fails on an empty list, a duplicate, or a name that is not a key of `RUNNERS`.
+Each Feature lists the architectures to test it on in `test/<id>/architectures.json`, a JSON array of keys of `RUNNERS` in `test-feature.yaml`:
 
-When `test/_global/scenarios.json` exists, a job named `test-global` does the same with `feature: _global`. List only the architectures that every Feature used by the global scenarios supports.
+```json
+["amd64", "arm64"]
+```
 
-A Feature cannot have the ID `global`, since its job would take the name `test-global`.
+The keys of `RUNNERS` are the architectures the repository supports. List every one of them unless the upstream publishes no build for one (see the `feature-authoring` skill). The file is required and there is no default, so that the architectures a Feature is tested on are always stated rather than implied. The workflow fails when the file is missing or is not strict JSON, and on an empty list, a duplicate, or a name that is not a key of `RUNNERS`. The CLI does not read the file.
 
-Every job must also be listed under `needs` of the workflow's aggregate job, the job with the ID `ci-passed`, which runs with `if: always()` and fails unless every job under its `needs` succeeded, so that one check stands for all of them. Find it by that ID, not by what its `needs` lists, and do not change the ID. Do not add another aggregate job. On every run, `ci-passed` also fails when a job of the workflow is missing from its `needs`, or when a Feature under `src/` (or `test/_global/scenarios.json`) has no job that passes its ID as `feature`, so a change below that leaves either behind fails CI. When the CI workflow has no job `ci-passed`, do not create one here: tell the user that the test job is not part of any aggregate job, and suggest the `init-repository` skill.
+When `test/_global/scenarios.json` exists, `test/_global/architectures.json` does the same for the global scenarios. List only the architectures that every Feature used by the global scenarios supports.
 
-- **Adding a Feature**: add its `test-<id>` job and add `test-<id>` to `needs` of `ci-passed`.
-- **Removing a Feature**: remove its job and its entry in `needs`, and check whether the global scenarios used it.
-- **Renaming a Feature**: change the job name, `feature`, and the entry in `needs`. The new ID cannot be `global`.
-- **Before removing or renaming a Feature**: its job goes away or changes its name, and so do the names of its checks, which branch rules may require. Read the required status checks of the default branch:
-
-  ```bash
-  gh api "repos/<owner>/<repo>/rules/branches/<default branch>" \
-    --jq '.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context'
-  ```
-
-  When one of them is the job's name or starts with it (the checks of a job that calls a reusable workflow carry the job's name as a prefix), tell the user that the rules have to be changed, and that the pull request cannot be merged until they are; changing them is the user's step. The command does not see classic branch protection and can fail for lack of permission; then say that the required checks could not be read. Make the change in either case.
-- **Changing the architectures of a Feature**: change the `uname -m` branches of `install.sh` and the Limitations of `NOTES.md` together with `architectures`, following the `feature-authoring` skill, since all three must agree. Leave out an architecture only when the upstream publishes no build for it. When the global scenarios use the Feature, narrow or extend `architectures` of `test-global` so that it lists the architectures that every Feature used by the global scenarios supports.
+- **Adding a Feature**: write its `architectures.json` along with its other test files.
+- **Removing a Feature**: remove `test/<id>/` along with `src/<id>/`, and check whether the global scenarios used it.
+- **Renaming a Feature**: move `test/<id>/` along with `src/<id>/`, and update the global scenarios that use it.
+- **Changing the architectures of a Feature**: change the `uname -m` branches of `install.sh` and the Limitations of `NOTES.md` together with `architectures.json`, following the `feature-authoring` skill, since all three must agree. Leave out an architecture only when the upstream publishes no build for it. When the global scenarios use the Feature, narrow or extend `test/_global/architectures.json` so that it lists the architectures that every Feature used by the global scenarios supports.
 
 ## Writing assertion scripts
 

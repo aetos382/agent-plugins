@@ -1,10 +1,13 @@
 # Do not edit or remove the next line. The dev-container-feature-development plugin
 # recognizes the workflow it manages by that line, whatever the name of this file.
 # dev-container-feature-development: ci
+#
+# This workflow belongs to the dev-container-feature-development plugin: its init-repository skill
+# replaces the whole file with its template. Put jobs of your own in another workflow.
 name: "CI"
-# No paths or branches filter on pull_request by default: when branch rules require the aggregate
-# job `ci-passed` further below, a run that is skipped never reports it, and the pull request
-# stays blocked.
+# No paths or branches filter on pull_request: when branch rules require the aggregate job
+# `ci-passed` further below, a run that is skipped never reports it, and the pull request stays
+# blocked.
 on:
   push:
     branches:
@@ -16,18 +19,6 @@ permissions:
   contents: read
 
 jobs:
-  # One job per Feature under src/, named test-<id>, that calls test-feature.yaml with the Feature's ID
-  # and the architectures to test it on, for example:
-  #
-  #   test-mytool:
-  #     uses: ./.github/workflows/test-feature.yaml
-  #     with:
-  #       feature: mytool
-  #       architectures: '["amd64", "arm64"]'
-  #
-  # When test/_global/scenarios.json exists, a job named test-global does the same with the feature
-  # _global and the architectures that every Feature used by the global scenarios supports.
-
   validate:
     runs-on: ubuntu-latest
     steps:
@@ -65,74 +56,76 @@ jobs:
           printf 'Checking %s\n' "${files[@]}"
           shellcheck -- "${files[@]}"
 
+  # Lists what the test job tests: every Feature under src/, and _global when
+  # test/_global/scenarios.json exists. A Feature added to src/ is tested with no change here.
+  features:
+    runs-on: ubuntu-latest
+    outputs:
+      targets: ${{ steps.list.outputs.targets }}
+    steps:
+      - uses: actions/checkout@__CHECKOUT_REF__
+
+      - name: "List the Features to test"
+        id: list
+        run: |
+          set -euo pipefail
+          targets=()
+          for json in src/*/devcontainer-feature.json; do
+            [ -e "${json}" ] || continue
+            id="${json#src/}"
+            targets+=("${id%/devcontainer-feature.json}")
+          done
+          if [ -e test/_global/scenarios.json ]; then
+            targets+=(_global)
+          fi
+          # ShellCheck does not see that $ARGS belongs to jq, where it is meant to stay unexpanded.
+          # shellcheck disable=SC2016
+          json="$(jq -nc '$ARGS.positional' --args ${targets[@]+"${targets[@]}"})"
+          echo "targets=${json}" >> "${GITHUB_OUTPUT}"
+          echo "Targets: ${json}"
+
+  # Tests each Feature with test-feature.yaml, on the architectures in test/<id>/architectures.json.
+  # The jobs that each call generates do not count toward the limit of 256 jobs of this matrix.
+  test:
+    needs: features
+    # A matrix with no values fails the run, so the job is skipped until the first Feature is added.
+    if: needs.features.outputs.targets != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        feature: ${{ fromJSON(needs.features.outputs.targets) }}
+    uses: ./.github/workflows/test-feature.yaml
+    with:
+      feature: ${{ matrix.feature }}
+
   # Aggregates every other job of this workflow into a single check, so that branch rules can require
-  # this one check and need no change whenever a job is added or renamed. Every other job must be
-  # listed under `needs`, and every Feature under `src/` must have its `test-<id>` job; the last step
-  # fails when either is not so.
-  #
-  # Keep the job ID `ci-passed`: the dev-container-feature-development plugin finds this job by it.
-  # Branch rules refer to the check by its name, which is the job ID unless a `name` key is added.
+  # this one check and need no change when a Feature is added. Branch rules refer to the check by its
+  # name, which is the job ID.
   ci-passed:
     runs-on: ubuntu-latest
     if: always()
     needs:
       - validate
       - shellcheck
-    env:
-      NEEDS: ${{ toJSON(needs) }}
+      - features
+      - test
     steps:
       # `if: always()` runs this job whatever the others ended with, so it must itself reject every
-      # result other than "success": failure, cancelled, and skipped alike.
+      # result other than "success": failure, cancelled, and skipped alike. The one exception is the
+      # test job while there is no Feature to test.
       - name: "Check the results of all jobs"
+        env:
+          NEEDS: ${{ toJSON(needs) }}
         run: |
           set -euo pipefail
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "${NEEDS}"
-          failed="$(jq -r 'to_entries[] | select(.value.result != "success") | "::error::\(.key) ended with \(.value.result)."' <<< "${NEEDS}")"
+          failed="$(jq -r '
+            (.features.result == "success" and .features.outputs.targets == "[]") as $none
+            | to_entries[]
+            | select(.value.result != "success")
+            | select((.key == "test" and .value.result == "skipped" and $none) | not)
+            | "::error::\(.key) ended with \(.value.result)."' <<< "${NEEDS}")"
           if [ -n "${failed}" ]; then
             printf '%s\n' "${failed}"
             exit 1
           fi
-
-      - uses: actions/checkout@__CHECKOUT_REF__
-
-      # A job missing from `needs` can fail while this check still passes, and a Feature without a
-      # job is never tested. Nothing else detects either, so this step reads this workflow file and
-      # checks both. yq is preinstalled on the GitHub-hosted Ubuntu runners.
-      - name: "Check that every job and every Feature is covered"
-        run: |
-          set -euo pipefail
-          # GITHUB_WORKFLOW_REF is <owner>/<repo>/<path>@<ref>, so this works whatever the file name.
-          workflow="${GITHUB_WORKFLOW_REF#"${GITHUB_REPOSITORY}/"}"
-          workflow="${workflow%%@*}"
-          jobs="$(yq -r '.jobs | keys | .[]' "${workflow}")"
-          status=0
-
-          while IFS= read -r job; do
-            if [ "${job}" != "ci-passed" ] && ! jq -e --arg job "${job}" 'has($job)' <<< "${NEEDS}" >/dev/null; then
-              echo "::error file=${workflow}::Job ${job} is not listed under needs of ci-passed."
-              status=1
-            fi
-          done <<< "${jobs}"
-
-          # Each Feature, and the global scenarios when they exist, have a job that passes their ID.
-          expected=()
-          for json in src/*/devcontainer-feature.json; do
-            [ -e "${json}" ] || continue
-            id="${json#src/}"
-            expected+=("test-${id%/devcontainer-feature.json}:${id%/devcontainer-feature.json}")
-          done
-          if [ -e test/_global/scenarios.json ]; then
-            expected+=("test-global:_global")
-          fi
-          for entry in ${expected[@]+"${expected[@]}"}; do
-            job="${entry%%:*}"
-            feature="${entry#*:}"
-            if ! grep -qxF -- "${job}" <<< "${jobs}"; then
-              echo "::error file=${workflow}::No job ${job} tests ${feature}."
-              status=1
-            elif [ "$(JOB="${job}" yq -r '.jobs[strenv(JOB)].with.feature' "${workflow}")" != "${feature}" ]; then
-              echo "::error file=${workflow}::Job ${job} does not pass feature: ${feature}."
-              status=1
-            fi
-          done
-          exit "${status}"
