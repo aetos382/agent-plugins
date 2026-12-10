@@ -146,9 +146,12 @@ jobs:
 
   # Aggregates the jobs above into a single check with a stable name, so that a branch ruleset can
   # require it without being updated whenever a job is added or renamed here.
+  # Add every new job to needs. The ci-passed action fails when a job is missing there.
   # Do not rename this job: the ruleset refers to it by this ID.
   ci-passed:
     runs-on: ubuntu-latest
+    # When a job in needs fails, this job is skipped by default, and a skipped job satisfies a
+    # required check. always() makes it run, so that the action can fail it instead.
     if: always()
     needs:
       - plugin-validate
@@ -156,11 +159,10 @@ jobs:
       - actionlint
       - renovate-config
       - actions-lock
+    permissions:
+      # The action reads this workflow file through the API.
+      contents: read
     steps:
-      - name: "Check the results of the validation jobs"
-        run: |
-          test '${{ needs.plugin-validate.result }}' = success \
-            && test '${{ needs.shellcheck.result }}' = success \
-            && test '${{ needs.actionlint.result }}' = success \
-            && test '${{ needs.renovate-config.result }}' = success \
-            && test '${{ needs.actions-lock.result }}' = success
+      - uses: aetos382/actions/ci-passed@v1.0.0
+        with:
+          needs: ${{ toJSON(needs) }}
