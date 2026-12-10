@@ -39,7 +39,7 @@ A local run covers only the architecture of the Docker host: `docker info --form
 
 - A target that does not list the host architecture cannot be tested locally. Use CI for it.
 - The listed architectures other than the host's are covered only by CI. After the local run, offer to check them with section 5, and until then report them as not run. Never report a Feature as tested on an architecture that only the local run covered, or on one that nothing ran.
-- A target without a job, including every target when the repository has no CI workflow, is not tested by CI at all, and nothing in CI reports it. Run it locally on the host architecture anyway, and report every other supported architecture as not run. Report that it has no job, and offer the `feature-testing` skill, which adds the job; when the repository has no CI workflow, offer the `init-repository` skill instead, since `feature-testing` adds no job without it.
+- A target without a job, including every target when the repository has no CI workflow, is not tested by CI at all. `ci-passed` fails until the target has a job; without a CI workflow, nothing reports it. Run it locally on the host architecture anyway, and report every other supported architecture as not run. Report that it has no job, and offer the `feature-testing` skill, which adds the job; when the repository has no CI workflow, offer the `init-repository` skill instead, since `feature-testing` adds no job without it.
 
 ## 3. Run locally
 
