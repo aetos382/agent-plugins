@@ -13,33 +13,26 @@ Reply to the user in the language they use. This skill writes files in the worki
 
 1. Confirm the working directory is the root of a Git repository (`git rev-parse --show-toplevel`).
 2. Identify the repository: `gh repo view --json nameWithOwner,isInOrganization`. When `gh` is unavailable or the repository has no GitHub remote yet, ask the user for `<owner>/<repo>`.
-3. Record what exists. Identify workflows as this table says, not by file name:
+3. Record what exists. Identify workflows as this table says:
 
    | Role | How to recognize it |
    |---|---|
    | CI | has the line `# dev-container-feature-development: ci`; this plugin manages that workflow |
-   | Reusable test | starts only on `workflow_call`, and runs `devcontainer features test` |
+   | Reusable test | the file `.github/workflows/test-feature.yaml`, which the CI workflow calls by that path; this plugin's only when the CI workflow exists (see below) |
    | Release | uses `devcontainers/action` with `publish-features: "true"` |
 
-   The CI workflow is recognized by that line alone: `grep -lxF '# dev-container-feature-development: ci' .github/workflows/*`. A workflow without it is not the CI workflow, even when it runs the same tests and checks; that includes the `test.yaml` and `validate.yaml` that earlier versions of this plugin wrote. Leave those workflows and their aggregate jobs as they are. Record the ones that start on `push` or `pull_request` and run `devcontainer features test` or call a reusable workflow that does, use `devcontainers/action` with `validate-only: "true"`, or run `shellcheck`: they duplicate the CI workflow.
+   The CI workflow is recognized by that line alone: `grep -lxF '# dev-container-feature-development: ci' .github/workflows/*`. A workflow without it is not the CI workflow, even when it runs the same tests and checks. Leave those workflows and their aggregate jobs as they are. Record the ones that start on `push` or `pull_request` and run `devcontainer features test` or call a reusable workflow that does, use `devcontainers/action` with `validate-only: "true"`, or run `shellcheck`: they duplicate the CI workflow.
 
    - **One workflow has the line.** It is the CI workflow.
    - **Several have it.** Stop and tell the user which ones. This plugin manages exactly one.
-   - **None has it, and `.github/workflows/` holds no workflow.** The CI workflow is to be created.
-   - **None has it, but workflows exist.** The line may have been lost from one of them. Do not ask the user; look in the Git history, first at the default file name and then at every workflow:
+   - **None has it.** The CI workflow is to be created. Do not look for a workflow that lost the line: this skill works on the layout its templates create, and leaves a repository that drifted from it to the user.
 
-     ```bash
-     mark='# dev-container-feature-development: ci'
-     git rev-parse --is-shallow-repository
-     git grep -l -F -e "${mark}" HEAD -- .github/workflows
-     git log --format='%h %ad %s' --date=short --name-status -S"${mark}" -- .github/workflows/ci.yaml .github/workflows/ci.yml
-     git log --format='%h %ad %s' --date=short --name-status -S"${mark}" -- .github/workflows
-     ```
+   Whether `.github/workflows/test-feature.yaml` belongs to this plugin follows from the CI workflow, which calls it by that path:
 
-     `git grep` finds a line that was removed without being committed. `git log -S` lists the commits that added or removed the line, also in files that were deleted since; follow a renamed file with `git log --follow`.
-     - **A workflow that still exists had the line.** It is the CI workflow, and its line was lost. Plan to put the line back at the top of that file, with the comment above it as the template writes them, and name in the plan the commit that removed it. When several qualify, take `ci.yaml` or `ci.yml` if it is one of them, otherwise the one that lost the line last, and say so in the plan.
-     - **No file ever had the line, or only files that no longer exist did.** The CI workflow is to be created. Say in the plan that no workflow was recognized as the CI workflow, so that the user confirms the creation by approving the plan.
-     - **The repository is a shallow clone** (`true` from the first command) and the history shows nothing: the result is not conclusive. Say so in the plan; creating the CI workflow remains the default.
+   - **The CI workflow exists.** The file is this plugin's reusable test workflow. When it is missing, it is to be created.
+   - **There is no CI workflow, and the file exists.** It is not this plugin's, whatever it contains. Stop and tell the user, as for a workflow that already has the file name `ci.yaml` (see "Plan"); renaming it is the user's decision.
+
+   A workflow under any other name is never this plugin's reusable test workflow, even when it starts only on `workflow_call` and runs `devcontainer features test`. Leave it as it is.
 
    Also check `src/*/devcontainer-feature.json`, `test/*/`, `.devcontainer/devcontainer.json`, `README.md`, `LICENSE`, and `.gitattributes`.
 4. Record how dependencies are updated: `.github/dependabot.yml`, and a Renovate configuration in any of the locations Renovate reads (`renovate.json`, `renovate.json5`, `.github/renovate.json`, `.github/renovate.json5`, `.gitlab/renovate.json`, `.gitlab/renovate.json5`, `.renovaterc`, `.renovaterc.json`, `.renovaterc.json5`, or a `renovate` key in `package.json`).
@@ -110,24 +103,19 @@ Also create empty `src/` and `test/` directories only when the user will add a F
 For each destination, decide:
 
 - **Create** when neither the file nor a workflow with the same role exists.
-- **Update** when a file with the same role exists. Keep its file name (for example an existing `ci.yml`). Merge the template's substance into it rather than replacing it: preserve jobs, steps, Features, and settings the template does not have, and explain each change. The substance to carry over is:
-  - CI workflow: one `test-<id>` job per Feature, and `test-global` for `test/_global` scenarios, each calling the reusable `test-feature.yaml` with the Feature's ID and its architectures as a required input without a default; a `validate` job with `validate-only`, and a `shellcheck` job that runs ShellCheck over `git ls-files '*.sh'`; an aggregate job (`ci-passed` in the template; an existing one keeps its name), which runs with `if: always()`, lists these jobs under `needs`, and requires each to succeed. In `test-feature.yaml`: a `baseImage` matrix and a `RUNNERS` object that maps each architecture to its runner; inputs and matrix values passed through `env`. The entries of `baseImage` and `RUNNERS` are not part of the substance; "Supported platforms" below says how they are handled.
+- **Update** when a file with the same role exists. Keep its file name (for example an existing `release.yml`). Merge the template's substance into it rather than replacing it: preserve jobs, steps, Features, and settings the template does not have, and explain each change. The CI workflow and `test-feature.yaml` are the exceptions: they are replaced, as described below. The substance to carry over is:
   - Release workflow: publishing with `generate-docs`, followed by the documentation pull request step; runs only on the default branch, one at a time.
   - Actions pinned to commit SHAs with the tag in a comment.
   - Dependency updates: GitHub Actions and the dev container's Features are both covered. With an existing Renovate configuration, check what it covers instead of rewriting it, and propose only the missing pieces.
 - **Keep** when the existing file already satisfies the template.
 
-The CI workflow is the one found in the survey. This skill never turns another workflow into the CI workflow, and never moves jobs out of one: when the survey found none, it creates `.github/workflows/ci.yaml` from the template, next to whatever workflows exist. Before planning that, make sure nothing collides, and say in the plan what was renamed and why:
+The CI workflow is the one found in the survey. This skill never turns another workflow into the CI workflow, and never moves jobs out of one: when the survey found none, it creates `.github/workflows/ci.yaml` from the template, next to whatever workflows exist. When a workflow without the line already has that file name, or has the `name` `CI`, stop and tell the user which one; renaming it is the user's decision. In the plan, name the workflows recorded in the survey that duplicate the new CI workflow, and say that both will run until the user removes the old ones. This skill does not remove or change them.
 
-- When a workflow without the line already has that file name, choose another, for example `features-ci.yaml`.
-- When a job of another workflow has the ID `ci-passed`, choose another ID for the aggregate job, for example `features-passed`. Checks with the same name from two workflows make a required status check ambiguous and can block merging.
-- When another workflow has the `name` `CI`, choose another name as well.
+The CI workflow belongs to this plugin. It lists the Features under `src/` and tests each with `test-feature.yaml`, so it needs no change when a Feature is added, and its aggregate job `ci-passed` turns every other job into one check. Write the template over the whole existing CI workflow, keeping its file name. In the plan, show the diff against the template, and say that whatever the template does not have, such as jobs the repository added, is removed; jobs of the repository's own belong in another workflow. Name the checks of the jobs that the replacement removes, and say that branch rules requiring any of them must be changed before the pull request can be merged; changing them is the user's step.
 
-In the plan, name the workflows recorded in the survey that duplicate the new CI workflow, and say that both will run until the user removes the old ones. This skill does not remove or change them.
+Branch rules refer to the aggregate job by its check name `ci-passed`. When a workflow other than the CI workflow has a job whose check would also be named `ci-passed` (a job with the ID `ci-passed` and no `name`, or a job with `name: ci-passed`), stop and tell the user which one, whether the CI workflow is to be created or updated: two checks of one name make a required check ambiguous. Aggregate jobs of other workflows are the repository's own: do not rename, merge, or change them.
 
-The CI workflow holds the jobs this plugin manages (`validate`, `shellcheck`, and the test jobs) and one aggregate job that turns them into one check. The aggregate job has the comment line `# dev-container-feature-development: aggregate job` directly above its ID; the other skills and the `feature-reviewer` agent find it by that line, not by its name. `ci-passed` is only the template's default, and an existing aggregate job keeps its ID, since branch rules may refer to it. When the aggregate job of the CI workflow lacks that line, put it back, with the comment above it that tells readers to leave it alone, both as the template writes them; that changes neither the job nor the name of its check. Never edit, move, or remove either marker line where it is already present. Aggregate jobs of other workflows are the repository's own: do not rename, merge, or mark them.
-
-The CI workflow template has no Feature jobs. Keep the existing `test-<id>` jobs and `test-global` of the CI workflow as they are, including their `architectures` and their entries in `needs`. This skill does not change the architectures an existing Feature is tested on, because that change also belongs in the Feature's `install.sh` and `NOTES.md`; the "Test jobs" section of the `feature-testing` skill covers it. For each Feature without a job, plan a `test-<id>` job in the form that the template's comment and that section show, plus `test-global` when `test/_global/scenarios.json` exists and the job does not, and list every job under `needs` of the aggregate job. With no Feature yet, the template's aggregate job needs only `validate` and `shellcheck`; the `new-feature` skill adds the job of each Feature.
+`test-feature.yaml` belongs to this plugin too, except for the repository's lists of supported platforms. Write the template over the whole existing file, and carry over the entries of `baseImage` and `RUNNERS` and the comment lines the repository added above `RUNNERS`, as "Supported platforms" below says. When those entries cannot be read from the existing file (`baseImage` missing or not a plain list of strings, `RUNNERS` missing or not a JSON object whose values are strings), stop and tell the user. In the plan, show the diff against the template, and say that whatever else the template does not have is removed.
 
 **Supported platforms.** The `baseImage` matrix and the keys of `RUNNERS` in `test-feature.yaml` are the base images and architectures that the repository supports (see `${CLAUDE_PLUGIN_ROOT}/skills/feature-authoring/references/supported-platforms.md`). They belong to the repository:
 
@@ -137,17 +125,19 @@ The CI workflow template has no Feature jobs. Keep the existing `test-<id>` jobs
 
 The architectures that the rest of this section calls supported are the keys of `RUNNERS` in the repository's `test-feature.yaml` after this plan: the existing ones, or the template's in a new file.
 
-When an existing job leaves out a supported architecture, list the job and the architecture in the plan as information, without changing the job, so that the user can decide separately whether to extend the Feature. When an existing job names an architecture that is not supported, report it: `test-feature.yaml` fails that job.
+Each Feature lists the architectures it is tested on in `test/<id>/architectures.json`, a JSON array such as `["amd64", "arm64"]`, and `test/_global/architectures.json` lists those of the global scenarios when `test/_global/scenarios.json` exists. `test-feature.yaml` fails a Feature without the file. Keep existing files as they are: this skill does not change the architectures a Feature is tested on, because that change also belongs in the Feature's `install.sh` and `NOTES.md`; the "Architectures and CI" section of the `feature-testing` skill covers it. When an existing file leaves out a supported architecture, list the file and the architecture in the plan as information, so that the user can decide separately whether to extend the Feature. When an existing file names an architecture that is not supported, report it: `test-feature.yaml` fails that Feature.
 
-Choose the architectures of each new job as follows. When the repository has `test/<id>/architectures` and `test/_global/architectures` files, which an earlier version of this plugin read, take each job's architectures from its file, one name per line, and plan to delete the files; point out any name that is not a supported architecture. Otherwise, propose them from the supported architectures, narrowed by what the Feature can install on each:
+When the CI workflow exists, every Feature, and the global scenarios when `test/_global/scenarios.json` exists, must already have the file: a repository the CI workflow tests is laid out that way. When one does not, the repository does not fit the layout this skill works on. Stop, name the Features (or `test/_global`) without the file, and tell the user to write it as the "Architectures and CI" section of the `feature-testing` skill describes, then run this skill again. Do not propose the architectures here.
+
+When there is no CI workflow yet, plan the file for each Feature without one. Propose its architectures from the supported architectures, narrowed by what the Feature can install on each:
 
 - When `install.sh` branches on `uname -m`, keep the supported architectures that the branches accept, and point out any that they reject, since the Feature is then not tested on it.
 - When it does not branch, the Feature is architecture-independent as far as the script goes; start from all supported architectures.
 - Either way, check that what the Feature installs exists for each proposed architecture, as the `new-feature` skill does: the upstream's release assets for a download, or the package's architectures for an apt repository, since a third-party repository may publish amd64 only. Leave out an architecture only when that check shows it has no build, and say which check that was.
 
-For a new `test-global`, propose the architectures common to the Features its scenarios use. When the existing workflows did not run a Feature on an architecture that its new job lists, note that the first run there may still fail.
+For a new `test/_global/architectures.json`, propose the architectures common to the Features its scenarios use. When the existing workflows did not run a Feature on an architecture that its new file lists, note that the first run there may still fail.
 
-The CI workflow and the reusable workflow must land in the same commit or pull request: the CI workflow calls the reusable one.
+The CI workflow, the reusable workflow, and the new `architectures.json` files must land in the same commit or pull request: the CI workflow calls the reusable one, which reads those files.
 
 `README.md` in an existing repository: add only what is missing, typically the Features table. Fill the table with one row per Feature, using `name` or `id` linked to `src/<id>` and `description` from its `devcontainer-feature.json`.
 
@@ -161,15 +151,15 @@ Write the approved files. Then check them:
 
 - `jq empty` on every JSON file written.
 - `actionlint` on the workflows, when it is installed.
-- For existing Features, confirm that each `test/<id>/test.sh` exists and each `test/<id>/scenarios.json` has at least one scenario, since each Feature now has a `test-<id>` job, which fails without them. Confirm the same of `test/_global/scenarios.json` when it exists. List any that are missing or have no scenario, and offer the `feature-testing` skill.
-- Confirm that exactly one workflow has the line `# dev-container-feature-development: ci`, and the jobs of that workflow, since CI cannot detect a missing job or a missing `needs` entry: every Feature under `src/` has exactly one job, `test-<id>`, calling `test-feature.yaml` with `feature: <id>`, so that the job name and `feature` agree; `test-global` exists when `test/_global/scenarios.json` does; no job names a Feature that is not under `src/`; and each of these jobs, like `validate` and `shellcheck`, is listed under `needs` of the aggregate job, the only job with the line `# dev-container-feature-development: aggregate job` directly above its ID. `test-feature.yaml` itself checks the Feature ID, the Feature's test files, and the architectures when it runs.
-- When an existing Feature has the ID `global`, which is reserved because its job would collide with `test-global`, point it out and suggest renaming the Feature. Do the same for an ID that `test-feature.yaml` rejects: anything other than lowercase letters and digits in groups separated by a single `.`, `_`, or `-`.
+- For existing Features, confirm that each `test/<id>/test.sh` exists and each `test/<id>/scenarios.json` has at least one scenario, since the CI workflow tests every Feature under `src/` and fails one without them. Confirm the same of `test/_global/scenarios.json` when it exists. List any that are missing or have no scenario, and offer the `feature-testing` skill.
+- Confirm that exactly one workflow has the line `# dev-container-feature-development: ci`. `test-feature.yaml` checks the Feature ID, the Feature's test files, and its `architectures.json` when it runs.
+- When the directory of an existing Feature has a name that `test-feature.yaml` rejects as an ID, anything other than lowercase letters and digits in groups separated by a single `.`, `_`, or `-`, point it out and suggest renaming the Feature.
 
 ## 6. Hand over the manual steps
 
 These need repository admin rights or are deliberately left to the user. Present them as a checklist, filling in the owner and repository:
 
-1. **Branch rules**, when the default branch is to be protected (Settings → Rules → Rulesets): require a pull request, and as the required status check name the aggregate job of the CI workflow (`ci-passed` in the template) instead of single jobs. It fails when any job it needs does, and its name stays the same when a Feature is added. A workflow whose aggregate job is required must not skip runs with a `paths` or `branches` filter on `pull_request`: a run that is skipped never reports the check, and the pull request stays blocked.
+1. **Branch rules**, when the default branch is to be protected (Settings → Rules → Rulesets): require a pull request, and as the required status check name the aggregate job `ci-passed` of the CI workflow instead of single jobs. It fails when any job it needs does, and its name stays the same when a Feature is added. A workflow whose aggregate job is required must not skip runs with a `paths` or `branches` filter on `pull_request`: a run that is skipped never reports the check, and the pull request stays blocked. No job of another workflow may report a check of the same name, since two checks of one name make the required check ambiguous.
 2. **Workflow permissions** (Settings → Actions → General): enable "Allow GitHub Actions to create and approve pull requests". The release workflow's documentation pull request fails without it.
 3. **Claude Code approvals**: to have Claude Code ask before merging and releasing even in auto mode, add to the repository's `.claude/settings.json`:
 

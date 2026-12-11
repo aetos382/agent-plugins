@@ -1,10 +1,13 @@
-# Do not edit, move, or remove the next line. The dev-container-feature-development plugin
+# Do not edit or remove the next line. The dev-container-feature-development plugin
 # recognizes the workflow it manages by that line, whatever the name of this file.
 # dev-container-feature-development: ci
+#
+# This workflow belongs to the dev-container-feature-development plugin: its init-repository skill
+# replaces the whole file with its template. Put jobs of your own in another workflow.
 name: "CI"
-# No paths or branches filter on pull_request by default: when branch rules require the aggregate
-# job, marked as such further below, a run that is skipped never reports it, and the pull request
-# stays blocked.
+# No paths or branches filter on pull_request: when branch rules require the aggregate job
+# `ci-passed` further below, a run that is skipped never reports it, and the pull request stays
+# blocked.
 on:
   push:
     branches:
@@ -16,18 +19,6 @@ permissions:
   contents: read
 
 jobs:
-  # One job per Feature under src/, named test-<id>, that calls test-feature.yaml with the Feature's ID
-  # and the architectures to test it on, for example:
-  #
-  #   test-mytool:
-  #     uses: ./.github/workflows/test-feature.yaml
-  #     with:
-  #       feature: mytool
-  #       architectures: '["amd64", "arm64"]'
-  #
-  # When test/_global/scenarios.json exists, a job named test-global does the same with the feature
-  # _global and the architectures that every Feature used by the global scenarios supports.
-
   validate:
     runs-on: ubuntu-latest
     steps:
@@ -65,32 +56,75 @@ jobs:
           printf 'Checking %s\n' "${files[@]}"
           shellcheck -- "${files[@]}"
 
-  # Aggregates the jobs above into a single check, so that branch rules can require this one check and
-  # need no change whenever a job is added or renamed. Every job above must be listed under needs: one
-  # that is missing can fail while this check still passes. Branch rules that require this check
-  # refer to it by the job ID.
-  #
-  # Do not edit, move, or remove the next line. The dev-container-feature-development plugin finds
-  # this job by that line, which stays directly above the job ID even when the ID changes.
-  # dev-container-feature-development: aggregate job
+  # Lists what the test job tests: every Feature under src/, and _global when
+  # test/_global/scenarios.json exists. A Feature added to src/ is tested with no change here.
+  features:
+    runs-on: ubuntu-latest
+    outputs:
+      targets: ${{ steps.list.outputs.targets }}
+    steps:
+      - uses: actions/checkout@__CHECKOUT_REF__
+
+      - name: "List the Features to test"
+        id: list
+        run: |
+          set -euo pipefail
+          targets=()
+          for json in src/*/devcontainer-feature.json; do
+            [ -e "${json}" ] || continue
+            id="${json#src/}"
+            targets+=("${id%/devcontainer-feature.json}")
+          done
+          if [ -e test/_global/scenarios.json ]; then
+            targets+=(_global)
+          fi
+          # ShellCheck does not see that $ARGS belongs to jq, where it is meant to stay unexpanded.
+          # shellcheck disable=SC2016
+          json="$(jq -nc '$ARGS.positional' --args ${targets[@]+"${targets[@]}"})"
+          echo "targets=${json}" >> "${GITHUB_OUTPUT}"
+          echo "Targets: ${json}"
+
+  # Tests each Feature with test-feature.yaml, on the architectures in test/<id>/architectures.json.
+  # The jobs that each call generates do not count toward the limit of 256 jobs of this matrix.
+  test:
+    needs: features
+    # A matrix with no values fails the run, so the job is skipped until the first Feature is added.
+    if: needs.features.outputs.targets != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        feature: ${{ fromJSON(needs.features.outputs.targets) }}
+    uses: ./.github/workflows/test-feature.yaml
+    with:
+      feature: ${{ matrix.feature }}
+
+  # Aggregates every other job of this workflow into a single check, so that branch rules can require
+  # this one check and need no change when a Feature is added. Branch rules refer to the check by its
+  # name, which is the job ID.
   ci-passed:
     runs-on: ubuntu-latest
     if: always()
     needs:
       - validate
       - shellcheck
+      - features
+      - test
     steps:
-      # if: always() runs this job whatever the others ended with, so it must itself reject every
-      # result other than "success": failure, cancelled, and skipped alike.
+      # `if: always()` runs this job whatever the others ended with, so it must itself reject every
+      # result other than "success": failure, cancelled, and skipped alike. The one exception is the
+      # test job while there is no Feature to test.
       - name: "Check the results of all jobs"
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |
           set -euo pipefail
-          # The results are printed because nothing else is on success, so that a job missing from
-          # needs can be noticed in the log.
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "${NEEDS}"
-          failed="$(jq -r 'to_entries[] | select(.value.result != "success") | "::error::\(.key) ended with \(.value.result)."' <<< "${NEEDS}")"
+          failed="$(jq -r '
+            (.features.result == "success" and .features.outputs.targets == "[]") as $none
+            | to_entries[]
+            | select(.value.result != "success")
+            | select((.key == "test" and .value.result == "skipped" and $none) | not)
+            | "::error::\(.key) ended with \(.value.result)."' <<< "${NEEDS}")"
           if [ -n "${failed}" ]; then
             printf '%s\n' "${failed}"
             exit 1

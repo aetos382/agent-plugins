@@ -12,8 +12,8 @@ Reply to the user in the language they use. Do not commit; offer to at the end.
 
 ## 1. Check the repository
 
-- The repository should be a Features collection: `src/` and the CI workflow of this plugin, which is the workflow under `.github/workflows/` with the line `# dev-container-feature-development: ci`. When either is missing, suggest running the `init-repository` skill first, and continue only if the user wants to. Without the CI workflow, continuing means creating the Feature's files only: this plugin edits no workflow but the CI workflow it manages.
-- When the argument names an ID, check that `src/<id>/` does not exist yet and that the ID is not `global`, which is reserved (see "ID and name" in the interview below).
+- The repository should be a Features collection: `src/` and the CI workflow of this plugin, which is the workflow under `.github/workflows/` with the line `# dev-container-feature-development: ci`. When either is missing, suggest running the `init-repository` skill first, and continue only if the user wants to. Without the CI workflow, continuing means creating the Feature's files only, and CI does not test the Feature.
+- When the argument names an ID, check that `src/<id>/` does not exist yet.
 
 ## 2. Research, then interview
 
@@ -21,14 +21,14 @@ Start from what the user already said. Before asking anything, research the upst
 
 - How the upstream distributes the tool: GitHub Releases assets, a vendor download URL, an apt repository, a language package manager, or an install script.
 - Whether it publishes checksums or signatures, and in which format; the signing key's fingerprint, if any.
-- Release asset naming across versions and architectures, and how the latest version can be discovered. Check that a Linux build exists for every architecture the repository supports: the keys of `RUNNERS` in the reusable workflow called by the test jobs of the CI workflow (usually `.github/workflows/test-feature.yaml`). Before the first Feature, the CI workflow has no test job yet; "Where a repository's platforms are defined" in `${CLAUDE_PLUGIN_ROOT}/skills/feature-authoring/references/supported-platforms.md` says where to read them then, and when the repository has no CI workflow. It also says when to stop because they cannot be read from the workflow the test jobs call.
+- Release asset naming across versions and architectures, and how the latest version can be discovered. Check that a Linux build exists for every architecture the repository supports: the keys of `RUNNERS` in `.github/workflows/test-feature.yaml`, the reusable workflow that the CI workflow calls. "Where a repository's platforms are defined" in `${CLAUDE_PLUGIN_ROOT}/skills/feature-authoring/references/supported-platforms.md` says what to do when the repository has no CI workflow, and when to stop because they cannot be read from that file.
 - Whether the tool needs per-user setup (config in the home directory, shell integration) or environment variables.
 
 Use `gh release view -R <owner>/<repo>` and `gh release list` for GitHub-hosted projects and web search or fetch for others.
 
 Then ask, with `AskUserQuestion`, about what remains open. Typical questions:
 
-1. **ID and name**: propose a lowercase, hyphenated ID that does not collide with an existing `src/<id>`. `global` is reserved: its job would be named `test-global`, the name of the job for the global scenarios.
+1. **ID and name**: propose a lowercase, hyphenated ID that does not collide with an existing `src/<id>`.
 2. **Install method**: recommend a download of a verified release artifact over an apt repository or a piped install script. An apt repository lets `apt-get upgrade` move a pinned version, and an unverified install script runs whatever the server returns.
 3. **Options**: `version` (with `latest`) is almost always right. Propose others only for behavior Feature users will plausibly want to change.
 4. **Per-user behavior**: whether the Feature configures anything for `_REMOTE_USER`.
@@ -51,13 +51,15 @@ Then the tests, following the `feature-testing` skill:
 - `test/<id>/scenarios.json` with at least one scenario: a scenario per behavior-changing option value, a `non_root_user` scenario when anything touches the remote user's environment, and, when the Feature installs dependencies, a bare-image scenario that exercises that installation. When none of these applies, write the `non_root_user` scenario anyway, as "What to cover" in the `feature-testing` skill describes. Spread scenarios across the releases of the `baseImage` matrix.
 - `test/<id>/duplicate.sh` when options change what gets installed or configured, unless the duplicate test cannot exercise the Feature (see "What to cover" in the `feature-testing` skill).
 - `test/<id>/negative-tests.md` for every failure path in `install.sh` that tests cannot express.
+- `test/<id>/architectures.json` with the architectures agreed above, as "Architectures and CI" in the `feature-testing` skill describes.
 
 Make `install.sh` and every test script executable, so that they can be run directly and match the convention of published Features. Use `chmod +x`, then record the mode with `git add --chmod=+x <files>`: on Windows, or with `core.fileMode=false`, Git does not pick up the bit from the file system. Tell the user that this stages the files.
 
 Also update:
 
-- The CI workflow (usually `.github/workflows/ci.yaml`): add a `test-<id>` job with the architectures agreed above, and add it to `needs` of the workflow's aggregate job, whatever its name, as the "Test jobs" section of the `feature-testing` skill describes. Without the job, CI does not test the Feature, and nothing in CI reports it. Do not add an aggregate job here. When the repository has no CI workflow of this plugin and the user chose to continue, do not edit any workflow, even one that tests the other Features: tell the user that CI does not test the new Feature until `init-repository` has created the CI workflow.
 - The Features table in the root `README.md`, when there is one.
+
+This skill edits no workflow: the CI workflow tests every Feature under `src/`. When the repository has no CI workflow of this plugin and the user chose to continue, tell the user that CI does not test the new Feature until `init-repository` has created the CI workflow.
 
 Run `shellcheck` on every new script when it is available and fix what it reports.
 
