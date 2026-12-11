@@ -5,7 +5,7 @@ description: dev-container-feature-development の初期値（init-repository �
 
 # 初期値の更新
 
-dev-container-feature-development の初期値を上流の最新に合わせる。初期値は、ワークフロー雛形 `plugins/dev-container-feature-development/skills/init-repository/assets/workflows/test-feature.yaml` の `baseImage` と `RUNNERS` だけに書いてある。選び方は `plugins/dev-container-feature-development/skills/feature-authoring/references/supported-platforms.md` の「Initial values」節に従う。ランナーのラベルは Ubuntu LTS の版で固定しているので、このスキルで更新する。対象アーキテクチャ（`RUNNERS` のキー）は、GitHub がホステッド ランナーを提供するアーキテクチャから選んでいるので、このスキルで差を調べて報告する。足すか外すかはユーザーが決め、決まるまでは書き換えない。アーキテクチャを変えると、例の `architectures:` や本文の列挙（「amd64 と arm64」など）も直すことになるためである。ユーザーが変えると決めたら、7 節の手順で直す。
+dev-container-feature-development の初期値を上流の最新に合わせる。初期値は、ワークフロー雛形 `plugins/dev-container-feature-development/skills/init-repository/assets/workflows/test-feature.yaml` の `baseImage` と `RUNNERS` だけに書いてある。選び方は `plugins/dev-container-feature-development/skills/feature-authoring/references/supported-platforms.md` の「Initial values」節に従う。ランナーのラベルは Ubuntu LTS の版で固定しているので、このスキルで更新する。対象アーキテクチャ（`RUNNERS` のキー）は、GitHub がホステッド ランナーを提供するアーキテクチャから選んでいるので、このスキルで差を調べて報告する。足すか外すかはユーザーが決め、決まるまでは書き換えない。アーキテクチャを変えると、`architectures.json` の例や本文の列挙（「amd64 と arm64」など）も直すことになるためである。ユーザーが変えると決めたら、7 節の手順で直す。
 
 対象のディストリビューションは、各 Features リポジトリが自分のテスト ワークフローで決める。初期値を変えても既存のリポジトリには届かない。`init-repository` を再実行したときに、初期値との差が計画に情報として出るだけである。
 
@@ -93,7 +93,7 @@ dev-container-feature-development の初期値を上流の最新に合わせる�
 
 3. 手順 4.2 は書かれた名前しか見ず、列挙の漏れは見つけない。`plugins/dev-container-feature-development/skills/feature-authoring/examples/NOTES.md` の Limitations 節は雛形と突き合わせ、追加された版が漏れていれば直す。
 4. 手順 4.2 はコードネームも見ない。外れたリリースのコードネーム（例: `Bookworm`）で `plugins/dev-container-feature-development` と `.claude/rules` を検索し、見つかれば直す。
-5. `architectures.json` の例（`feature-testing` の「Architectures and CI」節、`test-feature.yaml` 雛形のエラー メッセージ）は、アーキテクチャを変えないときは直す必要がない。変えるときは 7 節で直す。
+5. `architectures.json` の例（`feature-testing` の「Architectures and CI」節、`test-feature.yaml` 雛形のエラー メッセージ、`init-repository` の本文）は、アーキテクチャを変えないときは直す必要がない。変えるときは 7 節で直す。
 
 ## 5. 検証とバージョン
 

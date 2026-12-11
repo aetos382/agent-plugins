@@ -13,12 +13,12 @@ Reply to the user in the language they use. This skill writes files in the worki
 
 1. Confirm the working directory is the root of a Git repository (`git rev-parse --show-toplevel`).
 2. Identify the repository: `gh repo view --json nameWithOwner,isInOrganization`. When `gh` is unavailable or the repository has no GitHub remote yet, ask the user for `<owner>/<repo>`.
-3. Record what exists. Identify workflows as this table says, not by file name:
+3. Record what exists. Identify workflows as this table says:
 
    | Role | How to recognize it |
    |---|---|
    | CI | has the line `# dev-container-feature-development: ci`; this plugin manages that workflow |
-   | Reusable test | starts only on `workflow_call`, and runs `devcontainer features test` |
+   | Reusable test | the file `.github/workflows/test-feature.yaml`, which the CI workflow calls by that path; this plugin's only when the CI workflow exists (see below) |
    | Release | uses `devcontainers/action` with `publish-features: "true"` |
 
    The CI workflow is recognized by that line alone: `grep -lxF '# dev-container-feature-development: ci' .github/workflows/*`. A workflow without it is not the CI workflow, even when it runs the same tests and checks. Leave those workflows and their aggregate jobs as they are. Record the ones that start on `push` or `pull_request` and run `devcontainer features test` or call a reusable workflow that does, use `devcontainers/action` with `validate-only: "true"`, or run `shellcheck`: they duplicate the CI workflow.
@@ -26,6 +26,13 @@ Reply to the user in the language they use. This skill writes files in the worki
    - **One workflow has the line.** It is the CI workflow.
    - **Several have it.** Stop and tell the user which ones. This plugin manages exactly one.
    - **None has it.** The CI workflow is to be created. Do not look for a workflow that lost the line: this skill works on the layout its templates create, and leaves a repository that drifted from it to the user.
+
+   Whether `.github/workflows/test-feature.yaml` belongs to this plugin follows from the CI workflow, which calls it by that path:
+
+   - **The CI workflow exists.** The file is this plugin's reusable test workflow. When it is missing, it is to be created.
+   - **There is no CI workflow, and the file exists.** It is not this plugin's, whatever it contains. Stop and tell the user, as for a workflow that already has the file name `ci.yaml` (see "Plan"); renaming it is the user's decision.
+
+   A workflow under any other name is never this plugin's reusable test workflow, even when it starts only on `workflow_call` and runs `devcontainer features test`. Leave it as it is.
 
    Also check `src/*/devcontainer-feature.json`, `test/*/`, `.devcontainer/devcontainer.json`, `README.md`, `LICENSE`, and `.gitattributes`.
 4. Record how dependencies are updated: `.github/dependabot.yml`, and a Renovate configuration in any of the locations Renovate reads (`renovate.json`, `renovate.json5`, `.github/renovate.json`, `.github/renovate.json5`, `.gitlab/renovate.json`, `.gitlab/renovate.json5`, `.renovaterc`, `.renovaterc.json`, `.renovaterc.json5`, or a `renovate` key in `package.json`).
@@ -96,8 +103,7 @@ Also create empty `src/` and `test/` directories only when the user will add a F
 For each destination, decide:
 
 - **Create** when neither the file nor a workflow with the same role exists.
-- **Update** when a file with the same role exists. Keep its file name (for example an existing `ci.yml`). Merge the template's substance into it rather than replacing it: preserve jobs, steps, Features, and settings the template does not have, and explain each change. The CI workflow is the exception: it is replaced, as described below. The substance to carry over is:
-  - `test-feature.yaml`: a `targets` job that checks the Feature ID and the test files and reads the architectures from `test/<id>/architectures.json` without a default; a `baseImage` matrix and a `RUNNERS` object that maps each architecture to its runner; inputs and matrix values passed through `env`. The entries of `baseImage` and `RUNNERS` are not part of the substance; "Supported platforms" below says how they are handled.
+- **Update** when a file with the same role exists. Keep its file name (for example an existing `ci.yml`). Merge the template's substance into it rather than replacing it: preserve jobs, steps, Features, and settings the template does not have, and explain each change. The CI workflow and `test-feature.yaml` are the exceptions: they are replaced, as described below. The substance to carry over is:
   - Release workflow: publishing with `generate-docs`, followed by the documentation pull request step; runs only on the default branch, one at a time.
   - Actions pinned to commit SHAs with the tag in a comment.
   - Dependency updates: GitHub Actions and the dev container's Features are both covered. With an existing Renovate configuration, check what it covers instead of rewriting it, and propose only the missing pieces.
@@ -107,6 +113,7 @@ The CI workflow is the one found in the survey. This skill never turns another w
 
 The CI workflow belongs to this plugin. It lists the Features under `src/` and tests each with `test-feature.yaml`, so it needs no change when a Feature is added, and its aggregate job `ci-passed` turns every other job into one check. Write the template over the whole existing CI workflow, keeping its file name. In the plan, show the diff against the template, and say that whatever the template does not have, such as jobs the repository added, is removed; jobs of the repository's own belong in another workflow. Aggregate jobs of other workflows are the repository's own: do not rename, merge, or change them.
 
+`test-feature.yaml` belongs to this plugin too, except for the repository's lists of supported platforms. Write the template over the whole existing file, and carry over the entries of `baseImage` and `RUNNERS` and the comment lines the repository added above `RUNNERS`, as "Supported platforms" below says. When those entries cannot be read from the existing file (`baseImage` missing or not a plain list of strings, `RUNNERS` missing or not a JSON object whose values are strings), stop and tell the user. In the plan, show the diff against the template, and say that whatever else the template does not have is removed.
 
 **Supported platforms.** The `baseImage` matrix and the keys of `RUNNERS` in `test-feature.yaml` are the base images and architectures that the repository supports (see `${CLAUDE_PLUGIN_ROOT}/skills/feature-authoring/references/supported-platforms.md`). They belong to the repository:
 
@@ -116,7 +123,7 @@ The CI workflow belongs to this plugin. It lists the Features under `src/` and t
 
 The architectures that the rest of this section calls supported are the keys of `RUNNERS` in the repository's `test-feature.yaml` after this plan: the existing ones, or the template's in a new file.
 
-Each Feature lists the architectures it is tested on in `test/<id>/architectures.json`, a JSON array such as `["amd64", "arm64"]`, and `test/_global/architectures.json` lists those of the global scenarios when `test/_global/scenarios.json` exists. `test-feature.yaml` fails a Feature without the file. Keep existing files as they are: this skill does not change the architectures a Feature is tested on, because that change also belongs in the Feature's `install.sh` and `NOTES.md`; the "Architectures" section of the `feature-testing` skill covers it. When an existing file leaves out a supported architecture, list the file and the architecture in the plan as information, so that the user can decide separately whether to extend the Feature. When an existing file names an architecture that is not supported, report it: `test-feature.yaml` fails that Feature.
+Each Feature lists the architectures it is tested on in `test/<id>/architectures.json`, a JSON array such as `["amd64", "arm64"]`, and `test/_global/architectures.json` lists those of the global scenarios when `test/_global/scenarios.json` exists. `test-feature.yaml` fails a Feature without the file. Keep existing files as they are: this skill does not change the architectures a Feature is tested on, because that change also belongs in the Feature's `install.sh` and `NOTES.md`; the "Architectures and CI" section of the `feature-testing` skill covers it. When an existing file leaves out a supported architecture, list the file and the architecture in the plan as information, so that the user can decide separately whether to extend the Feature. When an existing file names an architecture that is not supported, report it: `test-feature.yaml` fails that Feature.
 
 For each Feature without the file, plan one. Propose its architectures from the supported architectures, narrowed by what the Feature can install on each:
 

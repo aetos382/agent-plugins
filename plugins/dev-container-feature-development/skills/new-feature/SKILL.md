@@ -13,7 +13,7 @@ Reply to the user in the language they use. Do not commit; offer to at the end.
 ## 1. Check the repository
 
 - The repository should be a Features collection: `src/` and the CI workflow of this plugin, which is the workflow under `.github/workflows/` with the line `# dev-container-feature-development: ci`. When either is missing, suggest running the `init-repository` skill first, and continue only if the user wants to. Without the CI workflow, continuing means creating the Feature's files only: this plugin edits no workflow but the CI workflow it manages.
-- When the argument names an ID, check that `src/<id>/` does not exist yet and that the ID is not `global`, which is reserved (see "ID and name" in the interview below).
+- When the argument names an ID, check that `src/<id>/` does not exist yet.
 
 ## 2. Research, then interview
 
