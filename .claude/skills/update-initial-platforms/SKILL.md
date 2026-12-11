@@ -93,7 +93,7 @@ dev-container-feature-development の初期値を上流の最新に合わせる�
 
 3. 手順 4.2 は書かれた名前しか見ず、列挙の漏れは見つけない。`plugins/dev-container-feature-development/skills/feature-authoring/examples/NOTES.md` の Limitations 節は雛形と突き合わせ、追加された版が漏れていれば直す。
 4. 手順 4.2 はコードネームも見ない。外れたリリースのコードネーム（例: `Bookworm`）で `plugins/dev-container-feature-development` と `.claude/rules` を検索し、見つかれば直す。
-5. `architectures.json` の例（`feature-testing` の「Architectures and CI」節、`test-feature.yaml` 雛形のエラー メッセージ、`init-repository` の本文）は、アーキテクチャを変えないときは直す必要がない。変えるときは 7 節で直す。
+5. `architectures.json` の例（`feature-testing` の「Architectures and CI」節、`init-repository` の本文）は、アーキテクチャを変えないときは直す必要がない。変えるときは 7 節で直す。
 
 ## 5. 検証とバージョン
 
@@ -116,7 +116,7 @@ dev-container-feature-development の初期値を上流の最新に合わせる�
 
 1. 雛形 `test-feature.yaml` の `RUNNERS` のキー。ランナーは、変えた後の全キーについて、手順 1.4 の基準でラベルを選び直す。足すアーキテクチャのラベルが古い Ubuntu 版にしか無ければ、既存のキーのラベルもその版に揃う。
 2. `supported-platforms.md` の「Initial values」の Runners の行のうち、特定のアーキテクチャに触れている文（「Arm64 runners have no `latest` label」など）と、「Architecture names」の表。表には足すアーキテクチャの行を足すだけで、外すアーキテクチャの行は消さない。以前の初期値からそのアーキテクチャを取り込んだリポジトリが、表に頼っているためである。足すアーキテクチャの `uname -m` の値は、そのアーキテクチャの Linux カーネルが報告する値を一次資料で確かめる。確かめられなければ、中断して報告する。
-3. `architectures.json` の例（`feature-testing` の「Architectures and CI」節、`test-feature.yaml` 雛形のエラー メッセージ、`init-repository` の本文）。
+3. `architectures.json` の例（`feature-testing` の「Architectures and CI」節、`init-repository` の本文）。
 4. 本文や例の、アーキテクチャの列挙。次で洗い出し、雛形のキーに合わせる。`install.sh` の例の `uname -m` の分岐も対象にする。「Architecture names」の表の行は、2 のとおり消さない。
 
    ```bash

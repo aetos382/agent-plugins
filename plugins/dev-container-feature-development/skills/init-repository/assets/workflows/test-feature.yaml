@@ -103,7 +103,7 @@ jobs:
           architectures_file="${test_dir}/architectures.json"
           fix_architectures="Fix ${architectures_file}."
           if [ ! -f "${architectures_file}" ]; then
-            echo "::error::The architectures to test '${FEATURE}' on are not listed: ${architectures_file} is missing. Write them as a JSON array such as [\"amd64\", \"arm64\"]."
+            echo "::error::The architectures to test '${FEATURE}' on are not listed: ${architectures_file} is missing. Write them as a JSON array of the architectures to test on, chosen from $(jq -c 'keys_unsorted' <<< "${RUNNERS}")."
             exit 1
           fi
           # Slurped, so that several JSON values in a row are rejected instead of being checked one by

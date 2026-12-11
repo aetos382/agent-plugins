@@ -12,7 +12,7 @@ Reply to the user in the language they use. Do not commit; offer to at the end.
 
 ## 1. Check the repository
 
-- The repository should be a Features collection: `src/` and the CI workflow of this plugin, which is the workflow under `.github/workflows/` with the line `# dev-container-feature-development: ci`. When either is missing, suggest running the `init-repository` skill first, and continue only if the user wants to. Without the CI workflow, continuing means creating the Feature's files only: this plugin edits no workflow but the CI workflow it manages.
+- The repository should be a Features collection: `src/` and the CI workflow of this plugin, which is the workflow under `.github/workflows/` with the line `# dev-container-feature-development: ci`. When either is missing, suggest running the `init-repository` skill first, and continue only if the user wants to. Without the CI workflow, continuing means creating the Feature's files only, and CI does not test the Feature.
 - When the argument names an ID, check that `src/<id>/` does not exist yet.
 
 ## 2. Research, then interview
@@ -59,7 +59,7 @@ Also update:
 
 - The Features table in the root `README.md`, when there is one.
 
-The CI workflow needs no change: it tests every Feature under `src/`. When the repository has no CI workflow of this plugin and the user chose to continue, do not edit any workflow, even one that tests the other Features: tell the user that CI does not test the new Feature until `init-repository` has created the CI workflow.
+This skill edits no workflow: the CI workflow tests every Feature under `src/`. When the repository has no CI workflow of this plugin and the user chose to continue, tell the user that CI does not test the new Feature until `init-repository` has created the CI workflow.
 
 Run `shellcheck` on every new script when it is available and fix what it reports.
 
