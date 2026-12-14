@@ -29,7 +29,7 @@ Reply to the user in the language they use. This skill writes files in the worki
 
    Whether `.github/workflows/test-feature.yaml` belongs to this plugin follows from the CI workflow, which calls it by that path:
 
-   - **The CI workflow exists.** The file is this plugin's reusable test workflow. When it is missing, it is to be created.
+   - **The CI workflow exists.** The file is this plugin's reusable test workflow. When it is missing, the repository's lists of supported platforms cannot be read: stop and tell the user, rather than creating the file with the template's initial values.
    - **There is no CI workflow, and the file exists.** It is not this plugin's, whatever it contains. Stop and tell the user, as for a workflow that already has the file name `ci.yaml` (see "Plan"); renaming it is the user's decision.
 
    A workflow under any other name is never this plugin's reusable test workflow, even when it starts only on `workflow_call` and runs `devcontainer features test`. Leave it as it is.
@@ -115,11 +115,11 @@ The CI workflow belongs to this plugin. It lists the Features under `src/` and t
 
 Branch rules refer to the aggregate job by its check name `ci-passed`. When a workflow other than the CI workflow has a job whose check would also be named `ci-passed` (a job with the ID `ci-passed` and no `name`, or a job with `name: ci-passed`), stop and tell the user which one, whether the CI workflow is to be created or updated: two checks of one name make a required check ambiguous. Aggregate jobs of other workflows are the repository's own: do not rename, merge, or change them.
 
-`test-feature.yaml` belongs to this plugin too, except for the repository's lists of supported platforms. Write the template over the whole existing file, and carry over the entries of `baseImage` and `RUNNERS` and the comment lines the repository added above `RUNNERS`, as "Supported platforms" below says. When those entries cannot be read from the existing file (`baseImage` missing or not a plain list of strings, `RUNNERS` missing or not a JSON object whose values are strings), stop and tell the user. In the plan, show the diff against the template, and say that whatever else the template does not have is removed.
+`test-feature.yaml` belongs to this plugin too, except for the repository's lists of supported platforms. Write the template over the whole existing file, and carry over the entries of `baseImage` and `RUNNERS` and the comment lines the repository added above `RUNNERS`, as "Supported platforms" below says. When those entries cannot be read (the file missing, `baseImage` missing or not a plain list of strings, `RUNNERS` missing or not a JSON object whose values are strings), stop and tell the user. In the plan, show the diff against the template, and say that whatever else the template does not have is removed.
 
 **Supported platforms.** The `baseImage` matrix and the keys of `RUNNERS` in `test-feature.yaml` are the base images and architectures that the repository supports (see `${CLAUDE_PLUGIN_ROOT}/skills/feature-authoring/references/supported-platforms.md`). They belong to the repository:
 
-- **A new `test-feature.yaml`** gets the template's entries, which are the initial values.
+- **A new `test-feature.yaml`**, written only together with a new CI workflow, gets the template's entries, which are the initial values.
 - **An existing one** keeps its entries, in its order, even when they differ from the template's. Never add, remove, or replace a base image, an architecture, or a runner to match the template, and never drop a digest pinned to an image. Keep any comment lines the repository added above `RUNNERS`: when the comments there are updated from the template, put those lines after the template's comments, directly above `RUNNERS`.
 - In the plan, list as information how the existing entries differ from the template's: base images that only one side has, comparing them without any `@sha256:` digest, and architectures or runners that differ. Say that the template's entries are only the plugin's current initial values, and that the user can change the repository's lists separately, as "Changing a repository's lists" in `supported-platforms.md` describes. Also note any principle of `supported-platforms.md` that the existing lists break, among those that can be checked from the lists alone, as listed at the end of its "Principles". Do not fix these as part of this plan.
 

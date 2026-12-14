@@ -71,7 +71,7 @@ Feature 実行環境となる Dev Container の OS とアーキテクチャに�
   - マーカー行を持つワークフローが複数あるときは、止める。
   - CI ワークフローのほかに、チェック名が `ci-passed` になるジョブを持つワークフローがあるときは、CI ワークフローを作るときも更新するときも、止める。同じ名前のチェックが 2 つあると、必須チェックの判定が曖昧になるためである。
   - CI ワークフローを置き換えると消えるジョブがあれば、そのチェック名を計画に挙げ、ブランチの保護が必須にしていればマージの前に変える必要があることを伝える。変えるのはユーザーである。
-  - CI ワークフローが無いのに `.github/workflows/test-feature.yaml` があるときは、止める。CI ワークフローがあって、そのファイルの `baseImage` か `RUNNERS` を読めないときも、止める。
+  - CI ワークフローが無いのに `.github/workflows/test-feature.yaml` があるときは、止める。CI ワークフローがあって、そのファイルの `baseImage` か `RUNNERS` を読めないとき（ファイルが無いときを含む）も、止める。`test-feature.yaml` を雛形の初期値で新しく作るのは、CI ワークフローも新しく作るときだけである。
   - CI ワークフローがあるのに、`test/<id>/architectures.json` の無い Feature があるときは、止める。`test/_global/scenarios.json` があって `test/_global/architectures.json` が無いときも同じである。CI ワークフローでテストしているリポジトリは、どの Feature もこのファイルを持つ形のはずだからである。アーキテクチャを推定して書くのは、CI ワークフローを新しく作るときだけである。
 - CI ワークフローが無いとき、`init-repository` 以外のスキルとエージェントは、そのことを黙って見過ごさない。
   - スキル（`feature-testing`、`new-feature`）は、ユーザーに伝えて `init-repository` を勧める。ユーザーが断ったら、Feature のファイル（`src/<id>/`、`test/<id>/`）だけを扱い、その Feature が CI でテストされないことを伝える。
