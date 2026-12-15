@@ -153,9 +153,9 @@ jobs:
         # Pinned to explicit releases rather than floating tags, so that the releases tested are the
         # ones listed here. Under a floating tag, an image moving to a new release would drop the old
         # release from the tests without notice, and could fail every pull request at once. Bumping
-        # these is therefore a deliberate change, made together with the scenarios and each
-        # Feature's `NOTES.md`, as the `feature-testing` skill of the dev-container-feature-development
-        # plugin describes.
+        # these is therefore a deliberate change, made together with the scenarios, the negative
+        # tests, and each Feature's `NOTES.md`, as the `feature-testing` skill of the
+        # dev-container-feature-development plugin describes.
         baseImage:
           - __BASE_IMAGES__
     steps:

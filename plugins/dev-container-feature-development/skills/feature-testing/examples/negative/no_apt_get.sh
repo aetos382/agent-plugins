@@ -11,9 +11,11 @@ fail() {
   exit 1
 }
 
-container="$(docker run -d -v "${PWD}/src/mytool:/mnt/f:ro" debian:12 sleep infinity)"
 stderr_file="$(mktemp)"
-trap 'docker rm -f "${container}" >/dev/null; rm -f "${stderr_file}"' EXIT
+container=''
+trap 'rm -f "${stderr_file}"; [ -z "${container}" ] || docker rm -f "${container}" >/dev/null' EXIT
+container="$(docker run -d --label dev-container-feature-development.negative-test=mytool/no_apt_get \
+  -v "${PWD}/src/mytool:/mnt/f:ro" debian:12 sleep infinity)"
 
 docker exec "${container}" mv /usr/bin/apt-get /usr/bin/apt-get.disabled
 

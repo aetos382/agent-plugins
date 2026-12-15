@@ -5,8 +5,8 @@
 # anything is downloaded. Covers the architecture check in src/mytool/install.sh.
 #
 # `linux32` (from util-linux) makes `uname -m` report `i686` on an x86_64 host, which exercises the
-# check without emulating another CPU. Other hosts have no such switch, so the test does not apply
-# there.
+# check without emulating another CPU. Only an x86_64 host can report `i686` this way, so the test
+# does not apply elsewhere.
 set -euo pipefail
 
 fail() {
@@ -14,14 +14,20 @@ fail() {
   exit 1
 }
 
-if [ "$(docker info --format '{{.Architecture}}')" != x86_64 ]; then
-  echo 'Not run: linux32 reports i686 only on an x86_64 host.' >&2
+# Assigned first, so that `set -e` stops the test when `docker info` fails. Inside `[`, the failure
+# would go unnoticed, and the empty value would read as another architecture.
+host_arch="$(docker info --format '{{.Architecture}}')"
+[ -n "${host_arch}" ] || fail 'docker info reported no architecture.'
+if [ "${host_arch}" != x86_64 ]; then
+  echo "Not run: linux32 reports i686 only on an x86_64 host, not ${host_arch}." >&2
   exit 77
 fi
 
-container="$(docker run -d -v "${PWD}/src/mytool:/mnt/f:ro" debian:12 sleep infinity)"
 stderr_file="$(mktemp)"
-trap 'docker rm -f "${container}" >/dev/null; rm -f "${stderr_file}"' EXIT
+container=''
+trap 'rm -f "${stderr_file}"; [ -z "${container}" ] || docker rm -f "${container}" >/dev/null' EXIT
+container="$(docker run -d --label dev-container-feature-development.negative-test=mytool/unsupported_architecture \
+  -v "${PWD}/src/mytool:/mnt/f:ro" debian:12 sleep infinity)"
 
 status=0
 docker exec "${container}" linux32 sh /mnt/f/install.sh 2>"${stderr_file}" || status=$?

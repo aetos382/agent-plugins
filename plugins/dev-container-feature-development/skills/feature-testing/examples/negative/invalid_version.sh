@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Negative test: a version with characters that could escape the download path.
 #
-# install.sh rejects '../1.2.3' with exit status 1 and installs nothing. Covers the version check
-# in src/mytool/install.sh.
+# install.sh rejects '../1.2.3' with exit status 1 and does not install mytool. Covers the version
+# check in src/mytool/install.sh.
 set -euo pipefail
 
 fail() {
@@ -11,10 +11,15 @@ fail() {
 }
 
 # The test runs from the repository root. Each case starts its own container, so that what one case
-# changes in it never affects another.
-container="$(docker run -d -v "${PWD}/src/mytool:/mnt/f:ro" debian:12 sleep infinity)"
+# changes in it never affects another. The label tells the container apart from others on the same
+# host, should the test be killed before its trap removes it.
+# The trap is set before the container is started, so that nothing is left behind whichever step
+# fails; it skips the container when `docker run` did not start one.
 stderr_file="$(mktemp)"
-trap 'docker rm -f "${container}" >/dev/null; rm -f "${stderr_file}"' EXIT
+container=''
+trap 'rm -f "${stderr_file}"; [ -z "${container}" ] || docker rm -f "${container}" >/dev/null' EXIT
+container="$(docker run -d --label dev-container-feature-development.negative-test=mytool/invalid_version \
+  -v "${PWD}/src/mytool:/mnt/f:ro" debian:12 sleep infinity)"
 
 status=0
 docker exec -e VERSION='../1.2.3' "${container}" sh /mnt/f/install.sh 2>"${stderr_file}" || status=$?
