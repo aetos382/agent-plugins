@@ -36,10 +36,7 @@ jobs:
           # together with what depends on them, as the `feature-testing` skill of that plugin
           # describes.
           RUNNERS: |
-            {
-              "amd64": "ubuntu-24.04",
-              "arm64": "ubuntu-24.04-arm"
-            }
+            __RUNNERS__
         run: |
           set -euo pipefail
           # The ID comes from a directory name under `src/`, so a wrong ID is fixed by renaming it.
@@ -160,12 +157,7 @@ jobs:
         # Feature's `NOTES.md`, as the `feature-testing` skill of the dev-container-feature-development
         # plugin describes.
         baseImage:
-          - debian:12
-          - debian:13
-          - ubuntu:24.04
-          - ubuntu:26.04
-          - mcr.microsoft.com/devcontainers/base:3-ubuntu24.04
-          - mcr.microsoft.com/devcontainers/base:3-ubuntu26.04
+          - __BASE_IMAGES__
     steps:
       - uses: actions/checkout@__CHECKOUT_REF__
 

@@ -1,6 +1,6 @@
 # Supported platforms
 
-Each Features repository decides which distributions and architectures it supports. This plugin sets the principles that the choice follows and the initial values that `init-repository` writes into a new repository, but no list of its own that a repository has to match.
+Each Features repository decides which distributions and architectures it supports. This plugin sets the principles that the choice follows, but has no list of its own: `init-repository` asks the user for the lists of a new repository, and proposes them from what upstream currently publishes.
 
 ## Where a repository's platforms are defined
 
@@ -11,8 +11,8 @@ The source of truth is the reusable workflow `.github/workflows/test-feature.yam
 
 The CI workflow is the workflow under `.github/workflows/` with the line `# dev-container-feature-development: ci`. Do not read the lists from any other workflow, even one that tests the Features.
 
-- **The CI workflow exists.** Read `test-feature.yaml`. Stop and tell the user, without falling back to the initial values, when the lists cannot be read from it: the file is missing, `baseImage` is not a plain list of strings (for example built with `include` or an expression), or `RUNNERS` is missing or is not a JSON object whose values are strings.
-- **There is no CI workflow.** A `test-feature.yaml` is not read, since no workflow of this plugin calls it. There is no list, nothing is tested by CI, and so nothing is supported. Where a list is still needed, such as to choose the image of a scenario or to run the tests locally, use the `baseImage` matrix and `RUNNERS` of the `init-repository` template (see "Initial values"), and tell the user that these are the initial values that `init-repository` would write, not the repository's lists.
+- **The CI workflow exists.** Read `test-feature.yaml`. Stop and tell the user when the lists cannot be read from it: the file is missing, `baseImage` is not a plain list of strings (for example built with `include` or an expression), or `RUNNERS` is missing or is not a JSON object whose values are strings.
+- **There is no CI workflow.** A `test-feature.yaml` is not read, since no workflow of this plugin calls it. There is no list, nothing is tested by CI, and so nothing is supported. This plugin has no list to use instead. Where a list is needed, such as to run the tests locally or to choose the image of a scenario, suggest the `init-repository` skill, which creates the CI workflow with lists the user chooses. Until it has run, run no tests locally. When the user declines it and still wants a scenario written, use the image the user names, and say that the scenario is on no repository's list.
 
 Skills and agents read the lists from the workflow each time, and never write the releases, images, or architectures of a repository into their own instructions. Each Feature's `NOTES.md` does name them, as a description of what CI tests, so it is updated whenever the lists change (see "Changing a repository's lists").
 
@@ -35,26 +35,59 @@ Change the lists only when the user asks, and change everything that depends on 
 
 - **Removing a base image**: move every scenario `image`, and every `FROM` of a scenario's Dockerfile, that uses it to an image that stays, in `test/<id>/` and `test/_global/`. Keep at least one `mcr.microsoft.com/devcontainers/base` image.
 - **Adding or removing a base image**: update the tested distributions in the Limitations of every Feature's `NOTES.md`. A Feature for one distribution also states which of the listed distributions it is for.
-- **Adding a base image**: run the tests of every Feature on it (the `run-feature-tests` skill) before merging, since every Feature now claims support for it.
+- **Adding a base image**: check that its tag is published, as "Choosing a repository's lists" describes. Run the tests of every Feature on it (the `run-feature-tests` skill) before merging, since every Feature now claims support for it.
 - **Removing an architecture from `RUNNERS`**: remove it from every `test/<id>/architectures.json` and `test/_global/architectures.json`, since `test-feature.yaml` fails a Feature whose file names it, and from the `uname -m` branches of `install.sh` and the Limitations of `NOTES.md` of each Feature, as "Changing the architectures of a Feature" in the `feature-testing` skill describes.
 - **Adding an architecture to `RUNNERS`**: no Feature is tested on it until its `architectures.json` lists it. For each Feature, check that the upstream publishes a build for it, as the `new-feature` skill does, and extend the Feature as "Changing the architectures of a Feature" describes; leave it out only when there is no build.
-- **Changing a runner**: nothing else depends on it. Confirm from GitHub's list of hosted runners that the new label is of that architecture. A green CI run does not show it. Then run the tests in CI.
+- **Adding an architecture or changing a runner**: confirm from GitHub's list of hosted runners that the runner's label is of that architecture, as "Choosing a repository's lists" describes. A green CI run does not show it. Nothing else depends on a runner, so after changing one, only run the tests in CI.
 
 Then have the `feature-reviewer` agent review the lists, and every Feature unless only a runner changed.
 
-## Initial values
+## Choosing a repository's lists
 
-The template of the reusable workflow in the `init-repository` skill (`skills/init-repository/assets/workflows/test-feature.yaml` in this plugin) defines the initial values in its `baseImage` matrix and `RUNNERS`. The examples of this plugin's skills copy images and releases from them; in a repository, use the images of its own lists instead. `init-repository` writes the initial values into a repository that has no `test-feature.yaml` yet. From then on, they are the repository's own: `init-repository` does not change them in an existing repository, and only reports how they differ from the current initial values.
+Releases, image tags, and runner labels change over time, so check what upstream publishes now whenever a list is chosen or extended: when `init-repository` proposes the lists of a new repository, and when a base image, an architecture, or a runner is added to an existing one. Never take releases, tags, or labels from memory or from this plugin's examples, whose images are illustrations that are not kept up to date.
 
-Last checked against upstream release information: 2026-09-18.
+Run the commands below one at a time, without pipes, and stop and tell the user when `curl` or `jq` fails, so that a failed request is not mistaken for a missing release. Save the files in a temporary directory outside the repository, written as `${tmp}` below (for example `tmp="$(mktemp -d)"`).
 
-The initial values are chosen as follows. This is one reasonable choice, not a rule:
+- **Ubuntu LTS releases**: the last two lines of the output are the latest LTS release and the one before it, each with its code name. Fewer than two lines means that the file's format changed: stop and tell the user. The `Supported:` field says whether upgrades are offered, not whether the release is out, so do not use it.
 
-- **Ubuntu**: the latest LTS release and the one before it. This leaves an LTS release that still has standard support untested for about a year after the next one comes out. A repository that wants to keep it adds it to its own list.
+  ```bash
+  curl -fsS --retry 3 -o "${tmp}/meta-release-lts" https://changelogs.ubuntu.com/meta-release-lts
+  awk '/^Dist:/ { dist = $2 } /^Version:/ && /LTS/ { split($2, p, "."); print p[1] "." p[2], dist }' "${tmp}/meta-release-lts"
+  ```
+
+- **Debian stable and oldstable releases**: run with `<suite>` as `stable` and as `oldstable`, and take the major number of `Version` (`13` of `13.1`). Stop and tell the user when either line is missing.
+
+  ```bash
+  curl -fsS --retry 3 -o "${tmp}/debian-<suite>-Release" https://deb.debian.org/debian/dists/<suite>/Release
+  grep -E '^(Version|Codename):' "${tmp}/debian-<suite>-Release"
+  ```
+
+- **A tag of an official Docker Hub image**, such as `debian:13` or `ubuntu:24.04`: the request succeeds when the tag is published, and fails with 404 when it is not.
+
+  ```bash
+  curl -fsS --retry 3 -o /dev/null https://hub.docker.com/v2/namespaces/library/repositories/<name>/tags/<tag>
+  ```
+
+- **Tags of `mcr.microsoft.com/devcontainers/base`**: the tags of the Ubuntu variants have the form `<major>-ubuntu<version>`. The Ubuntu and Debian variants are built from separate image definitions with their own version numbers, so a major version applies to one family only. The variant for a new Ubuntu release appears weeks after the release.
+
+  ```bash
+  curl -fsS --retry 3 -o "${tmp}/mcr-base-tags.json" https://mcr.microsoft.com/v2/devcontainers/base/tags/list
+  jq -r '.tags[]' "${tmp}/mcr-base-tags.json" > "${tmp}/mcr-base-tags.txt"
+  grep -E '^[0-9]+-ubuntu[0-9]+\.[0-9]+$' "${tmp}/mcr-base-tags.txt"
+  ```
+
+- **GitHub-hosted runners**: read the tables of standard runners for public and for private repositories in the [reference of GitHub-hosted runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners). A label is of the architecture that the tables give for it. Do not count labels marked as preview or beta. Stop and tell the user when the tables cannot be read.
+
+Write the images as `debian:<major>`, `ubuntu:<version>`, and `mcr.microsoft.com/devcontainers/base:<major>-ubuntu<version>`. When proposing lists, the following is one reasonable choice, not a rule:
+
+- **Ubuntu**: the latest LTS release and the one before it. This leaves an LTS release that still has standard support untested for about a year after the next one comes out; a repository that wants to keep it adds it to its list.
 - **Debian**: the current stable and oldstable releases.
-- **`mcr.microsoft.com/devcontainers/base`**: the variant for each Ubuntu release above, each at the newest major version that has that variant. The Ubuntu and Debian variants are built from separate image definitions with their own version numbers, so a major version applies to one family only (for example, `3` is an Ubuntu major version and has no Debian variants). The variant for a new Ubuntu release appears weeks after the release; until it does, the list covers only the releases that have one.
-- **Architectures**: chosen from the architectures for which GitHub offers standard hosted Linux runners to both public and private repositories.
-- **Runners**: GitHub-hosted runners of the newest Ubuntu LTS release that GitHub offers for every architecture. Arm64 runners have no `latest` label in any case.
+- **`mcr.microsoft.com/devcontainers/base`**: the variant for each Ubuntu release above, at the newest major version that has that variant. Leave out an Ubuntu release whose variant is not published yet, and say so. When no variant is published at all, the lists cannot follow "At least one `mcr.microsoft.com/devcontainers/base` image": stop and tell the user.
+- **Order**: `debian`, then `ubuntu`, then `mcr.microsoft.com/devcontainers/base`, each in ascending order of release.
+- **Architectures**: amd64 and arm64, the architectures within the plugin's scope, when GitHub offers standard hosted Linux runners for them to both public and private repositories.
+- **Runners**: the labels of the newest Ubuntu LTS release that GitHub offers for every architecture, so that all architectures run the same release. Do not move one architecture to a newer release that only it has. Arm64 runners have no `latest` label in any case.
+
+Then check the proposed lists against the checks at the end of "Principles".
 
 ## Architecture names
 
