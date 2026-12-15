@@ -50,7 +50,7 @@ Then the tests, following the `feature-testing` skill:
 - `test/<id>/test.sh` for the default options.
 - `test/<id>/scenarios.json` with at least one scenario: a scenario per behavior-changing option value, a `non_root_user` scenario when anything touches the remote user's environment, and, when the Feature installs dependencies, a bare-image scenario that exercises that installation. When none of these applies, write the `non_root_user` scenario anyway, as "What to cover" in the `feature-testing` skill describes. Spread scenarios across the releases of the `baseImage` matrix.
 - `test/<id>/duplicate.sh` when options change what gets installed or configured, unless the duplicate test cannot exercise the Feature (see "What to cover" in the `feature-testing` skill).
-- `test/<id>/negative-tests.md` for every failure path in `install.sh` that tests cannot express.
+- A script in `test/<id>/negative/` for every failure path in `install.sh` that the other tests cannot express.
 - `test/<id>/architectures.json` with the architectures agreed above, as "Architectures and CI" in the `feature-testing` skill describes.
 
 Make `install.sh` and every test script executable, so that they can be run directly and match the convention of published Features. Use `chmod +x`, then record the mode with `git add --chmod=+x <files>`: on Windows, or with `core.fileMode=false`, Git does not pick up the bit from the file system. Tell the user that this stages the files.

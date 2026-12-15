@@ -154,6 +154,7 @@ Write the approved files. Then check them:
 - `jq empty` on every JSON file written.
 - `actionlint` on the workflows, when it is installed.
 - For existing Features, confirm that each `test/<id>/test.sh` exists and each `test/<id>/scenarios.json` has at least one scenario, since the CI workflow tests every Feature under `src/` and fails one without them. Confirm the same of `test/_global/scenarios.json` when it exists. List any that are missing or have no scenario, and offer the `feature-testing` skill.
+- For existing Features, list each `test/<id>/negative-tests.md`, the format of the negative tests before they ran in CI. `test-feature.yaml` runs only the scripts in `test/<id>/negative/`, so the cases in such a file are no longer tested. Offer the `feature-testing` skill to turn each case into a script, and to remove the file afterwards.
 - Confirm that exactly one workflow has the line `# dev-container-feature-development: ci`. `test-feature.yaml` checks the Feature ID, the Feature's test files, and its `architectures.json` when it runs.
 - When the directory of an existing Feature has a name that `test-feature.yaml` rejects as an ID, anything other than lowercase letters and digits in groups separated by a single `.`, `_`, or `-`, point it out and suggest renaming the Feature.
 

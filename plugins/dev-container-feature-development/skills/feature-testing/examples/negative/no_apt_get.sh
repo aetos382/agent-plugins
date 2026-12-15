@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Negative test: a required tool is missing and apt-get is unavailable.
+#
+# install.sh exits with status 1, says that a Debian- or Ubuntu-based image is needed, and installs
+# nothing. Covers the dependency handling in src/mytool/install.sh. debian:12 lacks curl, so the
+# script needs apt-get.
+set -euo pipefail
+
+fail() {
+  echo "FAIL: $*" >&2
+  exit 1
+}
+
+container="$(docker run -d -v "${PWD}/src/mytool:/mnt/f:ro" debian:12 sleep infinity)"
+stderr_file="$(mktemp)"
+trap 'docker rm -f "${container}" >/dev/null; rm -f "${stderr_file}"' EXIT
+
+docker exec "${container}" mv /usr/bin/apt-get /usr/bin/apt-get.disabled
+
+status=0
+docker exec -e VERSION=latest "${container}" sh /mnt/f/install.sh 2>"${stderr_file}" || status=$?
+cat "${stderr_file}" >&2
+
+[ "${status}" -eq 1 ] || fail "expected exit status 1, got ${status}."
+grep -qF 'mytool: a dependency has to be installed, but apt-get is not available. Use a Debian- or Ubuntu-based image.' "${stderr_file}" ||
+  fail 'the message about apt-get is missing.'
+docker exec "${container}" test ! -e /usr/local/bin/mytool ||
+  fail '/usr/local/bin/mytool exists.'
