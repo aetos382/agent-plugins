@@ -20,17 +20,22 @@ Feature 実行環境となる Dev Container の OS とアーキテクチャに�
   - 正本は、そのリポジトリの CI ワークフローが呼ぶ再利用可能ワークフロー `test-feature.yaml` の `baseImage` の一覧と、`RUNNERS` のキーである。「サポート対象とは、そのリポジトリの CI がテストしているもの」という定義になる。一覧のファイルを別に設けない。
   - サポートするプラットフォームの一覧は、Feature ごとには持たない。新しい LTS が出るたびに全 Feature を直すことになり、ほとんどが同じ内容の写しになるためである。アーキテクチャを Feature ごとに `architectures.json` で絞れるのは、upstream にビルドが無いアーキテクチャが Feature ごとに違うからで、ディストリビューションにはその事情がほとんど無い。
   - スキルとエージェントは、一覧をリポジトリのワークフローから読む。プラグインの文書の指示に、リポジトリがサポートするリリース、イメージ名、アーキテクチャを決まりとして書かない。例の中に書くのはよい。プラグインの範囲（下の項目）は、これとは別である。
-  - `init-repository` は、既存のリポジトリの `baseImage` と `RUNNERS` を雛形に合わせて書き換えない。雛形の初期値との差を、計画に情報として挙げるだけである。一覧を変えるときに一緒に直すもの（シナリオのイメージ、各 Feature の `install.sh` の `uname -m` 分岐と `NOTES.md`、各 Feature の `architectures.json`）は、`supported-platforms.md` の「Changing a repository's lists」に書き、`feature-reviewer` が一覧の変更時に全 Feature を照らす。
-- プラグインに残すのは原則と初期値である。原則は `plugins/dev-container-feature-development/skills/feature-authoring/references/supported-platforms.md` に書く。
+  - `init-repository` は、既存のリポジトリの `baseImage` と `RUNNERS` を書き換えない。一覧を変えるときに一緒に直すもの（シナリオのイメージ、各 Feature の `install.sh` の `uname -m` 分岐と `NOTES.md`、各 Feature の `architectures.json`）は、`supported-platforms.md` の「Changing a repository's lists」に書き、`feature-reviewer` が一覧の変更時に全 Feature を照らす。
+- プラグインに残すのは原則だけで、一覧の初期値は持たない（aetos382/agent-plugins#51）。原則は `plugins/dev-container-feature-development/skills/feature-authoring/references/supported-platforms.md` に書く。
   - プラグインの決まり、雛形、例が扱うのは、Debian と Ubuntu の amd64 と arm64 で、GitHub ホステッド ランナーでテストするものだけである。リポジトリがその外に出る（一覧に Alpine のイメージを入れ、`install.sh` に `apk` の分岐を書くなど）のは自由だが、その部分はリポジトリのもので、プラグインの決まりは及ばない。スキルは、範囲の外のプラットフォームの分岐を、ユーザーに頼まれたときと、リポジトリがそのプラットフォームを一覧に入れているときに、一般的な知識で書く。`feature-reviewer` はその分岐を指摘しない。範囲の外を見つける検査や、範囲の外のための決まりは設けない。リポジトリの裁量を大きくしつつ、そのためにプラグインを複雑にしないためである。
   - サポートと呼べるのは、CI でテストしているものだけである。`NOTES.md` には、CI でテストしているディストリビューション、リリース、アーキテクチャを書く。
   - ベース イメージのタグは、リリースで固定する（digest を足すのはよい）。`RUNNERS` のランナーのラベルも、リリースで固定する。Feature を実行しないジョブ（`targets` や集約ジョブ）は `ubuntu-latest` でよい。
   - 一覧には `mcr.microsoft.com/devcontainers/base` のイメージを 1 つ以上含める。Feature を入れる先のほとんどがこのイメージから派生していること、非 root の `vscode` ユーザーで `_REMOTE_USER` の経路を試せることの 2 つが理由である。
   - 各アーキテクチャは、そのアーキテクチャのネイティブ ランナーでテストする。
-- 初期値は、`init-repository` の雛形 `plugins/dev-container-feature-development/skills/init-repository/assets/workflows/test-feature.yaml` の `baseImage` と `RUNNERS` にだけ書く。選び方は `supported-platforms.md` の「Initial values」にだけ書き、ここや README には写さない。これは規則ではなく、妥当な選択の 1 つである。
-  - プラグイン内の例に書くイメージ名、リリース番号、アーキテクチャは、雛形の初期値から選ぶ。CI ランナー名は雛形の `RUNNERS` 以外に書かない。
-  - 例と雛形が一致しているかは、CI では検査しない。例の値は説明のためのもので、食い違ってもプラグイン利用者のリポジトリは壊れない（例をまねたシナリオは、そのリポジトリの一覧を見る `feature-reviewer` が指摘する。CI は、シナリオのイメージが一覧にあるかを検査しない）。食い違いが生まれるのは雛形の初期値を変えたときだけなので、そのときに `/update-initial-platforms` スキルの手順で合わせる。
-  - 上流の新しいリリース（Ubuntu LTS、Debian stable、`devcontainers/base` の新しいイメージやメジャー バージョン、GitHub ホステッド ランナーの新しい Ubuntu 版や新しいアーキテクチャ）は自動では検出しない。気づいたら `/update-initial-platforms` スキルで初期値と例を更新する。ただしアーキテクチャは、スキルが差を報告し、足すか外すかはユーザーが決める。決めたら、同じスキルの手順で直す。既存のリポジトリが新しいリリースにどう追従するか（Renovate の custom manager など）は、各リポジトリが決める。
+- 新しいリポジトリの一覧は、`init-repository` が、上流が今公開しているリリース、イメージ、ランナーを確かめて提案し、ユーザーに尋ねて決める。雛形 `test-feature.yaml` の `baseImage` と `RUNNERS` には、値ではなくプレースホルダーを置く。初期値を持つと、それを上流に合わせて手入れするスキルと、例を初期値に合わせる決まりが要るが、プラグインの仕事（Feature を書く、テストする、レビューする）は、特定のリリースの知識を必要としないためである。
+  - 上流を確かめる手順と、提案の選び方は、`supported-platforms.md` の「Choosing a repository's lists」にだけ書き、ここや README には写さない。既存のリポジトリの一覧にイメージ、アーキテクチャ、ランナーを足すとき（「Changing a repository's lists」）も、そこを参照する。選び方は規則ではなく、妥当な選択の 1 つである。
+  - ランナーは、提案をそのまま使うのを既定にし、ユーザーが望むときだけ変える。GitHub ホステッド ランナーの Ubuntu の版は、選べる幅が小さいためである。
+  - CI ワークフローが無いリポジトリには、一覧が無い。プラグインは代わりの一覧を持たないので、一覧が要る作業（手元のテスト、シナリオのイメージ選び）では `init-repository` を勧める。
+  - 既存のリポジトリが新しいリリースにどう追従するか（Renovate の custom manager など）は、各リポジトリが決める。
+- プラグイン内の例には、具体的なイメージ名とリリース（`debian:13` など）を書いてよい。例は説明のためのもので、新しいリリースが出ても合わせない。古い値をまねたシナリオは、リポジトリの一覧を見る `feature-reviewer` が指摘するので、例が古くなってもプラグイン利用者のリポジトリは壊れない。そのまま実行できるコマンドや、実際にありそうな値のほうが、プレースホルダーより例として分かりやすいためである。
+  - 例のイメージが説明のためのもので、リポジトリの一覧から選ぶべきことは、例を載せるスキルの本文に書く。
+  - リリースを名指しするランナーのラベルは、例にも書かない。アーキテクチャは、プラグインの範囲（amd64 と arm64）の名前を書いてよい。
+- 雛形 `devcontainer.json`（Features リポジトリの開発用コンテナー）のイメージは、固定の値を持つ。上流の新しいイメージにどう追従するかは、まだ決めていない（aetos382/agent-plugins#51 で保留にした）。
 - 目的が一部のディストリビューションでしか意味を持たない Feature（Ubuntu にしかパッケージを配らない Launchpad の PPA を足すものなど）は、他のディストリビューションで働かなくてよい。既定のオプションでは何もせず、対象外のディストリビューションでオプションを有効にしたら失敗させる。ベース イメージは `devcontainer.json` で決まり、誰がビルドしても同じ結果になるので、止めてよい。1 つのディストリビューション専用の Feature のために、`baseImage` の一覧を分けない。
 
 ## 対象アーキテクチャ
@@ -71,12 +76,12 @@ Feature 実行環境となる Dev Container の OS とアーキテクチャに�
   - マーカー行を持つワークフローが複数あるときは、止める。
   - CI ワークフローのほかに、チェック名が `ci-passed` になるジョブを持つワークフローがあるときは、CI ワークフローを作るときも更新するときも、止める。同じ名前のチェックが 2 つあると、必須チェックの判定が曖昧になるためである。
   - CI ワークフローを置き換えると消えるジョブがあれば、そのチェック名を計画に挙げ、ブランチの保護が必須にしていればマージの前に変える必要があることを伝える。変えるのはユーザーである。
-  - CI ワークフローが無いのに `.github/workflows/test-feature.yaml` があるときは、止める。CI ワークフローがあって、そのファイルの `baseImage` か `RUNNERS` を読めないとき（ファイルが無いときを含む）も、止める。`test-feature.yaml` を雛形の初期値で新しく作るのは、CI ワークフローも新しく作るときだけである。
+  - CI ワークフローが無いのに `.github/workflows/test-feature.yaml` があるときは、止める。CI ワークフローがあって、そのファイルの `baseImage` か `RUNNERS` を読めないとき（ファイルが無いときを含む）も、止める。`test-feature.yaml` を新しく作り、一覧をユーザーに尋ねるのは、CI ワークフローも新しく作るときだけである。
   - CI ワークフローがあるのに、`test/<id>/architectures.json` の無い Feature があるときは、止める。`test/_global/scenarios.json` があって `test/_global/architectures.json` が無いときも同じである。CI ワークフローでテストしているリポジトリは、どの Feature もこのファイルを持つ形のはずだからである。アーキテクチャを推定して書くのは、CI ワークフローを新しく作るときだけである。
 - CI ワークフローが無いとき、`init-repository` 以外のスキルとエージェントは、そのことを黙って見過ごさない。
   - スキル（`feature-testing`、`new-feature`）は、ユーザーに伝えて `init-repository` を勧める。ユーザーが断ったら、Feature のファイル（`src/<id>/`、`test/<id>/`）だけを扱い、その Feature が CI でテストされないことを伝える。
   - エージェント（`feature-reviewer`）は、そのことを High として報告する。
-- CI ワークフローが無くても、`run-feature-tests` は、雛形の初期値で手元のテストを続ける。CI でサポートを保証できないことと、手元で動くかを確かめられることは別だからである。
+- CI ワークフローが無いとき、`run-feature-tests` は、手元でも CI でもテストを実行せず、どの対象も実行しなかったと報告して、`init-repository` を勧める。一覧が無いので、どのイメージとアーキテクチャでテストするかが決まらないためである。
 
 ### 集約ジョブ
 

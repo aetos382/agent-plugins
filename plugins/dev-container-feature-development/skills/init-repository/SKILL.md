@@ -29,7 +29,7 @@ Reply to the user in the language they use. This skill writes files in the worki
 
    Whether `.github/workflows/test-feature.yaml` belongs to this plugin follows from the CI workflow, which calls it by that path:
 
-   - **The CI workflow exists.** The file is this plugin's reusable test workflow. When it is missing, the repository's lists of supported platforms cannot be read: stop and tell the user, rather than creating the file with the template's initial values.
+   - **The CI workflow exists.** The file is this plugin's reusable test workflow. When it is missing, the repository's lists of supported platforms cannot be read: stop and tell the user, rather than creating the file with new lists.
    - **There is no CI workflow, and the file exists.** It is not this plugin's, whatever it contains. Stop and tell the user, as for a workflow that already has the file name `ci.yaml` (see "Plan"); renaming it is the user's decision.
 
    A workflow under any other name is never this plugin's reusable test workflow, even when it starts only on `workflow_call` and runs `devcontainer features test`. Leave it as it is.
@@ -57,6 +57,8 @@ The templates in `assets/` contain placeholders. Resolve them now; never leave a
 | `__CHECKOUT_REF__` | Latest release of `actions/checkout`, as `<sha> # <tag>` |
 | `__DEVCONTAINERS_ACTION_REF__` | Latest release of `devcontainers/action`, as `<sha> # <tag>` |
 | `__DIND_MAJOR__`, `__GITHUB_CLI_MAJOR__`, `__NODE_MAJOR__` | Current major version of `docker-in-docker`, `github-cli`, `node` in `ghcr.io/devcontainers/features` |
+| `__BASE_IMAGES__` | In a new `test-feature.yaml` only: the base images the user chose (see "Supported platforms" in section 4), one list item each in place of the item with the placeholder |
+| `__RUNNERS__` | In a new `test-feature.yaml` only: the architectures the user chose, as a JSON object that maps each to its runner, one key per line, indented as the placeholder is |
 
 Pin actions to the commit of their latest release. Resolve the tag, then the commit it points to:
 
@@ -119,11 +121,11 @@ Branch rules refer to the aggregate job by its check name `ci-passed`. When a wo
 
 **Supported platforms.** The `baseImage` matrix and the keys of `RUNNERS` in `test-feature.yaml` are the base images and architectures that the repository supports (see `${CLAUDE_PLUGIN_ROOT}/skills/feature-authoring/references/supported-platforms.md`). They belong to the repository:
 
-- **A new `test-feature.yaml`**, written only together with a new CI workflow, gets the template's entries, which are the initial values.
-- **An existing one** keeps its entries, in its order, even when they differ from the template's. Never add, remove, or replace a base image, an architecture, or a runner to match the template, and never drop a digest pinned to an image. Keep any comment lines the repository added above `RUNNERS`: when the comments there are updated from the template, put those lines after the template's comments, directly above `RUNNERS`.
-- In the plan, list as information how the existing entries differ from the template's: base images that only one side has, comparing them without any `@sha256:` digest, and architectures or runners that differ. Say that the template's entries are only the plugin's current initial values, and that the user can change the repository's lists separately, as "Changing a repository's lists" in `supported-platforms.md` describes. Also note any principle of `supported-platforms.md` that the existing lists break, among those that can be checked from the lists alone, as listed at the end of its "Principles". Do not fix these as part of this plan.
+- **A new `test-feature.yaml`**, written only together with a new CI workflow, gets the lists the user chooses now; the template has none. Check what upstream publishes and propose the lists as "Choosing a repository's lists" in `supported-platforms.md` describes. Then ask with `AskUserQuestion` which Debian releases and which Ubuntu releases to test, offering the proposed ones first; the `mcr.microsoft.com/devcontainers/base` images follow from the Ubuntu releases chosen, as that section says. Present the proposed architectures and their runners and use them unless the user wants others, for example a self-hosted runner: the labels GitHub offers leave little to choose. Check whatever the user names instead as that section describes.
+- **An existing one** keeps its entries, in its order. Never add, remove, or replace a base image, an architecture, or a runner, and never drop a digest pinned to an image. Keep any comment lines the repository added above `RUNNERS`: when the comments there are updated from the template, put those lines after the template's comments, directly above `RUNNERS`.
+- In the plan, note any principle of `supported-platforms.md` that the existing lists break, among those that can be checked from the lists alone, as listed at the end of its "Principles", and say that the user can change the lists separately, as "Changing a repository's lists" in that file describes. Do not fix these as part of this plan.
 
-The architectures that the rest of this section calls supported are the keys of `RUNNERS` in the repository's `test-feature.yaml` after this plan: the existing ones, or the template's in a new file.
+The architectures that the rest of this section calls supported are the keys of `RUNNERS` in the repository's `test-feature.yaml` after this plan: the existing ones, or the ones chosen for a new file.
 
 Each Feature lists the architectures it is tested on in `test/<id>/architectures.json`, a JSON array such as `["amd64", "arm64"]`, and `test/_global/architectures.json` lists those of the global scenarios when `test/_global/scenarios.json` exists. `test-feature.yaml` fails a Feature without the file. Keep existing files as they are: this skill does not change the architectures a Feature is tested on, because that change also belongs in the Feature's `install.sh` and `NOTES.md`; the "Architectures and CI" section of the `feature-testing` skill covers it. When an existing file leaves out a supported architecture, list the file and the architecture in the plan as information, so that the user can decide separately whether to extend the Feature. When an existing file names an architecture that is not supported, report it: `test-feature.yaml` fails that Feature.
 

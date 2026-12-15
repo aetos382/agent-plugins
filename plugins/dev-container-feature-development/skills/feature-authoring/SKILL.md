@@ -33,7 +33,7 @@ Only files inside `src/<id>/` are packaged. Anything `install.sh` needs at build
 
 ## Supported platforms
 
-The repository decides which platforms it supports, in the reusable workflow `.github/workflows/test-feature.yaml`, which the CI workflow calls: the base images of its `baseImage` matrix, and the architectures that are keys of its `RUNNERS`. Every Feature must work on each of those base images, and CI tests all of them. Read the lists from that workflow whenever they matter; never take them from memory, from this plugin's examples, or from other workflows. `references/supported-platforms.md` says what to do when the repository has no CI workflow, and when to stop because they cannot be read from `test-feature.yaml`. It also explains the principles the lists follow and the initial values a new repository starts from.
+The repository decides which platforms it supports, in the reusable workflow `.github/workflows/test-feature.yaml`, which the CI workflow calls: the base images of its `baseImage` matrix, and the architectures that are keys of its `RUNNERS`. Every Feature must work on each of those base images, and CI tests all of them. Read the lists from that workflow whenever they matter; never take them from memory, from this plugin's examples, or from other workflows. `references/supported-platforms.md` says what to do when the repository has no CI workflow, and when to stop because they cannot be read from `test-feature.yaml`. It also explains the principles the lists follow and how they are chosen.
 
 This plugin's rules cover Debian and Ubuntu on amd64 and arm64; "Scope" in `references/supported-platforms.md` says what that means for a repository that goes beyond them. Write a branch for another distribution, package manager, or architecture when the user asks for one, or when the repository's lists include a base image or architecture that needs one (such as an Alpine image, which needs an `apk` branch), and then from general knowledge: this plugin's rules do not cover it. Never state or imply support that has not been tested: `NOTES.md` names what CI tests and claims nothing beyond it. A platform counts as tested only when CI runs it; a local run covers just the developer's machine.
 
@@ -106,7 +106,7 @@ Use these sections, omitting any that would be empty:
 
 ## Additional resources
 
-- **`references/supported-platforms.md`** — where a repository defines its supported base images and architectures, the principles they follow, and the initial values of a new repository.
+- **`references/supported-platforms.md`** — where a repository defines its supported base images and architectures, the principles they follow, and how to choose them from what upstream publishes.
 - **`references/install-script.md`** — code patterns for install.sh: root check, dependency probing, architecture mapping, version resolution, option validation, verified downloads, temp-dir cleanup, per-user setup, idempotency.
 - **`references/feature-json.md`** — devcontainer-feature.json property reference, option-to-environment mapping, lifecycle hooks, install order.
 - **`examples/install.sh`** — a complete install.sh that downloads a release binary, verifies its checksum, and installs it.
