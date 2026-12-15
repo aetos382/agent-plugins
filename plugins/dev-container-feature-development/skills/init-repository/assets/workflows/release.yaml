@@ -9,7 +9,7 @@ concurrency:
 
 jobs:
   deploy:
-    # workflow_dispatch can be started on any branch from the Actions page. Publishing from anything
+    # `workflow_dispatch` can be started on any branch from the Actions page. Publishing from anything
     # but the default branch would release unreviewed code and move the latest tags to it.
     if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
@@ -30,7 +30,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       # Requires the repository setting "Allow GitHub Actions to create and approve pull requests"
-      # (Settings > Actions > General > Workflow permissions); otherwise gh pr create fails.
+      # (Settings > Actions > General > Workflow permissions); otherwise `gh pr create` fails.
       - name: "Create PR for Documentation"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -41,7 +41,7 @@ jobs:
           branch="automated-documentation-update-${GITHUB_RUN_ID}"
           git checkout -b "${branch}"
           message='Automated documentation update'
-          # git add fails on a pattern that matches nothing, so the list is built with nullglob first.
+          # `git add` fails on a pattern that matches nothing, so the list is built with `nullglob` first.
           shopt -s nullglob
           readmes=(src/*/README.md)
           if [ "${#readmes[@]}" -gt 0 ]; then
@@ -50,9 +50,9 @@ jobs:
           if git diff --cached --quiet; then
             echo 'No documentation updates.'
           else
-            # Do not add "[skip ci]": branch rules that require a status check would never be
-            # satisfied. Events caused by GITHUB_TOKEN do not start workflow runs either, so a maintainer has
-            # to close and reopen the pull request below before its checks are reported.
+            # Do not add `[skip ci]`: branch rules that require a status check would never be
+            # satisfied. Events caused by `GITHUB_TOKEN` do not start workflow runs either, so a
+            # maintainer has to close and reopen the pull request below before its checks are reported.
             git commit -m "${message}"
             git push origin "${branch}"
             gh pr create --title "${message}" --body "${message}"

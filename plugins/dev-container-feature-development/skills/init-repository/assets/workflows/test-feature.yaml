@@ -29,11 +29,11 @@ jobs:
           FEATURE: ${{ inputs.feature }}
           # The architectures this repository supports, each mapped to a native runner of
           # that architecture. A runner is pinned by a label that names a release, like the base
-          # images below. Each test/<id>/architectures.json names only these keys.
-          # This object and the baseImage matrix belong to the repository: the
+          # images below. Each `test/<id>/architectures.json` names only these keys.
+          # This object and the `baseImage` matrix belong to the repository: the
           # dev-container-feature-development plugin reads them as the supported platforms, and
-          # its init-repository skill does not change them once written. Change them only
-          # together with what depends on them, as the feature-testing skill of that plugin
+          # its `init-repository` skill does not change them once written. Change them only
+          # together with what depends on them, as the `feature-testing` skill of that plugin
           # describes.
           RUNNERS: |
             {
@@ -42,9 +42,9 @@ jobs:
             }
         run: |
           set -euo pipefail
-          # The ID comes from a directory name under src/, so a wrong ID is fixed by renaming it.
+          # The ID comes from a directory name under `src/`, so a wrong ID is fixed by renaming it.
           fix_feature="Rename the Feature: src/${FEATURE}, test/${FEATURE}, and the id in its devcontainer-feature.json."
-          # Runs a check with jq. Returns 1 when the check is false, and stops the step when jq itself
+          # Runs a check with `jq`. Returns 1 when the check is false, and stops the step when `jq` itself
           # fails, so that a broken filter is not reported as a wrong input.
           check() {
             local status=0
@@ -56,7 +56,8 @@ jobs:
             return "${status}"
           }
           # The ID is checked before it is used in a path. Without the check, a value such as
-          # op/../locale passes as the Feature locale, and one with ../ reaches outside src/ and test/.
+          # `op/../locale` passes as the Feature `locale`, and one with `../` reaches outside `src/` and
+          # `test/`.
           # The pattern is that of a component of an OCI repository name, under which Features are
           # published.
           if [ "${FEATURE}" = _global ]; then
@@ -69,7 +70,7 @@ jobs:
             fi
             test_dir="test/${FEATURE}"
             no_scenarios="The Feature '${FEATURE}' has no scenarios to test"
-            # The CLI fails the auto-generated tests without test.sh too, but in each job of the matrix
+            # The CLI fails the auto-generated tests without `test.sh` too, but in each job of the matrix
             # rather than once here.
             if [ ! -f "${test_dir}/test.sh" ]; then
               echo "::error::The Feature '${FEATURE}' has no test with the default options: ${test_dir}/test.sh is missing."
@@ -79,16 +80,16 @@ jobs:
             echo "::error::'${FEATURE}' is neither _global nor a Feature ID this workflow accepts: lowercase letters and digits, in groups separated by a single '.', '_', or '-'. ${fix_feature}"
             exit 1
           fi
-          # The CLI (checked with version 0.89.0) only warns about a missing scenarios.json, and passes
-          # when no scenario runs. Every Feature, and test/_global when it is tested, must have at least
-          # one scenario (see the feature-testing skill of the dev-container-feature-development
+          # The CLI (checked with version 0.89.0) only warns about a missing `scenarios.json`, and passes
+          # when no scenario runs. Every Feature, and `test/_global` when it is tested, must have at
+          # least one scenario (see the `feature-testing` skill of the dev-container-feature-development
           # plugin), so a missing or empty file means that the scenarios were never written or were
           # removed.
           if [ ! -f "${test_dir}/scenarios.json" ]; then
             echo "::error::${no_scenarios}: ${test_dir}/scenarios.json is missing."
             exit 1
           fi
-          # The CLI also reads comments and trailing commas, which jq rejects.
+          # The CLI also reads comments and trailing commas, which `jq` rejects.
           if ! jq empty "${test_dir}/scenarios.json"; then
             echo "::error::${test_dir}/scenarios.json is not strict JSON. Remove any comments and trailing commas."
             exit 1
@@ -98,7 +99,7 @@ jobs:
             exit 1
           fi
           # There is no default: a default would silently extend every Feature to an architecture added to
-          # RUNNERS later, including Features whose upstream has no build for it. The CLI does not read
+          # `RUNNERS` later, including Features whose upstream has no build for it. The CLI does not read
           # this file; it only copies it along with the rest of the test directory.
           architectures_file="${test_dir}/architectures.json"
           fix_architectures="Fix ${architectures_file}."
@@ -107,7 +108,7 @@ jobs:
             exit 1
           fi
           # Slurped, so that several JSON values in a row are rejected instead of being checked one by
-          # one. A file that is not JSON at all is rejected by jq -s before the filter runs, so it is
+          # one. A file that is not JSON at all is rejected by `jq -s` before the filter runs, so it is
           # checked separately.
           if ! jq -s empty "${architectures_file}" ||
             ! check -s 'length == 1 and (.[0] | type == "array" and length > 0 and all(type == "string"))' "${architectures_file}"; then
@@ -119,10 +120,10 @@ jobs:
             echo "::error::${architectures_file} lists an architecture more than once: ${architectures}. ${fix_architectures}"
             exit 1
           fi
-          # Decided by the exit status of jq, not by whether the unknown names it prints are empty: an
+          # Decided by the exit status of `jq`, not by whether the unknown names it prints are empty: an
           # empty string in the input prints as an empty line, which would read as no unknown names.
-          # ShellCheck does not see that check passes the filter to jq, whose variables are meant to
-          # stay unexpanded.
+          # ShellCheck does not see that `check` passes the filter to `jq`, whose variables are meant
+          # to stay unexpanded.
           # shellcheck disable=SC2016
           if ! check --argjson runners "${RUNNERS}" 'all(.[]; . as $arch | $runners | has($arch))' <<< "${architectures}"; then
             unknown="$(jq -c --argjson runners "${RUNNERS}" 'map(select(. as $arch | $runners | has($arch) | not))' <<< "${architectures}")"
@@ -135,9 +136,9 @@ jobs:
           echo "Architectures: ${architectures}"
 
   # The jobs below have no name, so that GitHub names each by its job ID followed by the matrix
-  # values, after the name of the calling job, such as "test (mytool) / autogenerated (arm64,
-  # debian:13)". A name with matrix expressions would show the expressions unexpanded while the job
-  # is skipped. The values follow the order of the matrix keys, and the run-feature-tests skill of
+  # values, after the name of the calling job, such as `test (mytool) / autogenerated (arm64,
+  # debian:13)`. A name with matrix expressions would show the expressions unexpanded while the job
+  # is skipped. The values follow the order of the matrix keys, and the `run-feature-tests` skill of
   # the dev-container-feature-development plugin reads the results by these names, so keep the keys
   # and their order.
   autogenerated:
@@ -149,14 +150,14 @@ jobs:
       matrix:
         arch: ${{ fromJSON(needs.targets.outputs.architectures) }}
         # The base images this repository supports; every Feature is tested on each of them. Keep at
-        # least one mcr.microsoft.com/devcontainers/base image: most dev containers are built on it,
-        # and its non-root vscode user is what the non-root scenarios run as.
+        # least one `mcr.microsoft.com/devcontainers/base` image: most dev containers are built on it,
+        # and its non-root `vscode` user is what the non-root scenarios run as.
         #
         # Pinned to explicit releases rather than floating tags, so that the releases tested are the
         # ones listed here. Under a floating tag, an image moving to a new release would drop the old
         # release from the tests without notice, and could fail every pull request at once. Bumping
         # these is therefore a deliberate change, made together with the scenarios and each
-        # Feature's NOTES.md, as the feature-testing skill of the dev-container-feature-development
+        # Feature's `NOTES.md`, as the `feature-testing` skill of the dev-container-feature-development
         # plugin describes.
         baseImage:
           - debian:12
