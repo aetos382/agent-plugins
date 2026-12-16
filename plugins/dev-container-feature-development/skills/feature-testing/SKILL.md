@@ -60,7 +60,7 @@ When `test/_global/scenarios.json` exists, `test/_global/architectures.json` doe
 - **Adding a Feature**: write its `architectures.json` along with its other test files.
 - **Removing a Feature**: remove `test/<id>/` along with `src/<id>/`, and check whether the global scenarios used it.
 - **Renaming a Feature**: move `test/<id>/` along with `src/<id>/`, and update the global scenarios that use it.
-- **Changing the architectures of a Feature**: change the `uname -m` branches of `install.sh` and the Limitations of `NOTES.md` together with `architectures.json`, following the `feature-authoring` skill, since all three must agree. Leave out an architecture only when the upstream publishes no build for it. When the global scenarios use the Feature, narrow or extend `test/_global/architectures.json` so that it lists the architectures that every Feature used by the global scenarios supports. Then run the `feature-reviewer` agent on the Feature, which checks that the three agree.
+- **Changing the architectures of a Feature**: change the `uname -m` branches of `install.sh` and the Limitations of `NOTES.md` together with `architectures.json`, following the `feature-authoring` skill, since all three must agree. Leave out an architecture only when the upstream publishes no build for it. When the global scenarios use the Feature, narrow or extend `test/_global/architectures.json` so that it lists the architectures that every Feature used by the global scenarios supports. A negative test that applies only to an architecture you remove would then exit 77 on every architecture left and never run: rewrite it for one that stays, or remove it when the path it covers cannot be reached there, and ask the user which. Then run the `feature-reviewer` agent on the Feature, which checks that the three agree.
 
 ## Writing assertion scripts
 
@@ -128,7 +128,7 @@ Read the architecture of the Docker host with `docker info --format '{{.Architec
 
 Keep each script self-contained, without helpers shared between scripts, so that it can be read on its own. It also runs on the user's machine, which may be a Mac with Bash 3.2: avoid `mapfile`, associative arrays, and GNU-specific flags such as `sed -i`. Make it executable like the other test scripts.
 
-Whenever install.sh contains a failure path that no test covers, add a comment near it naming the negative test that covers it.
+Whenever install.sh contains a failure path that `devcontainer features test` cannot cover, add a comment near it naming the negative test in `test/<id>/negative/` that covers it.
 
 ## Additional resources
 
