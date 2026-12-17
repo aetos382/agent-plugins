@@ -58,6 +58,7 @@ Make `install.sh` and every test script executable, so that they can be run dire
 Also update:
 
 - The Features table in the root `README.md`, when there is one.
+- `src/<id>/README.md`, generated as "Repository layout" in the `feature-authoring` skill describes; it goes into the same pull request as the Feature. Generate it again whenever `devcontainer-feature.json` or `NOTES.md` changes later in this skill.
 
 This skill edits no workflow: the CI workflow tests every Feature under `src/`. When the repository has no CI workflow of this plugin and the user chose to continue, tell the user that CI does not test the new Feature until `init-repository` has created the CI workflow.
 

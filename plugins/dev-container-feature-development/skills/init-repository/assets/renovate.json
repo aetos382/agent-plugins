@@ -3,5 +3,15 @@
   "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
   "devcontainer": {
     "enabled": false
-  }
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The devcontainer CLI that the CI workflow generates each Feature's README.md with. A new version can change the generated files; the readme job then fails until they are generated again in the pull request",
+      "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
+      "matchStrings": ["\\n  DEVCONTAINER_CLI_VERSION: \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\"\\n"],
+      "depNameTemplate": "@devcontainers/cli",
+      "datasourceTemplate": "npm"
+    }
+  ]
 }
