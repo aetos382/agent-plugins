@@ -164,7 +164,7 @@ Feature に含まれるスクリプトの書き方について。
 
 ## レビューの報告
 
-- `feature-reviewer` は、ほかの Feature にも影響する指摘（`baseImage` の一覧の不足など）を、独立したセクションに分けて報告する。`new-feature` は、そこに挙がった修正をその場では適用しない。1 つの Feature のプル リクエストに全 Feature に影響する変更が混ざると、ほかの Feature が壊れたときに原因を切り分けにくいためである。
+- `feature-reviewer` は、ほかの Feature にも影響する指摘（`baseImage` の一覧に `devcontainers/base` のイメージが無いなど）を、独立したセクションに分けて報告する。`new-feature` は、そこに挙がった修正をその場では適用しない。1 つの Feature のプル リクエストに全 Feature に影響する変更が混ざると、ほかの Feature が壊れたときに原因を切り分けにくいためである。
 
 ## 参考実装
 
