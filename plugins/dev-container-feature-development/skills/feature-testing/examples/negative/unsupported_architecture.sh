@@ -39,6 +39,6 @@ cat "${stderr_file}" >&2
 [ "${status}" -eq 1 ] || fail "expected exit status 1, got ${status}."
 grep -qF "mytool: unsupported architecture 'i686'." "${stderr_file}" ||
   fail 'the message about the architecture is missing.'
-# debian:12 has no curl; it would be there if install.sh had installed the dependencies first.
+# curl would be there if install.sh had installed the dependencies before the architecture check.
 docker exec "${container}" sh -c '! command -v curl' >/dev/null ||
   fail 'curl was installed before the architecture check.'

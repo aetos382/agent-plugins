@@ -17,6 +17,9 @@ trap 'rm -f "${stderr_file}"; [ -z "${container}" ] || docker rm -f "${container
 container="$(docker run -d --label dev-container-feature-development.negative-test=mytool/no_apt_get \
   -v "${PWD}/src/mytool:/mnt/f:ro" debian:12 sleep infinity)"
 
+# The case needs an image without curl, so that install.sh has a package to install.
+docker exec "${container}" sh -c '! command -v curl' >/dev/null ||
+  fail 'the image already has curl, so install.sh would not need apt-get.'
 docker exec "${container}" mv /usr/bin/apt-get /usr/bin/apt-get.disabled
 
 status=0
