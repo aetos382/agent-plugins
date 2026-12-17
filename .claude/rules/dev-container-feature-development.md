@@ -100,6 +100,7 @@ Feature 実行環境となる Dev Container の OS とアーキテクチャに�
   - CI ワークフローを置き換えると消えるジョブがあれば、そのチェック名を計画に挙げ、ブランチの保護が必須にしていればマージの前に変える必要があることを伝える。変えるのはユーザーである。
   - CI ワークフローが無いのに `.github/workflows/test-feature.yaml` があるときは、止める。CI ワークフローがあって、そのファイルの `baseImage` か `RUNNERS` を読めないとき（ファイルが無いときを含む）も、止める。`test-feature.yaml` を新しく作り、一覧をユーザーに尋ねるのは、CI ワークフローも新しく作るときだけである。
   - CI ワークフローがあるのに、`test/<id>/architectures.json` の無い Feature があるときは、止める。`test/_global/scenarios.json` があって `test/_global/architectures.json` が無いときも同じである。CI ワークフローでテストしているリポジトリは、どの Feature もこのファイルを持つ形のはずだからである。アーキテクチャを推定して書くのは、CI ワークフローを新しく作るときだけである。
+  - 既存のリリース ワークフローが `devcontainers/action` の `features-namespace` を設定しているときは、止める。`release` スキルも同じときに止める。README は名前空間 `<owner>/<repo>` で生成するので、そのリポジトリの README は公開していないパッケージを指すことになるためである。名前空間を CI ワークフローにも持たせる案は、リリース ワークフローの値と 2 か所でそろえる決まりと、その食い違いを見つける手順が要るので、採らなかった。名前空間を移すと公開先が変わるので、移すかどうかはユーザーが決める。
 - CI ワークフローが無いとき、`init-repository` 以外のスキルとエージェントは、そのことを黙って見過ごさない。
   - スキル（`feature-testing`、`new-feature`）は、ユーザーに伝えて `init-repository` を勧める。ユーザーが断ったら、Feature のファイル（`src/<id>/`、`test/<id>/`）だけを扱い、その Feature が CI でテストされないことを伝える。
   - エージェント（`feature-reviewer`）は、そのことを High として報告する。

@@ -28,7 +28,7 @@ Run `gh pr merge` and `gh workflow run` as standalone commands, never chained wi
 - Collect repository facts:
   - `gh repo view --json nameWithOwner,isInOrganization,defaultBranchRef`
   - The release workflow: the file under `.github/workflows/` that uses `devcontainers/action` with `publish-features: "true"`. Stop when there is none and suggest the `init-repository` skill.
-  - The namespace: the workflow's `features-namespace` input when set, otherwise `<owner>/<repo>`. Lowercase it.
+  - The namespace: `<owner>/<repo>`, lowercased. When the release workflow sets the `features-namespace` input of `devcontainers/action`, stop and tell the user: this plugin generates each `README.md` for the namespace `<owner>/<repo>`, so the READMEs of such a repository would name packages that are not published.
   - The GitHub package name of a Feature: the namespace without its first segment (the owner), followed by `/<id>`, with `/` encoded as `%2F`. For the namespace `octo/devcontainer-features` and the Feature `mytool`, that is `devcontainer-features%2Fmytool`. It is written `<package>` below.
 
 ## 2. Find what to release

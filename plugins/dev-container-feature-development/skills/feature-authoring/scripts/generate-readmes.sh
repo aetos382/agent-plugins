@@ -5,8 +5,10 @@
 # Usage: generate-readmes.sh [--check]
 #
 #   Run anywhere inside the repository; the script works from its root.
-#   --check  Generate into a temporary copy of `src/` instead of the working tree, and print a diff
-#            for every README that differs from the generated one or is missing.
+#   Without options, the READMEs in the working tree are replaced only after the CLI has generated
+#   all of them, so a failure changes nothing.
+#   --check  Write nothing, and print a diff for every README that differs from the generated one or
+#            is missing.
 #
 # Exit status:
 #   0  The READMEs were written, or with `--check`, every README is up to date.
@@ -55,7 +57,8 @@ if [ -z "${version}" ] || [ "$(printf '%s\n' "${version}" | wc -l)" -ne 1 ]; the
   fail "${workflow} does not pin the devcontainer CLI as a single line '  DEVCONTAINER_CLI_VERSION: \"X.Y.Z\"' in its top-level env."
 fi
 
-# The same values as the `readme` job of the CI workflow, which takes them from GITHUB_REPOSITORY.
+# The same values as the `readme` job of the CI workflow, which takes them from `GITHUB_REPOSITORY`
+# and `GITHUB_REPOSITORY_OWNER`.
 owner_repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)" ||
   fail 'could not read the repository name with gh.'
 owner="${owner_repo%%/*}"
@@ -82,35 +85,43 @@ generate() {
   # `devcontainer-feature.json` directly in `src` and generates nothing (CLI 0.93.0). The CLI logs to
   # stdout; keep it off this script's output, which is the diff in `--check` mode. The CLI writes
   # the folder as given into the link to each `devcontainer-feature.json`, so it runs from <folder>
-  # and gets the relative `src`, as the CI workflow's `readme` job does.
+  # and gets the relative `src`, as the CI workflow's `readme` job does. A failure of `npx` or the
+  # CLI (no network, a version missing from npm) exits 2, so that `--check` never reports it as an
+  # out-of-date README. `set -e` does not apply on the left of `||`, so the commands are chained.
   (
-    cd "$1"
-    npx --yes "@devcontainers/cli@${version}" features generate-docs \
-      --project-folder src \
-      --namespace "${namespace}" \
-      --github-owner "${owner}" \
-      --github-repo "${repo}" >&2
-  )
+    cd "$1" &&
+      npx --yes "@devcontainers/cli@${version}" features generate-docs \
+        --project-folder src \
+        --namespace "${namespace}" \
+        --github-owner "${owner}" \
+        --github-repo "${repo}" >&2
+  ) || fail "devcontainer CLI ${version} failed to generate the READMEs (see the messages above)."
 }
 
+# Both modes generate into a temporary copy of `src/`, so that a failure leaves the working tree as it
+# was. Only when the CLI has generated the README of every Feature does the script go on.
+tmp="$(mktemp -d)"
+trap 'rm -rf -- "${tmp}"' EXIT
+cp -R src "${tmp}/src"
+generate "${tmp}"
+for feature in "${features[@]}"; do
+  [ -e "${tmp}/${feature}/README.md" ] || fail "the CLI did not generate ${feature}/README.md."
+done
+
 if [ -z "${check}" ]; then
-  generate .
+  # Removing every README first, as the CI workflow's `readme` job does, also drops the README of a
+  # Feature that no longer has a `devcontainer-feature.json`.
+  rm -f -- src/*/README.md
   for feature in "${features[@]}"; do
-    [ -e "${feature}/README.md" ] || fail "the CLI did not generate ${feature}/README.md."
+    cp -- "${tmp}/${feature}/README.md" "${feature}/README.md"
   done
   git status --short -- 'src/*/README.md'
   exit 0
 fi
 
-tmp="$(mktemp -d)"
-trap 'rm -rf -- "${tmp}"' EXIT
-cp -R src "${tmp}/src"
-generate "${tmp}"
-
 status=0
 for feature in "${features[@]}"; do
   generated="${tmp}/${feature}/README.md"
-  [ -e "${generated}" ] || fail "the CLI did not generate ${feature}/README.md."
   if [ ! -e "${feature}/README.md" ]; then
     echo "${feature}/README.md is missing."
     status=1
