@@ -28,6 +28,9 @@ container=''
 trap 'rm -f "${stderr_file}"; [ -z "${container}" ] || docker rm -f "${container}" >/dev/null' EXIT
 container="$(docker run -d --label dev-container-feature-development.negative-test=mytool/unsupported_architecture \
   -v "${PWD}/src/mytool:/mnt/f:ro" debian:12 sleep infinity)"
+# The check of curl at the end needs an image without curl.
+docker exec "${container}" sh -c '! command -v curl' >/dev/null ||
+  fail 'the image already has curl, so the check of curl at the end would fail whatever install.sh does.'
 
 status=0
 docker exec "${container}" linux32 sh /mnt/f/install.sh 2>"${stderr_file}" || status=$?

@@ -2,8 +2,8 @@
 # Negative test: a required tool is missing and apt-get is unavailable.
 #
 # install.sh exits with status 1, says that a Debian- or Ubuntu-based image is needed, and installs
-# nothing. Covers the dependency handling in src/mytool/install.sh. debian:12 lacks curl, so the
-# script needs apt-get.
+# nothing. Covers the dependency handling in src/mytool/install.sh. debian:12 lacks curl, so
+# install.sh needs apt-get to install it.
 set -euo pipefail
 
 fail() {
