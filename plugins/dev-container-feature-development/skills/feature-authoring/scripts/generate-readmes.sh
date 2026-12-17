@@ -6,7 +6,7 @@
 #
 #   Run anywhere inside the repository; the script works from its root.
 #   Without options, the READMEs in the working tree are replaced only after the CLI has generated
-#   all of them, so a failure changes nothing.
+#   all of them, so a failure to generate them changes nothing.
 #   --check  Write nothing, and print a diff for every README that differs from the generated one or
 #            is missing.
 #
