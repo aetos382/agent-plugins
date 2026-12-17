@@ -135,9 +135,9 @@ Feature 実行環境となる Dev Container の OS とアーキテクチャに�
 ## Feature の README
 
 - `src/<id>/README.md` は、`devcontainer-feature.json` と `NOTES.md` から devcontainer CLI の `features generate-docs` で生成し、それらを変えた変更と同じプル リクエストでコミットする。生成には `feature-authoring` スキルの `scripts/generate-readmes.sh` を使い、CI ワークフローの `readme` ジョブが、コミットされた README が生成結果と一致することを確かめる。
-  - 以前は、リリース ワークフローが `devcontainers/action` の `generate-docs` で生成し、`GITHUB_TOKEN` でプル リクエストを作っていた。`GITHUB_TOKEN` で作ったプル リクエストでは `pull_request` のワークフローのジョブが動かず、必須のチェックが報告されないので、毎回人が close と reopen をする必要があった。GitHub App のトークンを使う案もあったが、App の作成と secret の登録をプラグイン利用者に求めることになるので、採らなかった。
+  - 以前は、リリース ワークフローが `devcontainers/action` の `generate-docs` で生成し、`GITHUB_TOKEN` でプル リクエストを作っていた。`GITHUB_TOKEN` で作ったプル リクエストでは `pull_request` のワークフローが承認待ちで止まり、必須のチェックが報告されないので、リリースのたびに人が承認するか、close と reopen をする必要があった。GitHub App のトークンを使う案もあったが、App の作成と secret の登録をプラグイン利用者に求めることになるので、採らなかった。
   - リリースの前に README がコミットされているので、公開するパッケージにも、その版の README が入る。
-- 生成に使う CLI のバージョンは、CI ワークフローの最上位の `env` の `DEVCONTAINER_CLI_VERSION` の 1 か所で固定し、`generate-readmes.sh` もそこから読む。`devcontainers/action` は既定で最新の CLI を使い、生成の実装も CLI とは別に持っているので、CLI の版を固定しないと、CLI が書式を変えた日に関係のないプル リクエストまで `readme` ジョブで落ちるためである。
+- 生成に使う CLI のバージョンは、CI ワークフローの最上位の `env` の `DEVCONTAINER_CLI_VERSION` の 1 か所で固定し、`generate-readmes.sh` もそこから読む。版を固定しないと `npx` は最新の CLI を使うので、CLI が書式を変えた日に、関係のないプル リクエストまで `readme` ジョブで落ちるためである。`devcontainers/action` の `generate-docs` は、CLI とは別の実装で生成し、CLI の版を指定しても生成結果を固定できないので、使わない。
   - 手元の生成は `npx` で行う。手元に入っている CLI の版は CI とずれうるので、使わない。
   - Renovate の雛形は、この行を npm の `@devcontainers/cli` に追従させる。新しい版で生成結果が変わると、その更新のプル リクエストが `readme` ジョブで落ちるので、そのプル リクエストで README を生成し直す。Dependabot はこの行を更新できないので、`init-repository` で CI ワークフローを置き換えるときに、その時点の最新版になる。
 - Renovate の custom manager などで、`generate-readmes.sh` を通さずに `NOTES.md` を書き換えるリポジトリでは、同じ manager の対象に `src/<id>/README.md` も入れる。生成された README には `NOTES.md` の文章が入るので、バージョン番号のような文字列は両方で一致する。

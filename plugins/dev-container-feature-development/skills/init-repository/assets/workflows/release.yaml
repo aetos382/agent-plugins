@@ -22,7 +22,7 @@ jobs:
 
       # No `generate-docs`: each Feature's `README.md` is generated and committed with the change that
       # affects it, and the CI workflow's `readme` job checks it. Generating it here would need a pull
-      # request opened with `GITHUB_TOKEN`, whose checks never start.
+      # request opened with `GITHUB_TOKEN`, whose workflow runs wait for a maintainer's approval.
       - name: "Publish Features"
         uses: devcontainers/action@__DEVCONTAINERS_ACTION_REF__
         with:
