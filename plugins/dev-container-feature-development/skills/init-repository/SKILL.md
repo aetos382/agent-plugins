@@ -56,6 +56,7 @@ The templates in `assets/` contain placeholders. Resolve them now; never leave a
 | `__REPO__` | `<repo>` |
 | `__CHECKOUT_REF__` | Latest release of `actions/checkout`, as `<sha> # <tag>` |
 | `__DEVCONTAINERS_ACTION_REF__` | Latest release of `devcontainers/action`, as `<sha> # <tag>` |
+| `__DEVCONTAINER_CLI_VERSION__` | Latest version of `@devcontainers/cli` on npm, as `X.Y.Z`: `npm view @devcontainers/cli version` |
 | `__DIND_MAJOR__`, `__GITHUB_CLI_MAJOR__`, `__NODE_MAJOR__` | Current major version of `docker-in-docker`, `github-cli`, `node` in `ghcr.io/devcontainers/features` |
 | `__BASE_IMAGES__` | In a new `test-feature.yaml` only: the base images the user chose (see "Supported platforms" in section 4), one list item each in place of the item with the placeholder |
 | `__RUNNERS__` | In a new `test-feature.yaml` only: the architectures the user chose, as a JSON object that maps each to its runner, one key per line, indented as the placeholder is |
@@ -106,9 +107,9 @@ For each destination, decide:
 
 - **Create** when neither the file nor a workflow with the same role exists.
 - **Update** when a file with the same role exists. Keep its file name (for example an existing `release.yml`). Merge the template's substance into it rather than replacing it: preserve jobs, steps, Features, and settings the template does not have, and explain each change. The CI workflow and `test-feature.yaml` are the exceptions: they are replaced, as described below. The substance to carry over is:
-  - Release workflow: publishing with `generate-docs`, followed by the documentation pull request step; runs only on the default branch, one at a time.
+  - Release workflow: publishing only, without `generate-docs` and without a step that commits the generated `README.md` files or opens a pull request for them; runs only on the default branch, one at a time. Remove `generate-docs` and such a step from an existing release workflow, and the `pull-requests: write` permission when nothing else in it needs that. Each `README.md` is generated and committed with the change that affects it instead, and the CI workflow's `readme` job checks it. When the existing release workflow sets the `features-namespace` input of `devcontainers/action`, stop and tell the user: the READMEs are generated for the namespace `<owner>/<repo>`, so they would name packages that are not published, and moving the Features to that namespace changes where they are published, which is the user's decision.
   - Actions pinned to commit SHAs with the tag in a comment.
-  - Dependency updates: GitHub Actions and the dev container's Features are both covered. With an existing Renovate configuration, check what it covers instead of rewriting it, and propose only the missing pieces.
+  - Dependency updates: GitHub Actions and the dev container's Features are both covered, and with Renovate, so is the `DEVCONTAINER_CLI_VERSION` line of the CI workflow, by the entry of `customManagers` in `assets/renovate.json`. With an existing Renovate configuration, check what it covers instead of rewriting it, and propose only the missing pieces, that entry included when nothing updates the line; Dependabot cannot update it. When the configuration extends a shared preset, ask the user whether a missing piece belongs in the preset or in `renovate.json`.
 - **Keep** when the existing file already satisfies the template.
 
 The CI workflow is the one found in the survey. This skill never turns another workflow into the CI workflow, and never moves jobs out of one: when the survey found none, it creates `.github/workflows/ci.yaml` from the template, next to whatever workflows exist. When a workflow without the line already has that file name, or has the `name` `CI`, stop and tell the user which one; renaming it is the user's decision. In the plan, name the workflows recorded in the survey that duplicate the new CI workflow, and say that both will run until the user removes the old ones. This skill does not remove or change them.
@@ -145,6 +146,8 @@ The CI workflow, the reusable workflow, and the new `architectures.json` files m
 
 When `LICENSE` is missing, ask which license to use; the Features' `licenseURL` points to it.
 
+`src/<id>/README.md` of each existing Feature is replaced by the one generated from its `devcontainer-feature.json` and `NOTES.md`, or created when there is none; include this in the plan. A README without the line `_Note: This file was auto-generated from the ...` at its end was written by hand, and whatever `NOTES.md` does not have is lost when it is replaced. Name each such README, and ask the user whether to move its content into `NOTES.md` first. The diffs cannot be shown yet, because the script that generates the READMEs reads the CLI version from the new CI workflow; "Apply" shows them before anything is replaced.
+
 Present the plan as a table (destination, action, summary of changes) and wait for the user's approval. Show the full diff for every updated file before writing it.
 
 ## 5. Apply
@@ -155,6 +158,7 @@ Write the approved files. Then check them:
 - `actionlint` on the workflows, when it is installed.
 - For existing Features, confirm that each `test/<id>/test.sh` exists and each `test/<id>/scenarios.json` has at least one scenario, since the CI workflow tests every Feature under `src/` and fails one without them. Confirm the same of `test/_global/scenarios.json` when it exists. List any that are missing or have no scenario, and offer the `feature-testing` skill.
 - For existing Features, list each `test/<id>/negative-tests.md`, the format of the negative tests before they ran in CI. `test-feature.yaml` runs only the scripts in `test/<id>/negative/`, so the cases in such a file are no longer tested. Offer the `feature-testing` skill to turn each case into a script, and to remove the file afterwards.
+- For existing Features, once the CI workflow is written, and any content to keep is in `NOTES.md`, run `bash "${CLAUDE_PLUGIN_ROOT}/skills/feature-authoring/scripts/generate-readmes.sh" --check`. On exit 1, show the user the diffs and the missing READMEs it prints, wait for approval, then run the script without `--check` and list the `README.md` files it creates or changes. They belong in the same commit or pull request as the CI workflow, whose `readme` job fails otherwise. On exit 2, report its message.
 - Confirm that exactly one workflow has the line `# dev-container-feature-development: ci`. `test-feature.yaml` checks the Feature ID, the Feature's test files, and its `architectures.json` when it runs.
 - When the directory of an existing Feature has a name that `test-feature.yaml` rejects as an ID, anything other than lowercase letters and digits in groups separated by a single `.`, `_`, or `-`, point it out and suggest renaming the Feature.
 
@@ -163,8 +167,7 @@ Write the approved files. Then check them:
 These need repository admin rights or are deliberately left to the user. Present them as a checklist, filling in the owner and repository:
 
 1. **Branch rules**, when the default branch is to be protected (Settings → Rules → Rulesets): require a pull request, and as the required status check name the aggregate job `ci-passed` of the CI workflow instead of single jobs. It fails when any job it needs does, and its name stays the same when a Feature is added. A workflow whose aggregate job is required must not skip runs with a `paths` or `branches` filter on `pull_request`: a run that is skipped never reports the check, and the pull request stays blocked. No job of another workflow may report a check of the same name, since two checks of one name make the required check ambiguous.
-2. **Workflow permissions** (Settings → Actions → General): enable "Allow GitHub Actions to create and approve pull requests". The release workflow's documentation pull request fails without it.
-3. **Claude Code approvals**: to have Claude Code ask before merging and releasing even in auto mode, add to the repository's `.claude/settings.json`:
+2. **Claude Code approvals**: to have Claude Code ask before merging and releasing even in auto mode, add to the repository's `.claude/settings.json`:
 
    ```json
    {
@@ -178,8 +181,8 @@ These need repository admin rights or are deliberately left to the user. Present
    ```
 
    The `release` skill detects these rules and then does not ask a second time in chat.
-4. **Renovate** (only when Renovate was chosen): install the [Renovate GitHub App](https://github.com/apps/renovate) for the repository. Renovate opens pull requests for vulnerable dependencies from Dependabot alerts, so in Settings → Advanced Security enable Dependabot alerts and disable Dependabot security updates; otherwise both open a pull request for the same fix.
-5. **Codespaces**: when creating a Codespace, approve the requested Actions write permission, which `gh workflow run` needs.
-6. **After the first release**: ghcr.io creates packages private. Make each one public at `https://github.com/<users|orgs>/<owner>/packages/container/<repo>%2F<id>/settings` (with a custom `features-namespace`, the package name is the namespace without the owner, then `/<id>`). The `release` skill reminds about this too.
+3. **Renovate** (only when Renovate was chosen): install the [Renovate GitHub App](https://github.com/apps/renovate) for the repository. Renovate opens pull requests for vulnerable dependencies from Dependabot alerts, so in Settings → Advanced Security enable Dependabot alerts and disable Dependabot security updates; otherwise both open a pull request for the same fix.
+4. **Codespaces**: when creating a Codespace, approve the requested Actions write permission, which `gh workflow run` needs.
+5. **After the first release**: ghcr.io creates packages private. Make each one public at `https://github.com/<users|orgs>/<owner>/packages/container/<repo>%2F<id>/settings`. The `release` skill reminds about this too.
 
 Finally, suggest committing the changes on a topic branch and opening a pull request, and offer the `new-feature` skill when `src/` is empty.

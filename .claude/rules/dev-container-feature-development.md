@@ -100,6 +100,7 @@ Feature 実行環境となる Dev Container の OS とアーキテクチャに�
   - CI ワークフローを置き換えると消えるジョブがあれば、そのチェック名を計画に挙げ、ブランチの保護が必須にしていればマージの前に変える必要があることを伝える。変えるのはユーザーである。
   - CI ワークフローが無いのに `.github/workflows/test-feature.yaml` があるときは、止める。CI ワークフローがあって、そのファイルの `baseImage` か `RUNNERS` を読めないとき（ファイルが無いときを含む）も、止める。`test-feature.yaml` を新しく作り、一覧をユーザーに尋ねるのは、CI ワークフローも新しく作るときだけである。
   - CI ワークフローがあるのに、`test/<id>/architectures.json` の無い Feature があるときは、止める。`test/_global/scenarios.json` があって `test/_global/architectures.json` が無いときも同じである。CI ワークフローでテストしているリポジトリは、どの Feature もこのファイルを持つ形のはずだからである。アーキテクチャを推定して書くのは、CI ワークフローを新しく作るときだけである。
+  - 既存のリリース ワークフローが `devcontainers/action` の `features-namespace` を設定しているときは、止める。`release` スキルも同じときに止める。README は名前空間 `<owner>/<repo>` で生成するので、そのリポジトリの README は公開していないパッケージを指すことになるためである。名前空間を CI ワークフローにも持たせる案は、リリース ワークフローの値と 2 か所でそろえる決まりと、その食い違いを見つける手順が要るので、採らなかった。名前空間を移すと公開先が変わるので、移すかどうかはユーザーが決める。
 - CI ワークフローが無いとき、`init-repository` 以外のスキルとエージェントは、そのことを黙って見過ごさない。
   - スキル（`feature-testing`、`new-feature`）は、ユーザーに伝えて `init-repository` を勧める。ユーザーが断ったら、Feature のファイル（`src/<id>/`、`test/<id>/`）だけを扱い、その Feature が CI でテストされないことを伝える。
   - エージェント（`feature-reviewer`）は、そのことを High として報告する。
@@ -130,6 +131,17 @@ Feature 実行環境となる Dev Container の OS とアーキテクチャに�
 
 - マーカー行の文言と、集約ジョブの ID `ci-passed` は、プラグインの中のすべての文書と雛形で一致させる。変えるときは、プラグインの中を検索して、すべてを同時に変える。
 - サポートするプラットフォームの一覧の読み先は `.github/workflows/test-feature.yaml` で、各文書にそのまま書いてよい。CI ワークフローが無いときと、一覧を読めないときの扱いは、`supported-platforms.md` の「Where a repository's platforms are defined」にだけ書き、ほかの文書はそこを参照する。
+
+## Feature の README
+
+- `src/<id>/README.md` は、`devcontainer-feature.json` と `NOTES.md` から devcontainer CLI の `features generate-docs` で生成し、それらを変えた変更と同じプル リクエストでコミットする。生成には `feature-authoring` スキルの `scripts/generate-readmes.sh` を使い、CI ワークフローの `readme` ジョブが、コミットされた README が生成結果と一致することを確かめる。
+  - 以前は、リリース ワークフローが `devcontainers/action` の `generate-docs` で生成し、`GITHUB_TOKEN` でプル リクエストを作っていた。`GITHUB_TOKEN` で作ったプル リクエストでは `pull_request` のワークフローが承認待ちで止まり、必須のチェックが報告されないので、リリースのたびに人が承認するか、close と reopen をする必要があった。GitHub App のトークンを使う案もあったが、App の作成と secret の登録をプラグイン利用者に求めることになるので、採らなかった。
+  - リリースの前に README がコミットされているので、公開するパッケージにも、その版の README が入る。
+- 生成に使う CLI のバージョンは、CI ワークフローの最上位の `env` の `DEVCONTAINER_CLI_VERSION` の 1 か所で固定し、`generate-readmes.sh` もそこから読む。版を固定しないと `npx` は最新の CLI を使うので、CLI が書式を変えた日に、関係のないプル リクエストまで `readme` ジョブで落ちるためである。`devcontainers/action` の `generate-docs` は、CLI とは別の実装で生成し、CLI の版を指定しても生成結果を固定できないので、使わない。
+  - 手元の生成は `npx` で行う。手元に入っている CLI の版は CI とずれうるので、使わない。
+  - Renovate の雛形は、この行を npm の `@devcontainers/cli` に追従させる。新しい版で生成結果が変わると、その更新のプル リクエストが `readme` ジョブで落ちるので、そのプル リクエストで README を生成し直す。Dependabot はこの行を更新できないので、`init-repository` で CI ワークフローを置き換えるときに、その時点の最新版になる。
+- Renovate の custom manager などで、`generate-readmes.sh` を通さずに `NOTES.md` を書き換えるリポジトリでは、同じ manager の対象に `src/<id>/README.md` も入れる。生成された README には `NOTES.md` の文章が入るので、バージョン番号のような文字列は両方で一致する。
+- `feature-authoring` スキルに、`NOTES.md` と `devcontainer-feature.json` の説明文で避ける `$` の並びと、オプションの `default` にその並びが要るときの扱いを書いてある。devcontainer CLI の不具合（[devcontainers/cli#1325](https://github.com/devcontainers/cli/issues/1325)、CLI 0.93.0 で確認）で README が化けるためで、仕様ではない。不具合が直ったら、この注意を消す。
 
 ## 開発方針
 
