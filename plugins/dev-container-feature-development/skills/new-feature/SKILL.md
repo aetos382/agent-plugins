@@ -70,7 +70,7 @@ Run the `run-feature-tests` skill for the new ID. Fix failures that are clearly 
 
 ## 5. Review
 
-Launch the `feature-reviewer` agent on `src/<id>/` and `test/<id>/`. Present its findings with their numbers. Apply the fixes the user accepts, then rerun the affected tests.
+Launch the `feature-reviewer` agent on `src/<id>/` and `test/<id>/`. Present its findings with their numbers. Apply the fixes the user accepts, then rerun the affected tests. Do not apply the fixes of repository-wide findings here: they affect other Features, so leave them for a separate pull request and list them in the final report.
 
 ## 6. Finish
 
