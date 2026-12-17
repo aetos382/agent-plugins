@@ -37,7 +37,9 @@ bash "${CLAUDE_PLUGIN_ROOT}/skills/feature-authoring/scripts/generate-readmes.sh
 
 and commit the `README.md` files it lists. The script uses the CLI version that the CI workflow pins in `DEVCONTAINER_CLI_VERSION`, and the CI workflow's `readme` job fails when a committed `README.md` differs from what that version generates. It needs `npx` (Node.js) and `gh`, and stops when the repository has no CI workflow; then the README is left to the user, as for the other work that needs the CI workflow. With `--check`, it writes nothing and prints a diff for each `README.md` that is out of date.
 
-Anything that updates `NOTES.md` without running the script, such as a Renovate custom manager that rewrites a version mentioned there, leaves `README.md` stale and fails the `readme` job. Have the same custom manager cover `src/<id>/README.md` as well: the generated README contains `NOTES.md` verbatim, so the same match is found in both.
+Anything that updates `NOTES.md` without running the script, such as a Renovate custom manager that rewrites a version mentioned there, leaves `README.md` stale and fails the `readme` job. Have the same custom manager cover `src/<id>/README.md` as well: the generated README contains the text of `NOTES.md`, so the same match is found in both.
+
+Do not write `$$`, `$&`, `$'`, or a `$` directly followed by a backtick, such as a `$` alone in inline code, in `NOTES.md`, or in the `name`, `description`, and option descriptions of `devcontainer-feature.json`; reword the text instead. Because of a bug in the CLI ([devcontainers/cli#1325](https://github.com/devcontainers/cli/issues/1325), seen in CLI 0.93.0), these sequences come out garbled in `README.md`, and neither the script nor the `readme` job notices. Other uses of `$`, such as `$HOME` and `${VAR}`, are not affected.
 
 ## Supported platforms
 

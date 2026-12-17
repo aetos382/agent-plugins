@@ -76,10 +76,10 @@ if [ "${#features[@]}" -eq 0 ]; then
 fi
 
 # Generates into <folder>/src. Existing READMEs are removed first, so that a Feature the CLI skips
-# (it only logs an error for a `devcontainer-feature.json` it cannot parse) shows up as missing
-# instead of keeping its old README.
+# (it only logs an error for a `devcontainer-feature.json` in which it finds no `id`) shows up as
+# missing instead of keeping its old README.
 generate() {
-  rm -f -- "$1"/src/*/README.md
+  rm -f -- "$1"/src/*/README.md || fail "could not remove the old READMEs from the temporary copy."
   # `--project-folder` is the folder that holds the Feature directories, despite its help text, which
   # says the folder that holds `src`: given the repository root, the CLI looks for
   # `devcontainer-feature.json` directly in `src` and generates nothing (CLI 0.93.0). The CLI logs to
@@ -100,9 +100,9 @@ generate() {
 
 # Both modes generate into a temporary copy of `src/`, so that a failure leaves the working tree as it
 # was. Only when the CLI has generated the README of every Feature does the script go on.
-tmp="$(mktemp -d)"
+tmp="$(mktemp -d)" || fail 'could not create a temporary directory.'
 trap 'rm -rf -- "${tmp}"' EXIT
-cp -R src "${tmp}/src"
+cp -R src "${tmp}/src" || fail 'could not copy src to the temporary directory.'
 generate "${tmp}"
 for feature in "${features[@]}"; do
   [ -e "${tmp}/${feature}/README.md" ] || fail "the CLI did not generate ${feature}/README.md."
@@ -111,9 +111,10 @@ done
 if [ -z "${check}" ]; then
   # Removing every README first, as the CI workflow's `readme` job does, also drops the README of a
   # Feature that no longer has a `devcontainer-feature.json`.
-  rm -f -- src/*/README.md
+  rm -f -- src/*/README.md || fail 'could not remove the old READMEs.'
   for feature in "${features[@]}"; do
-    cp -- "${tmp}/${feature}/README.md" "${feature}/README.md"
+    cp -- "${tmp}/${feature}/README.md" "${feature}/README.md" ||
+      fail "could not write ${feature}/README.md."
   done
   git status --short -- 'src/*/README.md'
   exit 0
@@ -125,9 +126,16 @@ for feature in "${features[@]}"; do
   if [ ! -e "${feature}/README.md" ]; then
     echo "${feature}/README.md is missing."
     status=1
-  elif ! diff -u --label "${feature}/README.md" --label "${feature}/README.md (generated)" \
-    "${feature}/README.md" "${generated}"; then
-    status=1
+    continue
   fi
+  # `diff` exits 1 when the files differ, and 2 or more when it could not compare them.
+  result=0
+  diff -u --label "${feature}/README.md" --label "${feature}/README.md (generated)" \
+    "${feature}/README.md" "${generated}" || result=$?
+  case "${result}" in
+    0) ;;
+    1) status=1 ;;
+    *) fail "could not compare ${feature}/README.md with the generated one." ;;
+  esac
 done
 exit "${status}"

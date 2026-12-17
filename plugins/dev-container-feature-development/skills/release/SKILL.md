@@ -48,7 +48,7 @@ For each Feature (in parallel across Features):
     | 403 (missing `read:packages` scope) | Visibility unknown | Likely private. Ask the user |
 
 - Last version bump: `git log -1 --format=%H -G'"version"[[:space:]]*:[[:space:]]*"' -- src/<id>/devcontainer-feature.json`. The pattern requires a string value, so that adding or removing an option named `version` (`"version": {`) is not mistaken for a bump. Confirm the result with `git show <commit> -- src/<id>/devcontainer-feature.json` when the file has several string-valued `version` keys.
-- Changes since then: `git log --oneline <commit>..HEAD -- src/<id>` and `git diff <commit>..HEAD -- src/<id>`. Ignore changes that touch only `src/<id>/README.md`: they come from a new version of the devcontainer CLI that generates it, not from a change to the Feature.
+- Changes since then: `git log --oneline <commit>..HEAD -- src/<id>` and `git diff <commit>..HEAD -- src/<id>`. Ignore changes that touch only `src/<id>/README.md`: the file is generated, so a change to it alone is not a change to the Feature.
 
 Classify and present a table to the user:
 
@@ -109,4 +109,4 @@ Finish with a summary: published versions, pull requests, and workflow run URLs.
 
 ## Waiting for checks
 
-Right after a pull request is created or reopened, no workflow may have been queued yet, and `gh pr checks <pr> --watch` then exits with "no checks reported" instead of waiting. Poll `gh pr checks <pr>` every few seconds until at least one check is listed, for up to about a minute, then run `gh pr checks <pr> --watch`. When no check appears within that time, report it rather than treating the pull request as passed or failed.
+Right after a pull request is created, no workflow may have been queued yet, and `gh pr checks <pr> --watch` then exits with "no checks reported" instead of waiting. Poll `gh pr checks <pr>` every few seconds until at least one check is listed, for up to about a minute, then run `gh pr checks <pr> --watch`. When no check appears within that time, report it rather than treating the pull request as passed or failed.

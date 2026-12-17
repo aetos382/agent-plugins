@@ -140,7 +140,8 @@ Feature 実行環境となる Dev Container の OS とアーキテクチャに�
 - 生成に使う CLI のバージョンは、CI ワークフローの最上位の `env` の `DEVCONTAINER_CLI_VERSION` の 1 か所で固定し、`generate-readmes.sh` もそこから読む。`devcontainers/action` は既定で最新の CLI を使い、生成の実装も CLI とは別に持っているので、CLI の版を固定しないと、CLI が書式を変えた日に関係のないプル リクエストまで `readme` ジョブで落ちるためである。
   - 手元の生成は `npx` で行う。手元に入っている CLI の版は CI とずれうるので、使わない。
   - Renovate の雛形は、この行を npm の `@devcontainers/cli` に追従させる。新しい版で生成結果が変わると、その更新のプル リクエストが `readme` ジョブで落ちるので、そのプル リクエストで README を生成し直す。Dependabot はこの行を更新できないので、`init-repository` で CI ワークフローを置き換えるときに、その時点の最新版になる。
-- Renovate の custom manager などで、`generate-readmes.sh` を通さずに `NOTES.md` を書き換えるリポジトリでは、同じ manager の対象に `src/<id>/README.md` も入れる。生成された README には `NOTES.md` がそのまま入るので、同じ文字列が一致する。
+- Renovate の custom manager などで、`generate-readmes.sh` を通さずに `NOTES.md` を書き換えるリポジトリでは、同じ manager の対象に `src/<id>/README.md` も入れる。生成された README には `NOTES.md` の文章が入るので、バージョン番号のような文字列は両方で一致する。
+- `feature-authoring` スキルに、`NOTES.md` と `devcontainer-feature.json` の説明文で避ける `$` の並びを書いてある。devcontainer CLI の不具合（[devcontainers/cli#1325](https://github.com/devcontainers/cli/issues/1325)、CLI 0.93.0 で確認）で README が化けるためで、仕様ではない。不具合が直ったら、この注意を消す。
 
 ## 開発方針
 

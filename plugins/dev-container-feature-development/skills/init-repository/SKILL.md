@@ -146,6 +146,8 @@ The CI workflow, the reusable workflow, and the new `architectures.json` files m
 
 When `LICENSE` is missing, ask which license to use; the Features' `licenseURL` points to it.
 
+`src/<id>/README.md` of each existing Feature is replaced by the one generated from its `devcontainer-feature.json` and `NOTES.md`, or created when there is none; include this in the plan. A README without the line `_Note: This file was auto-generated from the ...` at its end was written by hand, and whatever `NOTES.md` does not have is lost when it is replaced. Name each such README, and ask the user whether to move its content into `NOTES.md` first. The diffs cannot be shown yet, because the script that generates the READMEs reads the CLI version from the new CI workflow; "Apply" shows them before anything is replaced.
+
 Present the plan as a table (destination, action, summary of changes) and wait for the user's approval. Show the full diff for every updated file before writing it.
 
 ## 5. Apply
@@ -156,7 +158,7 @@ Write the approved files. Then check them:
 - `actionlint` on the workflows, when it is installed.
 - For existing Features, confirm that each `test/<id>/test.sh` exists and each `test/<id>/scenarios.json` has at least one scenario, since the CI workflow tests every Feature under `src/` and fails one without them. Confirm the same of `test/_global/scenarios.json` when it exists. List any that are missing or have no scenario, and offer the `feature-testing` skill.
 - For existing Features, list each `test/<id>/negative-tests.md`, the format of the negative tests before they ran in CI. `test-feature.yaml` runs only the scripts in `test/<id>/negative/`, so the cases in such a file are no longer tested. Offer the `feature-testing` skill to turn each case into a script, and to remove the file afterwards.
-- For existing Features, run `bash "${CLAUDE_PLUGIN_ROOT}/skills/feature-authoring/scripts/generate-readmes.sh"` once the CI workflow is written, and list the `README.md` files it creates or changes. They belong in the same commit or pull request as the CI workflow, whose `readme` job fails otherwise. When the script fails, report its message.
+- For existing Features, once the CI workflow is written, and any content to keep is in `NOTES.md`, run `bash "${CLAUDE_PLUGIN_ROOT}/skills/feature-authoring/scripts/generate-readmes.sh" --check`. On exit 1, show the user the diffs and the missing READMEs it prints, wait for approval, then run the script without `--check` and list the `README.md` files it creates or changes. They belong in the same commit or pull request as the CI workflow, whose `readme` job fails otherwise. On exit 2, report its message.
 - Confirm that exactly one workflow has the line `# dev-container-feature-development: ci`. `test-feature.yaml` checks the Feature ID, the Feature's test files, and its `architectures.json` when it runs.
 - When the directory of an existing Feature has a name that `test-feature.yaml` rejects as an ID, anything other than lowercase letters and digits in groups separated by a single `.`, `_`, or `-`, point it out and suggest renaming the Feature.
 
