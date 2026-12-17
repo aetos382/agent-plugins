@@ -10,7 +10,7 @@ A Claude Code plugin for authoring, testing, and releasing [Dev Container Featur
 |---|---|
 | `/dev-container-feature-development:init-repository` | Creates or updates the CI and release workflows, Dependabot or Renovate configuration, dev container, README, and `.gitattributes`. Works on new and existing repositories, and lists the GitHub settings to change by hand. |
 | `/dev-container-feature-development:new-feature [id] [what it installs]` | Researches the upstream, asks about the design, implements `install.sh` with its tests, runs them, and has the result reviewed. |
-| `/dev-container-feature-development:run-feature-tests [id ...]` | Runs the tests on every supported base image and all scenarios, executes the manual negative tests, and analyzes failures. Uses CI results when Docker is unavailable. |
+| `/dev-container-feature-development:run-feature-tests [id ...]` | Runs the tests on every supported base image and all scenarios, runs the negative tests, and analyzes failures. Uses CI results when Docker is unavailable. |
 | `/dev-container-feature-development:release [id ...]` | Finds Features with unreleased changes, bumps versions through a pull request, runs the release workflow, and verifies the published tags. |
 
 `new-feature`, `run-feature-tests`, and `init-repository` also run when you describe the task in your own words. `release` runs only when invoked explicitly.
@@ -36,7 +36,7 @@ A Claude Code plugin for authoring, testing, and releasing [Dev Container Featur
 - Missing dependencies are installed with `apt-get`. When a dependency is missing and `apt-get` is not available, the Feature fails with a message saying that a Debian- or Ubuntu-based image is needed.
 - Downloads are verified by checksum or signature.
 - Dependencies, tested distributions, and tested architectures are documented in each Feature's `NOTES.md`.
-- Failure paths that `devcontainer features test` cannot express are documented in `test/<id>/negative-tests.md`, which `run-feature-tests` executes.
+- Failure paths that `devcontainer features test` cannot express are tested by scripts in `test/<id>/negative/`, which CI runs on every architecture the Feature is tested on, as it runs the other tests.
 
 ## Requirements
 
@@ -45,7 +45,7 @@ A Claude Code plugin for authoring, testing, and releasing [Dev Container Featur
 - The repository must be hosted on GitHub, and Features are published to ghcr.io.
 - [GitHub CLI](https://cli.github.com/) (`gh`), signed in to an account with access to the repository. `release` and `init-repository` require it; `run-feature-tests` needs it to read CI results, and `new-feature` uses it to research GitHub-hosted upstreams.
 - `curl` and `jq`, for `release` and `init-repository`, and for checking that a base image is published when one is added to a repository's list. `feature-reviewer` also uses `jq` to check JSON files when it is installed.
-- For running tests locally with `run-feature-tests`: Docker and the [Dev Container CLI](https://github.com/devcontainers/cli) (`npm install -g @devcontainers/cli`). Negative tests bind-mount the working directory, so the Docker daemon must be able to see it; with docker-outside-of-docker inside a dev container, they are reported as not run. Without Docker or the CLI, `run-feature-tests` reads the results of the CI workflow instead and cannot run negative tests.
+- For running tests locally with `run-feature-tests`: Docker and the [Dev Container CLI](https://github.com/devcontainers/cli) (`npm install -g @devcontainers/cli`). Negative tests run on the host rather than in a container, and bind-mount the working directory, so the Docker daemon must be able to see it; with docker-outside-of-docker inside a dev container, they are reported as not run locally. Without Docker or the CLI, `run-feature-tests` reads the results of the CI workflow instead, negative tests included.
 - Optional: `shellcheck`, used by `new-feature` and `feature-reviewer`, and `actionlint`, used by `init-repository`, when installed.
 
 ## Installation

@@ -27,7 +27,7 @@ case "$(uname -m)" in
   x86_64 | amd64) ARCH='amd64' ;;
   aarch64 | arm64) ARCH='arm64' ;;
   *)
-    # Covered by test/mytool/negative-tests.md, Case C.
+    # Covered by test/mytool/negative/unsupported_architecture.sh.
     echo "${FEATURE_ID}: unsupported architecture '$(uname -m)'." >&2
     exit 1
     ;;
@@ -54,7 +54,7 @@ fi
 
 if [ -n "${MISSING_PACKAGES}" ]; then
   if ! command -v 'apt-get' >/dev/null 2>&1; then
-    # Covered by test/mytool/negative-tests.md, Case D.
+    # Covered by test/mytool/negative/no_apt_get.sh.
     echo "${FEATURE_ID}: a dependency has to be installed, but apt-get is not available. Use a Debian- or Ubuntu-based image." >&2
     exit 1
   fi
@@ -87,7 +87,7 @@ VERSION="${VERSION#v}"
 
 # The version ends up in a URL and in a file path below. Checked after resolving 'latest' so that an
 # unexpected redirect target is caught too; rejecting '/' also rules out '..' path segments.
-# The failure below is covered by test/mytool/negative-tests.md, Case A.
+# The failure below is covered by test/mytool/negative/invalid_version.sh.
 case "${VERSION}" in
   '' | *[!0-9A-Za-z.+-]*)
     echo "${FEATURE_ID}: invalid version '${VERSION}'; expected something like 1.2.3." >&2
@@ -109,7 +109,7 @@ ARCHIVE="mytool_${VERSION}_linux_${ARCH}.tar.gz"
 BASE_URL="https://github.com/${REPOSITORY}/releases/download/v${VERSION}"
 
 if ! curl -fsSL --retry 3 -o "${TMP_DIR}/${ARCHIVE}" "${BASE_URL}/${ARCHIVE}"; then
-  # Covered by test/mytool/negative-tests.md, Case B.
+  # Covered by test/mytool/negative/unpublished_version.sh.
   echo "${FEATURE_ID}: failed to download ${ARCHIVE} (see curl's message above)." >&2
   echo "${FEATURE_ID}: if that was a 404, version '${VERSION}' may not be published for ${ARCH}." >&2
   exit 1

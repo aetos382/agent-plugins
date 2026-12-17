@@ -1,6 +1,6 @@
 ---
 name: run-feature-tests
-description: This skill should be used when the user asks to "test the feature", "run the feature tests", "run devcontainer features test", "check whether the feature works on Debian", "why is the feature test failing", or runs /dev-container-feature-development:run-feature-tests. Runs a Dev Container Feature's tests on every supported base image locally (or reads CI results when Docker is unavailable), executes the manual negative tests, and analyzes failures.
+description: This skill should be used when the user asks to "test the feature", "run the feature tests", "run devcontainer features test", "check whether the feature works on Debian", "why is the feature test failing", or runs /dev-container-feature-development:run-feature-tests. Runs a Dev Container Feature's tests on every supported base image locally (or reads CI results when Docker is unavailable), runs the negative tests, and analyzes failures.
 argument-hint: "[feature-id ...]"
 allowed-tools: Bash(devcontainer features test *), Bash(docker info), Bash(docker info *), Bash(command -v *), Bash(git diff *), Bash(git status *), Bash(git merge-base *), Bash(git rev-parse *), Bash(git branch --show-current), Bash(gh repo view *), Bash(gh pr view *), Bash(gh run list *), Bash(gh run view *), Bash(gh run watch *)
 ---
@@ -13,9 +13,9 @@ Reply to the user in the language they use.
 
 ## Trust
 
-Tests execute code from the repository: `install.sh` and scenario configurations run in containers that can request privileges or mounts, and negative tests contain shell commands. Run them only in a repository the user trusts. When the repository was cloned from a source the user has not mentioned owning or reviewing, say so and ask before running anything.
+Tests execute code from the repository: `install.sh` and scenario configurations run in containers that can request privileges or mounts, and negative tests are scripts that run on this machine itself. Run them only in a repository the user trusts. When the repository was cloned from a source the user has not mentioned owning or reviewing, say so and ask before running anything.
 
-`docker run`, `docker exec`, and `docker rm` are deliberately not pre-approved, so the user sees each negative-test command before it runs.
+`bash`, `docker run`, `docker exec`, and `docker rm` are deliberately not pre-approved, so the user approves each negative test before it runs.
 
 ## 1. Determine the targets
 
@@ -67,27 +67,19 @@ When a run fails, keep going with the remaining images and scenarios, so that th
 
 ### Negative tests
 
-When `test/<id>/negative-tests.md` exists, execute every case in it. The file format and the rules for comparing output are defined in the `feature-testing` skill (section "Negative tests"); read that section first.
+Run every script in `test/<id>/negative/`, the negative tests that the `feature-testing` skill describes (section "Negative tests"). They run on this machine, not in a container, and start their own containers.
 
-1. For each case, start a fresh container from the Setup command, translated into a detached container that keeps the image, platform, and mounts exactly as written:
+When `test/<id>/negative-tests.md` exists, it is the format of an earlier version of this plugin, which neither this skill nor CI runs. Report each of its cases as not run for that reason, and offer the `feature-testing` skill to turn them into scripts in `test/<id>/negative/`.
 
-   ```bash
-   docker run -d --name "negtest-<id>-<case>" -v "$PWD/src/<id>:/mnt/f:ro" <image> sleep infinity
-   ```
+1. Confirm once that the Docker daemon can see the working directory, since every script mounts `src/<id>` from it: `docker run --rm -v "$PWD/src/<id>:/mnt/f:ro" <image> test -f /mnt/f/install.sh`, with the first image of the `baseImage` matrix. Tell the outcomes apart by the exit status:
+   - 1: `test -f` found no `install.sh`, silently, so the Docker daemon cannot see the working directory (typical with docker-outside-of-docker in a dev container, where the daemon mounts an empty directory instead). Report every negative test as not run locally for that reason.
+   - Any other status but 0: Docker itself failed, for example to pull the image (125) or to run `test` in it (126 or 127), and says why on stderr. Report every negative test as not run locally, with that output and the exit status, rather than as a working directory the daemon cannot see.
 
-2. Confirm that the mount is visible: `docker exec "negtest-<id>-<case>" test -f /mnt/f/install.sh`. When it fails, the Docker daemon cannot see the working directory (typical with docker-outside-of-docker in a dev container). Report all negative tests as not run for that reason, and do not count them as failures.
-3. Run the case's commands, capturing stdout, stderr, and the printed exit status. Pass them through a quoted here-document, so that quotes in the commands (such as `VERSION='../1.2.3'`) reach the container unchanged:
+   In both cases, do not count the negative tests as failures, and point to their results in CI (section 5).
+2. Run each script on its own, from the repository root: `bash test/<id>/negative/<case>.sh`. Run every script, also after one fails.
+3. Read the result from the exit status: 0 is passed, 77 is not run because the case does not apply to the architecture of this Docker host (report the reason the script printed; such a case runs in CI on the architectures it applies to, so say so in the report, and offer to read its result there, as section 5 describes), and any other status is a failure, whose output says which check failed.
 
-   ```bash
-   docker exec "negtest-<id>-<case>" sh -c "$(cat <<'NEGTEST_EOF'
-   <case commands>
-   NEGTEST_EOF
-   )"
-   ```
-4. Check the described side effects with further `docker exec` commands.
-5. Remove the container with `docker rm -f`, also after a failure.
-
-A case whose section starts with `Run this case from the host.` has a complete `docker run` command instead. Run it only when it is a single `docker run` command whose image and mounts match the Setup command; otherwise show it to the user and ask before running it. When the case names an environment requirement, check it first and report the case as not run, with the reason, when the requirement is not met. For `Requires an x86_64 host.`, the Docker host must report `x86_64` in `docker info --format '{{.Architecture}}'`.
+When a script fails or is interrupted, look for containers it left behind with `docker ps -a --filter label=dev-container-feature-development.negative-test`, which lists only the containers that negative tests start, and remove those with `docker rm -f`. Do not remove containers without that label, even ones from the same image: they may be the user's.
 
 Never report a case that was not run as passed.
 
@@ -121,9 +113,9 @@ Present proposed fixes; apply them only when the user asks.
    ```
 
    Pick the run whose `headSha` equals `git rev-parse HEAD`. When none exists yet, wait a few seconds and retry; report after about a minute without a run.
-5. Wait with `gh run watch <id> --exit-status`. On failure, read `gh run view <id> --log-failed` and analyze as in section 4. Read the results per architecture from the job names (`gh run view <id> --json jobs`). In the workflows created by `init-repository`, a job name starts with the job of the CI workflow that tests the target, `test (<id>)` or `test (_global)`, followed by the kind of test and its architecture, plus the base image for auto-generated tests: for example `test (mytool) / autogenerated (arm64, debian:13)`, `test (mytool) / scenarios (amd64)`, or `test (_global) / global (arm64)`. A failure on one architecture only is usually an upstream build or an image difference. When `test (<id>) / targets` fails, no test of that target ran, and its other jobs show as skipped: report its `::error::` line, which names what to fix, rather than results per architecture. When the job `features` fails, no target was tested at all.
-6. Negative tests cannot run in CI. Report them as not run.
+5. Wait with `gh run watch <id> --exit-status`. On failure, read `gh run view <id> --log-failed` and analyze as in section 4. Read the results per architecture from the job names (`gh run view <id> --json jobs`). In the workflows created by `init-repository`, a job name starts with the job of the CI workflow that tests the target, `test (<id>)` or `test (_global)`, followed by the kind of test and its architecture, plus the base image for auto-generated tests: for example `test (mytool) / autogenerated (arm64, debian:13)`, `test (mytool) / scenarios (amd64)`, or `test (_global) / global (arm64)`. A failure on one architecture only is usually an upstream build or an image difference. When `test (<id>) / targets` fails, no test of that target ran, and its other jobs show as skipped: report its `##[error]` line, which names what to fix, rather than results per architecture. The workflow writes such lines as `::error::` commands, and the log shows them with `##[error]`; a line with `::error::` in the log is the source of the step, not a result. When the job `features` fails, no target was tested at all.
+6. The negative tests run in the jobs `test (<id>) / negative (<arch>)`, one per architecture. Read the result of each case from the job's log (`gh run view <id> --job <job-id> --log`): a case that passed has a line `Passed: <script>`, a failed case has a line `##[error]<script> failed with exit status <n>.`, and a case that does not apply to the architecture has a line `##[notice]Not run on <arch>: <script> does not apply to this architecture.` instead. As in the `targets` job, the workflow writes the last two as `::error::` and `::notice::` commands, which the log shows in this form. For each script in `test/<id>/negative/`, look for one of these three lines in the log of each architecture; a script with none of them did not run on that architecture, for example because the step stopped before reaching it. A line `The Feature '<id>' has no negative tests.` means the job found no scripts. Report a case that ran on no architecture as not run. When `test/<id>/negative-tests.md` exists, report its cases as not run, as "Negative tests" in section 3 describes, whatever the log says.
 
 ## 6. Report
 
-Summarize in a table: rows are Features × architecture × (each base image, each scenario), plus each negative case, and columns are where it ran (local or CI), result, and a one-line note. List failures with their classification and proposed fix below the table. Mention anything that was not run and why.
+Summarize in a table: rows are Features × architecture × (each base image, each scenario, each negative case), and columns are where it ran (local or CI), result, and a one-line note. List failures with their classification and proposed fix below the table. Mention anything that was not run and why.

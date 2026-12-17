@@ -21,7 +21,7 @@ test/<id>/
   scenarios.json, <name>.sh   # option and environment scenarios
   <name>/                     # extra build files for a scenario (e.g. a Dockerfile)
   duplicate.sh                # second-run test, when options change the result
-  negative-tests.md           # failure cases the CLI cannot express
+  negative/<case>.sh          # failures and second runs the CLI cannot express, run on the host
 test/_global/                 # scenarios spanning several Features (optional)
 ```
 
