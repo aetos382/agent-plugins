@@ -70,6 +70,8 @@ Propose a bump for each Feature from its changes, using these criteria, and **wa
 - **Minor**: backward-compatible additions. New options, new warnings or detection, broader platform support.
 - **Patch**: bug fixes and documentation-only changes.
 
+When a Feature pins the upstream version and the pinned version changed, follow what its `NOTES.md` says about which part of the version an upstream update raises. When it says nothing, read the upstream's release notes, propose a bump by the criteria above, and tell the user that `NOTES.md` lacks this policy.
+
 Then:
 
 1. Create `release/<id>-v<version>`, or `release/<YYYY-MM-DD>` when bumping several Features.

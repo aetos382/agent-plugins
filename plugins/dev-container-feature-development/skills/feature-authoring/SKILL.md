@@ -87,6 +87,16 @@ Follow these rules. Detailed patterns with code are in `references/install-scrip
 
 Comments explain *why*, not *what*. Write them in American English.
 
+### Features that pin the upstream version
+
+A Feature normally has a `version` option. It may instead have none and install exactly one upstream version per release of the Feature. This suits an upstream that publishes neither checksums nor signatures: `install.sh` then pins the digest of each architecture's artifact, which takes the place of the upstream's checksum file in rule 6, and the installed binary's version needs no separate check.
+
+The versions of the Feature and of the upstream then advance independently, and Feature users who refer to the Feature by its major version receive upstream updates without asking for them. So write down:
+
+- **How to update the upstream version**, in a comment in `install.sh` or in `NOTES.md`: everything that changes together, namely the version, the digests of every architecture, and the version that the tests expect.
+- **Which part of the Feature's version an upstream update raises**, in `NOTES.md`. Decide with the user whether an upstream update that can break existing Feature users, such as a linter release whose new warnings fail their CI, counts as major. The `release` skill follows what is written here.
+- **The upstream version currently pinned**, in `NOTES.md`, so that Feature users can see in the generated `README.md` what a release of the Feature installs.
+
 ## Writing devcontainer-feature.json
 
 - Required: `id` (lowercase letters and digits, in groups separated by a single `.`, `_`, or `-`; equals the directory name), `version` (SemVer), `name`.
@@ -102,7 +112,7 @@ The full property list, lifecycle hooks, `containerEnv`, `mounts`, `entrypoint`,
 
 Use these sections, omitting any that would be empty:
 
-- `## How it works` — what the script installs or changes, where, and why that method was chosen; what a second run on the same image yields (the later options win, the results add up, or what exists is kept).
+- `## How it works` — what the script installs or changes, where, and why that method was chosen; what a second run on the same image yields (the later options win, the results add up, or what exists is kept); for a Feature that pins the upstream version, the pinned version and how upstream updates change the Feature's version.
 - `## Requirements` — dependencies; what `apt-get` installs automatically.
 - `## Limitations` — tested distributions and releases (those of the repository's `baseImage` matrix); tested architectures (those in the Feature's `test/<id>/architectures.json`), and why any architecture of `RUNNERS` is missing; for a Feature for one distribution, which distributions it is for and why; when the script warns and changes nothing; known gaps.
 
