@@ -3,7 +3,7 @@
 A Claude Code plugin for authoring, testing, and releasing [Dev Container Features](https://containers.dev/implementors/features/) in a repository laid out like [devcontainers/feature-starter](https://github.com/devcontainers/feature-starter) (`src/<id>/`, `test/<id>/`), published to ghcr.io with [devcontainers/action](https://github.com/devcontainers/action).
 
 > [!WARNING]
-> This plugin is for aetos382's personal use. You are welcome to use it, but feature requests are not accepted, and compatibility is not maintained: anything in it, including the templates and the layout it expects of a repository, can change at any time without a migration path. It is at a very early alpha stage and comes with no warranty; use it at your own risk.
+> This plugin is for the author's personal use. You are welcome to use it, but feature requests are not accepted, and compatibility is not maintained: anything in it, including the templates and the layout it expects of a repository, can change at any time without a migration path. It is at a very early alpha stage and comes with no warranty; use it at your own risk.
 
 ## Components
 
