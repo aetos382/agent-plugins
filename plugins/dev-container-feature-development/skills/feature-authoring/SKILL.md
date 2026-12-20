@@ -35,7 +35,7 @@ Only files inside `src/<id>/` are packaged. Anything `install.sh` needs at build
 bash "${CLAUDE_PLUGIN_ROOT}/skills/feature-authoring/scripts/generate-readmes.sh"
 ```
 
-and commit the `README.md` files it lists. The script uses the CLI version that the CI workflow pins in `DEVCONTAINER_CLI_VERSION`, and the CI workflow's `readme` job fails when a committed `README.md` differs from what that version generates. It needs `npx` (Node.js) and `gh`, and stops when the repository has no CI workflow; then the README is left to the user, as for the other work that needs the CI workflow. With `--check`, it writes nothing and prints a diff for each `README.md` that is out of date.
+and commit the `README.md` files it lists. The script uses the CLI version that the CI workflow pins in the `devcontainer-cli-version` input of its `features` job, and the `readme` job of CI fails when a committed `README.md` differs from what that version generates. It needs `npx` (Node.js) and `gh`, and stops when the repository has no CI workflow; then the README is left to the user, as for the other work that needs the CI workflow. With `--check`, it writes nothing and prints a diff for each `README.md` that is out of date.
 
 Anything that updates `NOTES.md` without running the script, such as a Renovate custom manager that rewrites a version mentioned there, leaves `README.md` stale and fails the `readme` job. Have the same custom manager cover `src/<id>/README.md` as well: the generated README contains the text of `NOTES.md`, so the same match is found in both.
 
@@ -43,11 +43,11 @@ Do not write `$$`, `$&`, `$'`, or a `$` directly followed by a backtick, such as
 
 ## Supported platforms
 
-The repository decides which platforms it supports, in the reusable workflow `.github/workflows/test-feature.yaml`, which the CI workflow calls: the base images of its `baseImage` matrix, and the architectures that are keys of its `RUNNERS`. Every Feature must work on each of those base images, and CI tests all of them. Read the lists from that workflow whenever they matter; never take them from memory, from this plugin's examples, or from other workflows. `references/supported-platforms.md` says what to do when the repository has no CI workflow, and when to stop because they cannot be read from `test-feature.yaml`. It also explains the principles the lists follow and how they are chosen.
+The repository decides which platforms it supports, in the `with` of the `features` job of the CI workflow: the base images of its `base-images`, and the architectures of its `runners`. Every Feature must work on each of those base images, and CI tests all of them. Read the lists from that workflow whenever they matter; never take them from memory, from this plugin's examples, or from other workflows. `references/supported-platforms.md` says what to do when the repository has no CI workflow, and when to stop because they cannot be read from the CI workflow. It also explains the principles the lists follow and how they are chosen.
 
 This plugin's rules cover Debian and Ubuntu on amd64 and arm64; "Scope" in `references/supported-platforms.md` says what that means for a repository that goes beyond them. Write a branch for another distribution, package manager, or architecture when the user asks for one, or when the repository's lists include a base image or architecture that needs one (such as an Alpine image, which needs an `apk` branch), and then from general knowledge: this plugin's rules do not cover it. Never state or imply support that has not been tested: `NOTES.md` names what CI tests and claims nothing beyond it. A platform counts as tested only when CI runs it; a local run covers just the developer's machine.
 
-Every Feature supports every architecture of `RUNNERS` and lists them in `test/<id>/architectures.json`, from which the CI workflow runs the tests on a native runner of each architecture (see the `feature-testing` skill). The list is required even when it names them all, so that adding an architecture to `RUNNERS` later does not silently extend Features whose upstream has no build for it. Leave an architecture out only when the upstream publishes no build for it; then `install.sh` fails on it with a message saying so, and `NOTES.md` explains the gap. Architectures that are not keys of `RUNNERS` are not supported at all, because CI cannot test them.
+Every Feature supports every architecture of `runners` and lists them in `test/<id>/architectures.json`, from which the CI workflow runs the tests on a native runner of each architecture (see the `feature-testing` skill). The list is required even when it names them all, so that adding an architecture to `runners` later does not silently extend Features whose upstream has no build for it. Leave an architecture out only when the upstream publishes no build for it; then `install.sh` fails on it with a message saying so, and `NOTES.md` explains the gap. Architectures that are not in `runners` are not supported at all, because CI cannot test them.
 
 ### Features for one distribution
 
@@ -114,7 +114,7 @@ Use these sections, omitting any that would be empty:
 
 - `## How it works` — what the script installs or changes, where, and why that method was chosen; what a second run on the same image yields (the later options win, the results add up, or what exists is kept); for a Feature that pins the upstream version, the pinned version and how upstream updates change the Feature's version.
 - `## Requirements` — dependencies; what `apt-get` installs automatically.
-- `## Limitations` — tested distributions and releases (those of the repository's `baseImage` matrix); tested architectures (those in the Feature's `test/<id>/architectures.json`), and why any architecture of `RUNNERS` is missing; for a Feature for one distribution, which distributions it is for and why; when the script warns and changes nothing; known gaps.
+- `## Limitations` — tested distributions and releases (those of the repository's `base-images`); tested architectures (those in the Feature's `test/<id>/architectures.json`), and why any architecture of `runners` is missing; for a Feature for one distribution, which distributions it is for and why; when the script warns and changes nothing; known gaps.
 
 `examples/NOTES.md` shows the expected shape.
 

@@ -17,22 +17,14 @@ Reply to the user in the language they use. This skill writes files in the worki
 
    | Role | How to recognize it |
    |---|---|
-   | CI | has the line `# dev-container-feature-development: ci`; this plugin manages that workflow |
-   | Reusable test | the file `.github/workflows/test-feature.yaml`, which the CI workflow calls by that path; this plugin's only when the CI workflow exists (see below) |
+   | CI | has a job whose `uses` is `aetos382/actions/.github/workflows/dev-container-features.yaml@<ref>`; this plugin manages that workflow |
    | Release | uses `devcontainers/action` with `publish-features: "true"` |
 
-   The CI workflow is recognized by that line alone: `grep -lxF '# dev-container-feature-development: ci' .github/workflows/*`. A workflow without it is not the CI workflow, even when it runs the same tests and checks. Leave those workflows and their aggregate jobs as they are. Record the ones that start on `push` or `pull_request` and run `devcontainer features test` or call a reusable workflow that does, use `devcontainers/action` with `validate-only: "true"`, or run `shellcheck`: they duplicate the CI workflow.
+   The CI workflow is recognized by that `uses` alone: `grep -lF 'uses: aetos382/actions/.github/workflows/dev-container-features.yaml@' .github/workflows/*`. A workflow without it is not the CI workflow, even when it runs the same tests and checks. Leave those workflows and their aggregate jobs as they are. Record the ones that start on `push` or `pull_request` and run `devcontainer features test` or call a reusable workflow that does, use `devcontainers/action` with `validate-only: "true"`, or run `shellcheck`: they duplicate the CI workflow.
 
-   - **One workflow has the line.** It is the CI workflow.
+   - **One workflow has it.** It is the CI workflow.
    - **Several have it.** Stop and tell the user which ones. This plugin manages exactly one.
-   - **None has it.** The CI workflow is to be created. Do not look for a workflow that lost the line: this skill works on the layout its templates create, and leaves a repository that drifted from it to the user.
-
-   Whether `.github/workflows/test-feature.yaml` belongs to this plugin follows from the CI workflow, which calls it by that path:
-
-   - **The CI workflow exists.** The file is this plugin's reusable test workflow. When it is missing, the repository's lists of supported platforms cannot be read: stop and tell the user, rather than creating the file with new lists.
-   - **There is no CI workflow, and the file exists.** It is not this plugin's, whatever it contains. Stop and tell the user, as for a workflow that already has the file name `ci.yaml` (see "Plan"); renaming it is the user's decision.
-
-   A workflow under any other name is never this plugin's reusable test workflow, even when it starts only on `workflow_call` and runs `devcontainer features test`. Leave it as it is.
+   - **None has it.** The CI workflow is to be created. Do not look for a workflow that lost the `uses`: this skill works on the layout its templates create, and leaves a repository that drifted from it to the user.
 
    Also check `src/*/devcontainer-feature.json`, `test/*/`, `.devcontainer/devcontainer.json`, `README.md`, `LICENSE`, and `.gitattributes`.
 4. Record how dependencies are updated: `.github/dependabot.yml`, and a Renovate configuration in any of the locations Renovate reads (`renovate.json`, `renovate.json5`, `.github/renovate.json`, `.github/renovate.json5`, `.gitlab/renovate.json`, `.gitlab/renovate.json5`, `.renovaterc`, `.renovaterc.json`, `.renovaterc.json5`, or a `renovate` key in `package.json`).
@@ -56,10 +48,11 @@ The templates in `assets/` contain placeholders. Resolve them now; never leave a
 | `__REPO__` | `<repo>` |
 | `__CHECKOUT_REF__` | Latest release of `actions/checkout`, as `<sha> # <tag>` |
 | `__DEVCONTAINERS_ACTION_REF__` | Latest release of `devcontainers/action`, as `<sha> # <tag>` |
+| `__AETOS382_ACTIONS_REF__` | Latest tag of `aetos382/actions`, as `<sha> # <tag>` (see below) |
 | `__DEVCONTAINER_CLI_VERSION__` | Latest version of `@devcontainers/cli` on npm, as `X.Y.Z`: `npm view @devcontainers/cli version` |
 | `__DIND_MAJOR__`, `__GITHUB_CLI_MAJOR__`, `__NODE_MAJOR__` | Current major version of `docker-in-docker`, `github-cli`, `node` in `ghcr.io/devcontainers/features` |
-| `__BASE_IMAGES__` | In a new `test-feature.yaml` only: the base images the user chose (see "Supported platforms" in section 4), one list item each in place of the item with the placeholder |
-| `__RUNNERS__` | In a new `test-feature.yaml` only: the architectures the user chose, as a JSON object that maps each to its runner, one key per line, indented as the placeholder is |
+| `__BASE_IMAGES__` | In a new CI workflow only: the base images the user chose (see "Supported platforms" in section 4), one per line, indented as the placeholder is |
+| `__RUNNERS__` | In a new CI workflow only: the architectures the user chose, one `<architecture>: <runner label>` per line, indented as the placeholder is |
 
 Pin actions to the commit of their latest release. Resolve the tag, then the commit it points to:
 
@@ -69,6 +62,12 @@ git ls-remote https://github.com/actions/checkout "refs/tags/${tag}" "refs/tags/
 ```
 
 When two lines come back, the tag is annotated: use the SHA on the `^{}` line, which is the commit.
+
+`aetos382/actions` publishes tags but no releases. Take its highest tag of the form `vX.Y.Z`, then resolve it as above:
+
+```bash
+git ls-remote --tags --refs https://github.com/aetos382/actions 'refs/tags/v*'
+```
 
 Find a Feature's current major version with the release skill's script:
 
@@ -85,7 +84,6 @@ Map each template to its destination:
 | Template | Destination |
 |---|---|
 | `assets/workflows/ci.yaml` | `.github/workflows/ci.yaml` |
-| `assets/workflows/test-feature.yaml` | `.github/workflows/test-feature.yaml` |
 | `assets/workflows/release.yaml` | `.github/workflows/release.yaml` |
 | `assets/devcontainer/devcontainer.json` | `.devcontainer/devcontainer.json` |
 | `assets/README.md` | `README.md` |
@@ -106,29 +104,27 @@ Also create empty `src/` and `test/` directories only when the user will add a F
 For each destination, decide:
 
 - **Create** when neither the file nor a workflow with the same role exists.
-- **Update** when a file with the same role exists. Keep its file name (for example an existing `release.yml`). Merge the template's substance into it rather than replacing it: preserve jobs, steps, Features, and settings the template does not have, and explain each change. The CI workflow and `test-feature.yaml` are the exceptions: they are replaced, as described below. The substance to carry over is:
+- **Update** when a file with the same role exists. Keep its file name (for example an existing `release.yml`). Merge the template's substance into it rather than replacing it: preserve jobs, steps, Features, and settings the template does not have, and explain each change. The CI workflow is the exception: it is replaced, as described below. The substance to carry over is:
   - Release workflow: publishing only, without `generate-docs` and without a step that commits the generated `README.md` files or opens a pull request for them; runs only on the default branch, one at a time. Remove `generate-docs` and such a step from an existing release workflow, and the `pull-requests: write` permission when nothing else in it needs that. Each `README.md` is generated and committed with the change that affects it instead, and the CI workflow's `readme` job checks it. When the existing release workflow sets the `features-namespace` input of `devcontainers/action`, stop and tell the user: the READMEs are generated for the namespace `<owner>/<repo>`, so they would name packages that are not published, and moving the Features to that namespace changes where they are published, which is the user's decision.
   - Actions pinned to commit SHAs with the tag in a comment.
-  - Dependency updates: GitHub Actions and the dev container's Features are both covered, and with Renovate, so is the `DEVCONTAINER_CLI_VERSION` line of the CI workflow, by the entry of `customManagers` in `assets/renovate.json`. With an existing Renovate configuration, check what it covers instead of rewriting it, and propose only the missing pieces, that entry included when nothing updates the line; Dependabot cannot update it. When the configuration extends a shared preset, ask the user whether a missing piece belongs in the preset or in `renovate.json`.
+  - Dependency updates: GitHub Actions and the dev container's Features are both covered, and with Renovate, so is the `devcontainer-cli-version` line of the CI workflow, by the entry of `customManagers` in `assets/renovate.json`. With an existing Renovate configuration, check what it covers instead of rewriting it, and propose only the missing pieces, that entry included when nothing updates the line; Dependabot cannot update it. When the configuration extends a shared preset, ask the user whether a missing piece belongs in the preset or in `renovate.json`.
 - **Keep** when the existing file already satisfies the template.
 
-The CI workflow is the one found in the survey. This skill never turns another workflow into the CI workflow, and never moves jobs out of one: when the survey found none, it creates `.github/workflows/ci.yaml` from the template, next to whatever workflows exist. When a workflow without the line already has that file name, or has the `name` `CI`, stop and tell the user which one; renaming it is the user's decision. In the plan, name the workflows recorded in the survey that duplicate the new CI workflow, and say that both will run until the user removes the old ones. This skill does not remove or change them.
+The CI workflow is the one found in the survey. This skill never turns another workflow into the CI workflow, and never moves jobs out of one: when the survey found none, it creates `.github/workflows/ci.yaml` from the template, next to whatever workflows exist. When another workflow already has that file name, or has the `name` `CI`, stop and tell the user which one; renaming it is the user's decision. In the plan, name the workflows recorded in the survey that duplicate the new CI workflow, and say that both will run until the user removes the old ones. This skill does not remove or change them.
 
-The CI workflow belongs to this plugin. It lists the Features under `src/` and tests each with `test-feature.yaml`, so it needs no change when a Feature is added, and its aggregate job `ci-passed` turns every other job into one check. Write the template over the whole existing CI workflow, keeping its file name. In the plan, show the diff against the template, and say that whatever the template does not have, such as jobs the repository added, is removed; jobs of the repository's own belong in another workflow. Name the checks of the jobs that the replacement removes, and say that branch rules requiring any of them must be changed before the pull request can be merged; changing them is the user's step.
+The CI workflow belongs to this plugin. It calls the reusable workflow, which lists the Features under `src/` and tests each, so it needs no change when a Feature is added, and its aggregate job `ci-passed` turns every other job into one check. Write the template over the whole existing CI workflow, keeping its file name, and carry over the lines of `base-images` and `runners`, as "Supported platforms" below says. When those lines cannot be read, for a reason that "Where a repository's platforms are defined" in `${CLAUDE_PLUGIN_ROOT}/skills/feature-authoring/references/supported-platforms.md` names, stop and tell the user. In the plan, show the diff against the template, and say that whatever the template does not have, such as jobs the repository added, is removed; jobs of the repository's own belong in another workflow. Name the checks of the jobs that the replacement removes, and say that branch rules requiring any of them must be changed before the pull request can be merged; changing them is the user's step.
 
 Branch rules refer to the aggregate job by its check name `ci-passed`. When a workflow other than the CI workflow has a job whose check would also be named `ci-passed` (a job with the ID `ci-passed` and no `name`, or a job with `name: ci-passed`), stop and tell the user which one, whether the CI workflow is to be created or updated: two checks of one name make a required check ambiguous. Aggregate jobs of other workflows are the repository's own: do not rename, merge, or change them.
 
-`test-feature.yaml` belongs to this plugin too, except for the repository's lists of supported platforms. Write the template over the whole existing file, and carry over the entries of `baseImage` and `RUNNERS` and the comment lines the repository added above `RUNNERS`, as "Supported platforms" below says. When those entries cannot be read (the file missing, `baseImage` missing or not a plain list of strings, `RUNNERS` missing or not a JSON object whose values are strings), stop and tell the user. In the plan, show the diff against the template, and say that whatever else the template does not have is removed.
+**Supported platforms.** The lines of `base-images` and the architectures of `runners` in the `with` of the CI workflow's `features` job are the base images and architectures that the repository supports (see `${CLAUDE_PLUGIN_ROOT}/skills/feature-authoring/references/supported-platforms.md`). They belong to the repository:
 
-**Supported platforms.** The `baseImage` matrix and the keys of `RUNNERS` in `test-feature.yaml` are the base images and architectures that the repository supports (see `${CLAUDE_PLUGIN_ROOT}/skills/feature-authoring/references/supported-platforms.md`). They belong to the repository:
-
-- **A new `test-feature.yaml`**, written only together with a new CI workflow, gets the lists the user chooses now; the template has none. Check what upstream publishes and propose the lists as "Choosing a repository's lists" in `supported-platforms.md` describes. Then ask with `AskUserQuestion` which Debian releases and which Ubuntu releases to test, offering the proposed ones first; the `mcr.microsoft.com/devcontainers/base` images follow from the Ubuntu releases chosen, as that section says. Present the proposed architectures and their runners and use them unless the user wants others, for example a self-hosted runner: the labels GitHub offers leave little to choose. Check whatever the user names instead as that section describes.
-- **An existing one** keeps its entries, in its order. Never add, remove, or replace a base image, an architecture, or a runner, and never drop a digest pinned to an image. Keep any comment lines the repository added above `RUNNERS`: when the comments there are updated from the template, put those lines after the template's comments, directly above `RUNNERS`.
+- **A new CI workflow** gets the lists the user chooses now; the template has none. Check what upstream publishes and propose the lists as "Choosing a repository's lists" in `supported-platforms.md` describes. Then ask with `AskUserQuestion` which Debian releases and which Ubuntu releases to test, offering the proposed ones first; the `mcr.microsoft.com/devcontainers/base` images follow from the Ubuntu releases chosen, as that section says. Present the proposed architectures and their runners and use them unless the user wants others, for example a self-hosted runner: the labels GitHub offers leave little to choose. Check whatever the user names instead as that section describes.
+- **An existing one** keeps its lines, in their order. Never add, remove, or replace a base image, an architecture, or a runner, and never drop a digest pinned to an image.
 - In the plan, note any principle of `supported-platforms.md` that the existing lists break, among those that can be checked from the lists alone, as listed at the end of its "Principles", and say that the user can change the lists separately, as "Changing a repository's lists" in that file describes. Do not fix these as part of this plan.
 
-The architectures that the rest of this section calls supported are the keys of `RUNNERS` in the repository's `test-feature.yaml` after this plan: the existing ones, or the ones chosen for a new file.
+The architectures that the rest of this section calls supported are those of `runners` in the repository's CI workflow after this plan: the existing ones, or the ones chosen for a new file.
 
-Each Feature lists the architectures it is tested on in `test/<id>/architectures.json`, a JSON array such as `["amd64", "arm64"]`, and `test/_global/architectures.json` lists those of the global scenarios when `test/_global/scenarios.json` exists. `test-feature.yaml` fails a Feature without the file. Keep existing files as they are: this skill does not change the architectures a Feature is tested on, because that change also belongs in the Feature's `install.sh` and `NOTES.md`; the "Architectures and CI" section of the `feature-testing` skill covers it. When an existing file leaves out a supported architecture, list the file and the architecture in the plan as information, so that the user can decide separately whether to extend the Feature. When an existing file names an architecture that is not supported, report it: `test-feature.yaml` fails that Feature.
+Each Feature lists the architectures it is tested on in `test/<id>/architectures.json`, a JSON array such as `["amd64", "arm64"]`, and `test/_global/architectures.json` lists those of the global scenarios when `test/_global/scenarios.json` exists. CI fails a Feature without the file. Keep existing files as they are: this skill does not change the architectures a Feature is tested on, because that change also belongs in the Feature's `install.sh` and `NOTES.md`; the "Architectures and CI" section of the `feature-testing` skill covers it. When an existing file leaves out a supported architecture, list the file and the architecture in the plan as information, so that the user can decide separately whether to extend the Feature. When an existing file names an architecture that is not supported, report it: CI fails that Feature.
 
 When the CI workflow exists, every Feature, and the global scenarios when `test/_global/scenarios.json` exists, must already have the file: a repository the CI workflow tests is laid out that way. When one does not, the repository does not fit the layout this skill works on. Stop, name the Features (or `test/_global`) without the file, and tell the user to write it as the "Architectures and CI" section of the `feature-testing` skill describes, then run this skill again. Do not propose the architectures here.
 
@@ -140,7 +136,7 @@ When there is no CI workflow yet, plan the file for each Feature without one. Pr
 
 For a new `test/_global/architectures.json`, propose the architectures common to the Features its scenarios use. When the existing workflows did not run a Feature on an architecture that its new file lists, note that the first run there may still fail.
 
-The CI workflow, the reusable workflow, and the new `architectures.json` files must land in the same commit or pull request: the CI workflow calls the reusable one, which reads those files.
+The CI workflow and the new `architectures.json` files must land in the same commit or pull request: the reusable workflow that the CI workflow calls reads those files.
 
 `README.md` in an existing repository: add only what is missing, typically the Features table. Fill the table with one row per Feature, using `name` or `id` linked to `src/<id>` and `description` from its `devcontainer-feature.json`.
 
@@ -158,8 +154,8 @@ Write the approved files. Then check them:
 - `actionlint` on the workflows, when it is installed.
 - For existing Features, confirm that each `test/<id>/test.sh` exists and each `test/<id>/scenarios.json` has at least one scenario, since the CI workflow tests every Feature under `src/` and fails one without them. Confirm the same of `test/_global/scenarios.json` when it exists. List any that are missing or have no scenario, and offer the `feature-testing` skill.
 - For existing Features, once the CI workflow is written, and any content to keep is in `NOTES.md`, run `bash "${CLAUDE_PLUGIN_ROOT}/skills/feature-authoring/scripts/generate-readmes.sh" --check`. On exit 1, show the user the diffs and the missing READMEs it prints, wait for approval, then run the script without `--check` and list the `README.md` files it creates or changes. They belong in the same commit or pull request as the CI workflow, whose `readme` job fails otherwise. On exit 2, report its message.
-- Confirm that exactly one workflow has the line `# dev-container-feature-development: ci`. `test-feature.yaml` checks the Feature ID, the Feature's test files, and its `architectures.json` when it runs.
-- When the directory of an existing Feature has a name that `test-feature.yaml` rejects as an ID, anything other than lowercase letters and digits in groups separated by a single `.`, `_`, or `-`, point it out and suggest renaming the Feature.
+- Confirm that exactly one workflow has a job whose `uses` is `aetos382/actions/.github/workflows/dev-container-features.yaml@<ref>`. The reusable workflow checks the lists, the Feature ID, the Feature's test files, and its `architectures.json` when it runs.
+- When the directory of an existing Feature has a name that the reusable workflow rejects as an ID, anything other than lowercase letters and digits in groups separated by a single `.`, `_`, or `-`, point it out and suggest renaming the Feature.
 
 ## 6. Hand over the manual steps
 

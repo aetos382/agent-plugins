@@ -12,7 +12,7 @@ Reply to the user in the language they use. Do not commit; offer to at the end.
 
 ## 1. Check the repository
 
-- The repository should be a Features collection: `src/` and the CI workflow of this plugin, which is the workflow under `.github/workflows/` with the line `# dev-container-feature-development: ci`. When either is missing, suggest running the `init-repository` skill first, and continue only if the user wants to. Without the CI workflow, continuing means creating the Feature's files only, and CI does not test the Feature.
+- The repository should be a Features collection: `src/` and the CI workflow of this plugin, which is the workflow under `.github/workflows/` with a job whose `uses` is `aetos382/actions/.github/workflows/dev-container-features.yaml@<ref>`. When either is missing, suggest running the `init-repository` skill first, and continue only if the user wants to. Without the CI workflow, continuing means creating the Feature's files only, and CI does not test the Feature.
 - When the argument names an ID, check that `src/<id>/` does not exist yet.
 
 ## 2. Research, then interview
@@ -21,7 +21,7 @@ Start from what the user already said. Before asking anything, research the upst
 
 - How the upstream distributes the tool: GitHub Releases assets, a vendor download URL, an apt repository, a language package manager, or an install script.
 - Whether it publishes checksums or signatures, and in which format; the signing key's fingerprint, if any.
-- Release asset naming across versions and architectures, and how the latest version can be discovered. Check that a Linux build exists for every architecture the repository supports: the keys of `RUNNERS` in `.github/workflows/test-feature.yaml`, the reusable workflow that the CI workflow calls. "Where a repository's platforms are defined" in `${CLAUDE_PLUGIN_ROOT}/skills/feature-authoring/references/supported-platforms.md` says what to do when the repository has no CI workflow, and when to stop because they cannot be read from that file.
+- Release asset naming across versions and architectures, and how the latest version can be discovered. Check that a Linux build exists for every architecture the repository supports: the architectures of `runners` in the `with` of the `features` job of the CI workflow. "Where a repository's platforms are defined" in `${CLAUDE_PLUGIN_ROOT}/skills/feature-authoring/references/supported-platforms.md` says what to do when the repository has no CI workflow, and when to stop because they cannot be read from it.
 - Whether the tool needs per-user setup (config in the home directory, shell integration) or environment variables.
 
 Use `gh release view -R <owner>/<repo>` and `gh release list` for GitHub-hosted projects and web search or fetch for others.
@@ -48,7 +48,7 @@ Create, following the `feature-authoring` skill:
 Then the tests, following the `feature-testing` skill:
 
 - `test/<id>/test.sh` for the default options.
-- `test/<id>/scenarios.json` with at least one scenario: a scenario per behavior-changing option value, a `non_root_user` scenario when anything touches the remote user's environment, and, when the Feature installs dependencies, a bare-image scenario that exercises that installation. When none of these applies, write the `non_root_user` scenario anyway, as "What to cover" in the `feature-testing` skill describes. Spread scenarios across the releases of the `baseImage` matrix.
+- `test/<id>/scenarios.json` with at least one scenario: a scenario per behavior-changing option value, a `non_root_user` scenario when anything touches the remote user's environment, and, when the Feature installs dependencies, a bare-image scenario that exercises that installation. When none of these applies, write the `non_root_user` scenario anyway, as "What to cover" in the `feature-testing` skill describes. Spread scenarios across the releases of `base-images`.
 - `test/<id>/duplicate.sh` when options change what gets installed or configured, unless the duplicate test cannot exercise the Feature (see "What to cover" in the `feature-testing` skill).
 - A script in `test/<id>/negative/` for every failure path in `install.sh` that the other tests cannot express.
 - `test/<id>/architectures.json` with the architectures agreed above, as "Architectures and CI" in the `feature-testing` skill describes.

@@ -71,8 +71,8 @@ jobs:
         run: docker run --rm -v "${PWD}:/repo" -w /repo "${ACTIONLINT_IMAGE}" -color
 
       # The templates are linted as a Git repository of their own, laid out as init-repository writes
-      # them, so that the call of test-feature.yaml from ci.yaml resolves and is checked against its
-      # inputs. Placeholders become a dummy ref.
+      # them. Placeholders become a dummy ref. actionlint does not fetch the reusable workflow that
+      # ci.yaml calls from aetos382/actions, so the inputs passed to it are not checked here.
       - name: "Lint the workflow templates of dev-container-feature-development"
         run: |
           set -euo pipefail
