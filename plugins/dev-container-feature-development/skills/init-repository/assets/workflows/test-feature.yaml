@@ -6,9 +6,16 @@ on:
         description: "The ID of the Feature to test, or _global for the scenarios in test/_global."
         type: string
         required: true
+      devcontainer-cli-version:
+        description: "The version of the devcontainer CLI to run the tests with, as X.Y.Z."
+        type: string
+        required: true
 
 permissions:
   contents: read
+
+env:
+  DEVCONTAINER_CLI_VERSION: ${{ inputs.devcontainer-cli-version }}
 
 jobs:
   # Checks the inputs and the test files, and outputs the architectures and the native runner of each
@@ -161,8 +168,8 @@ jobs:
     steps:
       - uses: actions/checkout@__CHECKOUT_REF__
 
-      - name: "Install latest devcontainer CLI"
-        run: npm install -g @devcontainers/cli
+      - name: "Install devcontainer CLI"
+        run: npm install -g "@devcontainers/cli@${DEVCONTAINER_CLI_VERSION}"
 
       - name: "Testing '${{ inputs.feature }}' on ${{ matrix.arch }} against '${{ matrix.baseImage }}'"
         env:
@@ -181,8 +188,8 @@ jobs:
     steps:
       - uses: actions/checkout@__CHECKOUT_REF__
 
-      - name: "Install latest devcontainer CLI"
-        run: npm install -g @devcontainers/cli
+      - name: "Install devcontainer CLI"
+        run: npm install -g "@devcontainers/cli@${DEVCONTAINER_CLI_VERSION}"
 
       - name: "Testing '${{ inputs.feature }}' scenarios on ${{ matrix.arch }}"
         env:
@@ -247,8 +254,8 @@ jobs:
     steps:
       - uses: actions/checkout@__CHECKOUT_REF__
 
-      - name: "Install latest devcontainer CLI"
-        run: npm install -g @devcontainers/cli
+      - name: "Install devcontainer CLI"
+        run: npm install -g "@devcontainers/cli@${DEVCONTAINER_CLI_VERSION}"
 
       - name: "Testing global scenarios on ${{ matrix.arch }}"
         run: devcontainer features test --global-scenarios-only .
