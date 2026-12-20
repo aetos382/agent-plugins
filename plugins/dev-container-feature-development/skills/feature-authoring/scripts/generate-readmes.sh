@@ -41,24 +41,25 @@ fi
 root="$(git rev-parse --show-toplevel)" || fail 'not inside a Git repository.'
 cd "${root}"
 
-# The CI workflow is recognized by its marker line alone, as everywhere else in this plugin.
-workflows="$(grep -lxF '# dev-container-feature-development: ci' .github/workflows/* 2>/dev/null || true)"
+# The CI workflow is recognized by the reusable workflow it calls, as everywhere else in this plugin.
+reusable='uses: aetos382/actions/.github/workflows/dev-container-features.yaml@'
+workflows="$(grep -lF "${reusable}" .github/workflows/* 2>/dev/null || true)"
 if [ -z "${workflows}" ]; then
-  fail 'no workflow has the line "# dev-container-feature-development: ci". Run the init-repository skill first.'
+  fail "no workflow has a job with '${reusable}<ref>'. Run the init-repository skill first."
 fi
 if [ "$(printf '%s\n' "${workflows}" | wc -l)" -ne 1 ]; then
-  fail "several workflows have the line \"# dev-container-feature-development: ci\":
+  fail "several workflows have a job with '${reusable}<ref>':
 ${workflows}"
 fi
 workflow="${workflows}"
 
-version="$(sed -n 's/^  DEVCONTAINER_CLI_VERSION: "\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)"$/\1/p' "${workflow}")"
+version="$(sed -n 's/^      devcontainer-cli-version: "\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)"$/\1/p' "${workflow}")"
 if [ -z "${version}" ] || [ "$(printf '%s\n' "${version}" | wc -l)" -ne 1 ]; then
-  fail "${workflow} does not pin the devcontainer CLI as a single line '  DEVCONTAINER_CLI_VERSION: \"X.Y.Z\"' in its top-level env."
+  fail "${workflow} does not pin the devcontainer CLI as a single line '      devcontainer-cli-version: \"X.Y.Z\"' under the with of its features job."
 fi
 
-# The same values as the `readme` job of the CI workflow, which takes them from `GITHUB_REPOSITORY`
-# and `GITHUB_REPOSITORY_OWNER`.
+# The same values as the `readme` job of the reusable workflow, which takes them from
+# `GITHUB_REPOSITORY` and `GITHUB_REPOSITORY_OWNER`.
 owner_repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)" ||
   fail 'could not read the repository name with gh.'
 owner="${owner_repo%%/*}"
