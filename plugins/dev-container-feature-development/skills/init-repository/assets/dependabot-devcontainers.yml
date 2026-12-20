@@ -1,6 +1,11 @@
+# Dependencies are updated by Renovate (`renovate.json`), except the dev container's Features:
+# Renovate cannot update `devcontainer-lock.json`, so Dependabot updates them.
 version: 2
 updates:
-  - package-ecosystem: "devcontainers"
-    directory: "/"
+  - package-ecosystem: devcontainers
+    directory: /
     schedule:
-      interval: "weekly"
+      interval: weekly
+      timezone: Asia/Tokyo
+    cooldown:
+      default-days: 3

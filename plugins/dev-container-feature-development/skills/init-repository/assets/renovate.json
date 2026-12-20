@@ -1,8 +1,11 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
-  "devcontainer": {
-    "enabled": false
+  "extends": [
+    "github>aetos382/renovate-presets//presets/default",
+    "github>aetos382/renovate-presets//presets/devcontainer"
+  ],
+  "constraints": {
+    "ghActionsLock": "__GH_ACTIONS_LOCK_VERSION__"
   },
   "customManagers": [
     {

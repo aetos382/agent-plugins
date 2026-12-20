@@ -24,7 +24,7 @@ jobs:
   # the dev-container-feature-development plugin reads the results by these names, so keep the job
   # ID.
   features:
-    uses: aetos382/actions/.github/workflows/dev-container-features.yaml@__AETOS382_ACTIONS_REF__
+    uses: aetos382/actions/.github/workflows/dev-container-features.yaml@__AETOS382_ACTIONS_TAG__
     with:
       # The devcontainer CLI that runs the tests and generates each Feature's `README.md`. It is
       # pinned so that a new release of it cannot fail unrelated pull requests. The plugin's
@@ -64,6 +64,6 @@ jobs:
       # The action reads this workflow file through the API.
       contents: read
     steps:
-      - uses: aetos382/actions/ci-passed@__AETOS382_ACTIONS_REF__
+      - uses: aetos382/actions/ci-passed@__AETOS382_ACTIONS_TAG__
         with:
           needs: ${{ toJSON(needs) }}

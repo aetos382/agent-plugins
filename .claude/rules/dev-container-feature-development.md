@@ -9,6 +9,9 @@ Dev Container Features 開発用のエージェント プラグイン。
 ## 利用の前提
 
 - 当面は自分専用とする。ほかの人が使うのは構わないが、リクエストには応えず、互換性にも配慮しない。
+  - `init-repository` の雛形は、aetos382 の規約に決め打ちする（aetos382/agent-plugins#75）。依存関係の更新は Renovate と `aetos382/renovate-presets` の共有 preset で行い、Dependabot は devcontainer の features の更新だけに使う。action はタグで書き、gh-actions-lock の `actions.lock` で固定する。ほかの選択肢と、その分岐は設けない。
+  - `init-repository` が扱うのは、新しいリポジトリの作成と、`init-repository` で作ったリポジトリの更新だけである。Feature を持つのに CI ワークフローの無いリポジトリは、別の手段で作られたものとして止める。そうしたリポジトリをこの形に移す手順（テストや `architectures.json` の用意、手で書かれた README の扱い、同じ検査を実行するワークフローの調査）は置かない。
+  - `.gitattributes`、LICENSE、`devcontainer.json` の土台、ブランチの ruleset と Claude Code の ask ルールの案内といった汎用の層は、aetos382/agent-plugins#19 のプラグインが受け持つ予定である。そのプラグインができるまでは、`init-repository` に残す。
   - 自分の規約（`aetos382/renovate-presets`、`actions.lock`、`aetos382/actions` など）を前提にしてよい。ほかの人のための選択肢、分岐、移行の手順は設けない。
   - 公開した Feature を使う Feature 利用者は別である。オプションの検証、ダウンロードの検証、2 回目の実行、失敗の経路のテストなど、Feature の品質の決まりは緩めない。
 - このプラグインで作る Feature リポジトリは、AI エージェントだけが編集すると想定する。スクリプトは想定した文脈（CI のワークフローや、スキルからの呼び出し）でのみ実行され、単体で手動実行されることはないと想定する。
@@ -88,20 +91,20 @@ Feature 実行環境となる Dev Container の OS とアーキテクチャに�
 - このプラグインが扱うワークフローは、CI ワークフローだけである。CI ワークフローを書くのは `init-repository` だけで、ほかのスキルが書き換えるのは `base-images` と `runners` の行だけである。ほかのワークフローは、Feature をテストしているものでも、編集せず、確かめず、ベース イメージの一覧や CI の結果を読むのにも使わない。ほかのワークフローはリポジトリが自由に作ったもので、このプラグインの決まりは及ばないためである。次のことは、これに当たらない。
   - CI ワークフローを見つけるために、すべてのワークフローから、その `uses` を探すこと。
   - `init-repository` がリリース ワークフローを作り、更新することと、`release` スキルがそれを実行すること。
-  - `init-repository` が、CI ワークフローを作り、更新するときに、ほかのワークフローとの名前やチェック名の重なりと、同じ内容を実行するワークフローを調べること。
+  - `init-repository` が、CI ワークフローを作り、更新するときに、ほかのワークフローとの名前やチェック名の重なりを調べること。
 
 ### 想定から外れた状態
 
 プラグインが扱うのは、`init-repository` の雛形から作った形のリポジトリである。そこから外れた状態を推し量って直す手順は置かない。場合分けを足すと、それぞれの手順がまた場合分けを生み、文書が際限なく複雑になるためである。外れた状態に出会ったら、スキルは止めてユーザーに伝え、直し方はユーザーに任せる。
 
 - `init-repository` は、次のようにする。
-  - その `uses` を持つワークフローが無ければ、雛形から新しく作る。`uses` が失われたワークフローを探して戻すことはしない。同じ内容を実行する既存のワークフローがあれば、二重に走ることを計画で伝える。消すのはユーザーである。
+  - その `uses` を持つワークフローが無ければ、雛形から新しく作る。`uses` が失われたワークフローを探して戻すことはしない。このとき、`src/` に Feature があれば、`init-repository` で作ったリポジトリではないので、止める。
   - 新しく作るファイルの名前（`ci.yaml`）か、ワークフローの `name`（`CI`）が、ほかのワークフローと重なるときは、止める。
   - その `uses` を持つワークフローが複数あるときは、止める。
   - CI ワークフローのほかに、チェック名が `ci-passed` になるジョブを持つワークフローがあるときは、CI ワークフローを作るときも更新するときも、止める。同じ名前のチェックが 2 つあると、必須チェックの判定が曖昧になるためである。
   - CI ワークフローを置き換えると消えるジョブがあれば、そのチェック名を計画に挙げ、ブランチの保護が必須にしていればマージの前に変える必要があることを伝える。変えるのはユーザーである。
   - CI ワークフローがあって、その `base-images` か `runners` を読めないときは、止める。一覧をユーザーに尋ねるのは、CI ワークフローを新しく作るときだけである。
-  - CI ワークフローがあるのに、`test/<id>/architectures.json` の無い Feature があるときは、止める。`test/_global/scenarios.json` があって `test/_global/architectures.json` が無いときも同じである。CI ワークフローでテストしているリポジトリは、どの Feature もこのファイルを持つ形のはずだからである。アーキテクチャを推定して書くのは、CI ワークフローを新しく作るときだけである。
+  - CI ワークフローがあるのに、`test/<id>/architectures.json` の無い Feature があるときは、止める。`test/_global/scenarios.json` があって `test/_global/architectures.json` が無いときも同じである。CI ワークフローでテストしているリポジトリは、どの Feature もこのファイルを持つ形のはずだからである。`init-repository` はアーキテクチャを推定して書かない。新しい Feature のファイルは `new-feature` が書く。
   - 既存のリリース ワークフローが `devcontainers/action` の `features-namespace` を設定しているときは、止める。`release` スキルも同じときに止める。README は名前空間 `<owner>/<repo>` で生成するので、そのリポジトリの README は公開していないパッケージを指すことになるためである。名前空間を CI ワークフローにも持たせる案は、リリース ワークフローの値と 2 か所でそろえる決まりと、その食い違いを見つける手順が要るので、採らなかった。名前空間を移すと公開先が変わるので、移すかどうかはユーザーが決める。
 - CI ワークフローが無いとき、`init-repository` 以外のスキルとエージェントは、そのことを黙って見過ごさない。
   - スキル（`feature-testing`、`new-feature`）は、ユーザーに伝えて `init-repository` を勧める。ユーザーが断ったら、Feature のファイル（`src/<id>/`、`test/<id>/`）だけを扱い、その Feature が CI でテストされないことを伝える。
@@ -142,7 +145,7 @@ Feature 実行環境となる Dev Container の OS とアーキテクチャに�
 - 生成に使う CLI のバージョンは、CI ワークフローの `features` ジョブの `with` の `devcontainer-cli-version` の 1 か所で固定し、`generate-readmes.sh` もそこから読む。版を固定しないと `npx` は最新の CLI を使うので、CLI が書式を変えた日に、関係のないプル リクエストまで `readme` ジョブで落ちるためである。`devcontainers/action` の `generate-docs` は、CLI とは別の実装で生成し、CLI の版を指定しても生成結果を固定できないので、使わない。
   - CI のテストも同じ版で動かす。`run-feature-tests` の手元のテストは、手元に入っている CLI で動かす。リリースのゲートは CI で、手元のテストは早く気付くためのものだからである。
   - 手元の生成は `npx` で行う。手元に入っている CLI の版は CI とずれうるので、使わない。
-  - Renovate の雛形は、この行を npm の `@devcontainers/cli` に追従させる。新しい版で生成結果が変わると、その更新のプル リクエストが `readme` ジョブで落ちるので、そのプル リクエストで README を生成し直す。Dependabot はこの行を更新できないので、`init-repository` で CI ワークフローを置き換えるときに、その時点の最新版になる。
+  - Renovate の雛形は、この行を npm の `@devcontainers/cli` に追従させる。新しい版で生成結果が変わると、その更新のプル リクエストが `readme` ジョブで落ちるので、そのプル リクエストで README を生成し直す。
 - Renovate の custom manager などで、`generate-readmes.sh` を通さずに `NOTES.md` を書き換えるリポジトリでは、同じ manager の対象に `src/<id>/README.md` も入れる。生成された README には `NOTES.md` の文章が入るので、バージョン番号のような文字列は両方で一致する。
 - `feature-authoring` スキルに、`NOTES.md` と `devcontainer-feature.json` の説明文で避ける `$` の並びと、オプションの `default` にその並びが要るときの扱いを書いてある。devcontainer CLI の不具合（[devcontainers/cli#1325](https://github.com/devcontainers/cli/issues/1325)、CLI 0.93.0 で確認）で README が化けるためで、仕様ではない。不具合が直ったら、この注意を消す。
 

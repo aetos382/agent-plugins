@@ -11,7 +11,7 @@ A Claude Code plugin for authoring, testing, and releasing [Dev Container Featur
 
 | Skill | What it does |
 |---|---|
-| `/dev-container-feature-development:init-repository` | Creates or updates the CI and release workflows, Dependabot or Renovate configuration, dev container, README, and `.gitattributes`. Works on new and existing repositories, and lists the GitHub settings to change by hand. |
+| `/dev-container-feature-development:init-repository` | Creates the CI and release workflows, the Renovate and Dependabot configuration, `actions.lock`, the dev container, README, and `.gitattributes` in a new repository, or updates them in a repository it set up, and lists the GitHub settings to change by hand. |
 | `/dev-container-feature-development:new-feature [id] [what it installs]` | Researches the upstream, asks about the design, implements `install.sh` with its tests, runs them, and has the result reviewed. |
 | `/dev-container-feature-development:run-feature-tests [id ...]` | Runs the tests on every supported base image and all scenarios, runs the negative tests, and analyzes failures. Uses CI results when Docker is unavailable. |
 | `/dev-container-feature-development:release [id ...]` | Finds Features with unreleased changes, bumps versions through a pull request, runs the release workflow, and verifies the published tags. |
@@ -46,6 +46,7 @@ A Claude Code plugin for authoring, testing, and releasing [Dev Container Featur
 - The latest version of [Claude Code](https://claude.com/claude-code).
 - `git`.
 - The repository must be hosted on GitHub, and Features are published to ghcr.io.
+- The repository's dependencies are updated by [Renovate](https://github.com/apps/renovate) with the shared presets of [aetos382/renovate-presets](https://github.com/aetos382/renovate-presets), and the dev container's Features by Dependabot. Actions are pinned in `.github/workflows/actions.lock`, which `init-repository` writes with the gh extension [gh-actions-lock](https://github.com/github/gh-actions-lock) (`gh extension install github/gh-actions-lock`).
 - The CI workflow calls the reusable workflow `dev-container-features.yaml` and the `ci-passed` action of [aetos382/actions](https://github.com/aetos382/actions), so GitHub Actions of the repository must be allowed to use them.
 - [GitHub CLI](https://cli.github.com/) (`gh`), signed in to an account with access to the repository. `release` and `init-repository` require it; `run-feature-tests` needs it to read CI results, and `new-feature` uses it to research GitHub-hosted upstreams. Generating each Feature's `README.md` also requires it, to read the repository's name, so everything listed under `npx` below needs `gh` too.
 - `curl` and `jq`, for `release` and `init-repository`, and for checking that a base image is published when one is added to a repository's list. `feature-reviewer` also uses `jq` to check JSON files when it is installed.
@@ -62,7 +63,7 @@ A Claude Code plugin for authoring, testing, and releasing [Dev Container Featur
 
 ## Typical flow
 
-1. `/dev-container-feature-development:init-repository` in a new or existing repository, then apply the manual settings it lists.
+1. `/dev-container-feature-development:init-repository` in a new repository, then apply the manual settings it lists.
 2. `/dev-container-feature-development:new-feature` for each Feature.
 3. Commit, open a pull request, and merge when CI passes.
 4. `/dev-container-feature-development:release`.
