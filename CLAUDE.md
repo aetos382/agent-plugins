@@ -29,7 +29,7 @@ claude plugin validate ./plugin --strict          # プラグイン マニフェ
 - 出力は各プロジェクトの `bin`/`obj` ではなく `artifacts/`（`UseArtifactsOutput`）。
 - `AnalysisLevel=latest-all` かつ `WarningLevel=9999`。警告は多いが `TreatWarningsAsErrors` は false。
 - 中央パッケージ管理。パッケージの追加・更新は `Directory.Packages.props` を編集し、restore 後に `packages.lock.json` を必ずコミットする（CI は `RestoreLockedMode` で復元する）。
-- SDK は `global.json` で `rollForward: disable` 固定。テストは Microsoft.Testing.Platform 上の MSTest。
+- SDK は `global.json` で `rollForward: latestFeature`。CI はワークフローの `dotnet-version` で正確なパッチに固定している。テストは Microsoft.Testing.Platform 上の MSTest。
 
 ## バージョン ピン
 
