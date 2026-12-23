@@ -60,7 +60,7 @@ For each destination, decide **Create** (it does not exist), **Update** (it exis
 ### Merging
 
 - Add or correct what the template has.
-- Keep what only the repository has, such as extra ignore patterns, package sources, `.editorconfig` sections, and spell checker settings. The exceptions are the retired lines and the rule for `.github/dependabot.yml` below.
+- Keep what only the repository has, such as extra ignore patterns, package sources, `.editorconfig` sections, and spell checker settings. The exception is the rule for `.github/dependabot.yml` below.
 - When the repository sets something the template also sets, but to another value, propose the template's value and point out the difference, since it may be deliberate. The user decides.
 - Do not change a file only to reorder lines or adjust blank lines and comments. Order matters in `.editorconfig`, `.gitattributes`, `.gitignore`, and the `extends` of `renovate.json`, where the later entry wins: place added entries so that the repository's own still win.
 - When an existing section or pattern matches the same files as one of the template under a different spelling, such as `[**/*{.,-}lock.json]`, merge into it instead of adding a second one.
@@ -72,19 +72,6 @@ Rules for single files:
 - **`renovate.json`**: include `presets/devcontainer` in `extends` only when there is a dev container, and `constraints.ghActionsLock` only when `.github/workflows/actions.lock` exists. Keep an existing `ghActionsLock` version. When Renovate is configured in a file of another name (`.github/renovate.json`, `renovate.json5`, `.renovaterc`, and so on), write no `renovate.json`; tell the user to move the settings there first.
 - **`.github/dependabot.yml`**: covers the `devcontainers` ecosystem only. The preset `presets/devcontainer` turns off Renovate's updates of the dev container's Features, because Renovate cannot update `devcontainer-lock.json`. Propose removing other ecosystems, which Renovate updates, and removing the whole file when there is no dev container.
 - **`LICENSE`**: before creating it, confirm the license with the user. The SDK declares `BSD-2-Clause-Patent` in packages, so another license also needs `PackageLicenseFile` or `PackageLicenseExpression` in the projects.
-
-### Retired lines
-
-Earlier versions of these files contained the following. Propose replacing them with what the template has now. For a section, replace its header, add the properties it lacks, and keep the properties that only the repository has.
-
-| File | Retired | Reason |
-|---|---|---|
-| `.editorconfig` | The section `[**/*{.-}lock.json]` | Braces without a comma are literal, so it matches no lock file. |
-| `.editorconfig` | The section `[*-lock.json]` | It does not match `packages.lock.json`. |
-| `.gitattributes` | `merge=ours` on the patterns for `*.lock.json` and `*-lock.json` | It needs a merge driver in the Git configuration, without which it has no effect; with one, it silently keeps one side of a lock file that both sides changed. `-merge` reports a conflict instead. |
-| `.gitattributes` | `-text` on `*-lock.json` | Lock files are text; the first line of the template covers them. |
-
-When no line of `.gitattributes` uses `merge=ours` after the change and `.gitconfig` still defines `[merge "ours"]`, mention that the definition is no longer used. Do not edit `.gitconfig`.
 
 ### Approval
 
