@@ -1,0 +1,11 @@
+{
+  "name": "dotnet-repo",
+  "version": "0.1.0",
+  "description": "Sets up the configuration files of a .NET repository and keeps them in line with shared conventions.",
+  "author": {
+    "name": "aetos382"
+  },
+  "repository": "https://github.com/aetos382/agent-plugins",
+  "license": "MIT",
+  "keywords": ["dotnet", "csharp", "msbuild"]
+}
