@@ -1,0 +1,13 @@
+{
+  "sdk": {
+    "version": "__DOTNET_SDK_VERSION__",
+    "rollForward": "latestFeature",
+    "allowPrerelease": false
+  },
+  "msbuild-sdks": {
+    "Aetos.Build.Sdk": "__AETOS_BUILD_SDK_VERSION__"
+  },
+  "test": {
+    "runner": "Microsoft.Testing.Platform"
+  }
+}

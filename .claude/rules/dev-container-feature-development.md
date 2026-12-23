@@ -11,7 +11,7 @@ Dev Container Features 開発用のエージェント プラグイン。
 - 当面は自分専用とする。ほかの人が使うのは構わないが、リクエストには応えず、互換性にも配慮しない。
   - `init-repository` の雛形は、aetos382 の規約に決め打ちする（aetos382/agent-plugins#75）。依存関係の更新は Renovate と `aetos382/renovate-presets` の共有 preset で行い、Dependabot は devcontainer の features の更新だけに使う。action はタグで書き、gh-actions-lock の `actions.lock` で固定する。ほかの選択肢と、その分岐は設けない。
   - `init-repository` が扱うのは、新しいリポジトリの作成と、`init-repository` で作ったリポジトリの更新だけである。Feature を持つのに CI ワークフローの無いリポジトリは、別の手段で作られたものとして止める。そうしたリポジトリをこの形に移す手順（テストや `architectures.json` の用意、手で書かれた README の扱い、同じ検査を実行するワークフローの調査）は置かない。
-  - `.gitattributes`、LICENSE、`devcontainer.json` の土台、ブランチの ruleset と Claude Code の ask ルールの案内といった汎用の層は、aetos382/agent-plugins#19 のプラグインが受け持つ予定である。そのプラグインができるまでは、`init-repository` に残す。
+  - `.gitattributes`、LICENSE、`devcontainer.json` の土台、ブランチの ruleset と Claude Code の ask ルールの案内といった汎用の層も、`init-repository` が受け持つ。`dotnet-repo` プラグインと重なる部分があるが、プラグインのスキルが参照できるのは自分のプラグインのファイルだけなので、共通にしない。重なりが多くなったら別に検討する。
   - 自分の規約（`aetos382/renovate-presets`、`actions.lock`、`aetos382/actions` など）を前提にしてよい。ほかの人のための選択肢、分岐、移行の手順は設けない。
   - 公開した Feature を使う Feature 利用者は別である。オプションの検証、ダウンロードの検証、2 回目の実行、失敗の経路のテストなど、Feature の品質の決まりは緩めない。
 - このプラグインで作る Feature リポジトリは、AI エージェントだけが編集すると想定する。スクリプトは想定した文脈（CI のワークフローや、スキルからの呼び出し）でのみ実行され、単体で手動実行されることはないと想定する。

@@ -7,6 +7,7 @@ A [Claude Code plugin marketplace](https://code.claude.com/docs/en/plugin-market
 | Plugin | Description |
 |---|---|
 | [dev-container-feature-development](plugins/dev-container-feature-development) | Skills for authoring, testing, and releasing [Dev Container Features](https://containers.dev/implementors/features/). |
+| [dotnet-repo](plugins/dotnet-repo) | Sets up the configuration files of a .NET repository and keeps them in line with shared conventions. |
 
 See each plugin's README for its components and requirements.
 

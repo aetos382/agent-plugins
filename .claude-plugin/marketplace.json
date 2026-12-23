@@ -9,6 +9,11 @@
       "name": "dev-container-feature-development",
       "source": "./plugins/dev-container-feature-development",
       "description": "Skills for authoring, testing, and releasing Dev Container Features."
+    },
+    {
+      "name": "dotnet-repo",
+      "source": "./plugins/dotnet-repo",
+      "description": "Sets up the configuration files of a .NET repository and keeps them in line with shared conventions."
     }
   ]
 }
