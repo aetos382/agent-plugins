@@ -70,7 +70,7 @@ Rules for single files:
 - **`global.json`**: never change an existing version, neither `sdk.version` nor those in `msbuild-sdks`; Renovate updates them.
 - **`NuGet.config`**: keep additional sources together with their mappings. With `packageSourceMapping`, a source without a mapping is never used; point it out, and do not change it.
 - **`renovate.json`**: include `presets/devcontainer` in `extends` only when there is a dev container, and `constraints.ghActionsLock` only when `.github/workflows/actions.lock` exists. Keep an existing `ghActionsLock` version. When Renovate is configured in a file of another name (`.github/renovate.json`, `renovate.json5`, `.renovaterc`, and so on), write no `renovate.json`; tell the user to move the settings there first.
-- **`.github/dependabot.yml`**: covers the `devcontainers` ecosystem only. The preset `presets/devcontainer` turns off Renovate's updates of the dev container's Features, because Renovate cannot update `devcontainer-lock.json`. Propose removing other ecosystems, which Renovate updates, and removing the whole file when there is no dev container.
+- **`.github/dependabot.yml`**: covers the `devcontainers` ecosystem only. The preset `presets/devcontainer` turns off Renovate's updates of the dev container's Features, because Renovate cannot update `devcontainer-lock.json`. Propose removing other ecosystems, which Renovate updates.
 - **`LICENSE`**: before creating it, confirm the license with the user. The SDK declares `BSD-2-Clause-Patent` in packages, so another license also needs `PackageLicenseFile` or `PackageLicenseExpression` in the projects.
 
 ### Approval

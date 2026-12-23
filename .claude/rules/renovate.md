@@ -8,4 +8,6 @@ paths:
 
 # Renovate
 
-- Renovate が更新するのは、リポジトリ自身の依存関係（`.github/workflows/` の action、devcontainer のベース イメージ、`.devcontainer/*.sh` のツール）である。`plugins/` 以下の、プラグインがプラグイン利用者のリポジトリに書き出す雛形（`assets/` のワークフローや `devcontainer.json`）は、どの manager のファイル パターンにも一致しないので対象にならない（2026-10-13 にローカルの dry-run で確認）。雛形のバージョンは、プラグインのスキルが決める。
+- Renovate が更新するのは、このリポジトリ自身の依存関係（`.github/workflows/` の action、devcontainer のベース イメージ、`.devcontainer/*.sh` のツール）だけにする。
+- プラグインが配る雛形（`plugins/` の下の `assets/`）のバージョンは、プラグインの側で決めるので、Renovate には更新させない。多くはプレースホルダーにしておき、スキルが実行時に調べて書き込む。
+- Renovate は、ファイルの名前や場所で更新の対象を探す。雛形を足すときは、対象になる名前（`global.json` など）を避ける。`.props` は対象になるが、バージョンを書かなければ更新されるものが無いので、名前を変えなくてよい。
