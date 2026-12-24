@@ -16,7 +16,7 @@ updates:
         patterns:
           - Microsoft.CodeAnalysis.*
 
-  # Actions are pinned to a commit with the version in a trailing comment; Dependabot updates both parts.
+  # Actions are pinned to a commit in .github/workflows/actions.lock; Dependabot updates it with the tags.
   # One group, because a workflow that only half-updates is not worth a second review.
   - package-ecosystem: github-actions
     directory: /
