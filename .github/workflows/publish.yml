@@ -29,14 +29,14 @@ jobs:
 
       # Pinned to an exact patch version so CI never floats onto a newer SDK on its own.
       - name: Setup .NET SDK
-        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        uses: actions/setup-dotnet@v6.0.0
         with:
           dotnet-version: '11.0.101'
 
       # Trusted publishing: no API key is stored anywhere. NUGET_USER is the nuget.org profile name.
       - name: NuGet login (OIDC)
         id: login
-        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        uses: NuGet/login@v1.2.0
         with:
           user: ${{ secrets.NUGET_USER }}
 
