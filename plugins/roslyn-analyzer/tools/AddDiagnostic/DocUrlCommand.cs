@@ -4,14 +4,14 @@ using System.CommandLine;
 using System.IO;
 using System.Text.Json.Nodes;
 
-using Aetos.RoslynSkills.Tools.Internal;
+using Aetos.RoslynAnalyzer.Tools.Internal;
 
-namespace Aetos.RoslynSkills.Tools.AddDiagnostic;
+namespace Aetos.RoslynAnalyzer.Tools.AddDiagnostic;
 
 /// <summary>
 /// Resolves the public URL of a rule documentation file for DiagnosticDescriptor.helpLinkUri.
 ///
-/// Template resolution: --template, then `docUrlTemplate` in .claude/roslyn-skills/add-diagnostic.md, then
+/// Template resolution: --template, then `docUrlTemplate` in .claude/roslyn-analyzer/add-diagnostic.md, then
 /// https://github.com/{owner}/{repo}/blob/{branch}/{path} when origin is on github.com.
 /// Owner/repo come from the origin remote; branch from origin/HEAD, then `gh repo view`. The checked out branch is
 /// not a fallback, see <see cref="GitInfo.Read"/>.

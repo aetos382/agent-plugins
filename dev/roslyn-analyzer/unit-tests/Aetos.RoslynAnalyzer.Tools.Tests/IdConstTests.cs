@@ -1,8 +1,8 @@
 using System.Linq;
 
-using Aetos.RoslynSkills.Tools.AddDiagnostic;
+using Aetos.RoslynAnalyzer.Tools.AddDiagnostic;
 
-namespace Aetos.RoslynSkills.Tools.Tests;
+namespace Aetos.RoslynAnalyzer.Tools.Tests;
 
 [TestClass]
 public sealed class IdConstTests

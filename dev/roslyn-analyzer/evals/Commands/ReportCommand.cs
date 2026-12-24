@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
 
-namespace Aetos.RoslynSkills.Evals.Commands;
+namespace Aetos.RoslynAnalyzer.Evals.Commands;
 
 /// <summary>Every graded run under one output root, as one table.</summary>
 internal static class ReportCommand

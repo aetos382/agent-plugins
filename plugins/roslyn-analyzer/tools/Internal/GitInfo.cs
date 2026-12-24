@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Aetos.RoslynSkills.Tools.Internal;
+namespace Aetos.RoslynAnalyzer.Tools.Internal;
 
 /// <summary>
 /// The repository an origin URL names. The three parts only ever make sense together — a host without an owner

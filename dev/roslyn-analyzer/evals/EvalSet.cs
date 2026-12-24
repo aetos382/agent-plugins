@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 
-namespace Aetos.RoslynSkills.Evals;
+namespace Aetos.RoslynAnalyzer.Evals;
 
 /// <summary>
 /// Checks the <c>evals.json</c> files against what the harness can actually run.

@@ -4,7 +4,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 
-namespace Aetos.RoslynSkills.Tools.Internal;
+namespace Aetos.RoslynAnalyzer.Tools.Internal;
 
 /// <summary>
 /// What a child process produced. A caller that only wants the output reads <see cref="Output"/>, and when

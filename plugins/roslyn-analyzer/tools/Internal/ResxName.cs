@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
 
-namespace Aetos.RoslynSkills.Tools.Internal;
+namespace Aetos.RoslynAnalyzer.Tools.Internal;
 
 /// <summary>Splits a resx file name into its base name and its culture, as in Resources.ja.resx.</summary>
 internal static partial class ResxName

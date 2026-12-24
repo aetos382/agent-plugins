@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Xml.Linq;
 
-namespace Aetos.RoslynSkills.Tools.Tests;
+namespace Aetos.RoslynAnalyzer.Tools.Tests;
 
 /// <summary>
 /// Adding resx entries. The file is rewritten in place, so where an entry lands and what the run reports about the

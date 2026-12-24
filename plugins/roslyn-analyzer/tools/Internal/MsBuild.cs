@@ -5,7 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 
-namespace Aetos.RoslynSkills.Tools.Internal;
+namespace Aetos.RoslynAnalyzer.Tools.Internal;
 
 /// <summary>One evaluated MSBuild item: its identity, resolved path, and metadata.</summary>
 internal sealed record MsBuildItem(string Identity, string? FullPath, Dictionary<string, string> Metadata);

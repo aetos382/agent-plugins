@@ -1,9 +1,9 @@
 using System;
 using System.Linq;
 
-using Aetos.RoslynSkills.Tools.Internal;
+using Aetos.RoslynAnalyzer.Tools.Internal;
 
-namespace Aetos.RoslynSkills.Tools.Tests;
+namespace Aetos.RoslynAnalyzer.Tools.Tests;
 
 [TestClass]
 public sealed class CSharpSourceTests

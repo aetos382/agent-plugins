@@ -6,7 +6,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
-namespace Aetos.RoslynSkills.Evals;
+namespace Aetos.RoslynAnalyzer.Evals;
 
 /// <summary>
 /// The checks evals.json is written in. Each one answers with a verdict and the evidence behind it, because a

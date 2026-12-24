@@ -1,9 +1,9 @@
 using System.Text.Json.Nodes;
 
-namespace Aetos.RoslynSkills.Tools.Tests;
+namespace Aetos.RoslynAnalyzer.Tools.Tests;
 
 /// <summary>
-/// How <c>find-conventions</c> treats a path named in <c>.claude/roslyn-skills/add-diagnostic.md</c> that does not
+/// How <c>find-conventions</c> treats a path named in <c>.claude/roslyn-analyzer/add-diagnostic.md</c> that does not
 /// resolve. The two cases look identical in the settings file and are told apart by what the scan found, so each
 /// test builds its own repository: the answer depends on the whole tree, not on one file.
 /// </summary>

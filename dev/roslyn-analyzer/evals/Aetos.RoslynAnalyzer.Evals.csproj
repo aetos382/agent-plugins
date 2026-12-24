@@ -16,7 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="Aetos.RoslynSkills.Evals.Tests" />
+    <InternalsVisibleTo Include="Aetos.RoslynAnalyzer.Evals.Tests" />
   </ItemGroup>
 
   <!-- A skill's evals.json is read at run time from the source tree, not from the output, so that editing one

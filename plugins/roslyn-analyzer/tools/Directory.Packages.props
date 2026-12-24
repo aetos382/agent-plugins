@@ -1,4 +1,4 @@
-<!-- Imported by the Directory.Packages.props at the repository root, so the tests run against the same versions. -->
+<!-- Keep the versions the same as in dev/roslyn-analyzer/Directory.Packages.props, which the tests run against. -->
 <Project>
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>

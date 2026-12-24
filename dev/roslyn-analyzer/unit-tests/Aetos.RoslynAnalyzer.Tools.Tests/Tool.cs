@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Text.Json.Nodes;
 
-namespace Aetos.RoslynSkills.Tools.Tests;
+namespace Aetos.RoslynAnalyzer.Tools.Tests;
 
 /// <summary>
 /// Runs the tool the way the skill does — a command line in, JSON and an exit code out. Console.Out is redirected,

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace Aetos.RoslynSkills.Tools.Internal;
+namespace Aetos.RoslynAnalyzer.Tools.Internal;
 
 internal static class Json
 {

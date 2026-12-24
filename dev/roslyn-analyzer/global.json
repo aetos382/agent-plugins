@@ -4,9 +4,6 @@
     "rollForward": "latestFeature",
     "allowPrerelease": false
   },
-  "msbuild-sdks": {
-    "MSTest.Sdk": "4.4.0"
-  },
   "test": {
     "runner": "Microsoft.Testing.Platform"
   }

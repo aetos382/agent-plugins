@@ -8,7 +8,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace Aetos.RoslynSkills.Evals.Commands;
+namespace Aetos.RoslynAnalyzer.Evals.Commands;
 
 /// <summary>
 /// Builds the repository one eval runs against, records what it looks like before the agent touches it, and
@@ -20,7 +20,7 @@ internal static class NewRunCommand
     {
         var skill = new Option<string>("--skill")
         {
-            Description = "The skill whose evals to run, named as its directory under plugin/skills.",
+            Description = "The skill whose evals to run, named as its directory under plugins/roslyn-analyzer/skills.",
             Required = true,
         };
 

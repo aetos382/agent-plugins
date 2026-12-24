@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
 
-namespace Aetos.RoslynSkills.Tools.Tests;
+namespace Aetos.RoslynAnalyzer.Tools.Tests;
 
 /// <summary>
 /// The add-diagnostic skill's Markdown, read from the repository so a test can check the tool against what the
@@ -50,13 +50,13 @@ internal static partial class PluginSkill
     {
         for (var dir = AppContext.BaseDirectory; dir is not null; dir = Path.GetDirectoryName(dir))
         {
-            var candidate = Path.Combine(dir, "plugin", "skills", "add-diagnostic");
+            var candidate = Path.Combine(dir, "plugins", "roslyn-analyzer", "skills", "add-diagnostic");
             if (File.Exists(Path.Combine(candidate, "SKILL.md")))
             {
                 return candidate;
             }
         }
 
-        throw new InvalidOperationException($"plugin/skills/add-diagnostic was not found above {AppContext.BaseDirectory}.");
+        throw new InvalidOperationException($"plugins/roslyn-analyzer/skills/add-diagnostic was not found above {AppContext.BaseDirectory}.");
     }
 }

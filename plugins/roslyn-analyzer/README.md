@@ -1,4 +1,4 @@
-# roslyn-skills
+# roslyn-analyzer
 
 Claude Code plugin with skills for developing Roslyn analyzers, code fixes, source generators, and diagnostic suppressors.
 
@@ -6,41 +6,25 @@ Claude Code plugin with skills for developing Roslyn analyzers, code fixes, sour
 
 | Skill | Invocation | Purpose |
 |-------|------------|---------|
-| `add-diagnostic` | `/roslyn-skills:add-diagnostic <what the diagnostic should report>` or a natural-language request such as "add a diagnostic that warns when a Task is not awaited" | Adds the ID constant, DiagnosticDescriptor (or SuppressionDescriptor), resx strings, `AnalyzerReleases.Unshipped.md` row, and optional rule documentation, following the repository's existing conventions. |
+| `add-diagnostic` | `/roslyn-analyzer:add-diagnostic <what the diagnostic should report>` or a natural-language request such as "add a diagnostic that warns when a Task is not awaited" | Adds the ID constant, DiagnosticDescriptor (or SuppressionDescriptor), resx strings, `AnalyzerReleases.Unshipped.md` row, and optional rule documentation, following the repository's existing conventions. |
 
 The skill does not implement analysis logic, code fixes, or tests; it prepares everything around them.
 
-## Prerequisites
+## Requirements
 
-- .NET SDK 10.0.300 or later.
-  The skill's helpers are a file-based C# app, `plugin/tools/helper.cs`, which ships with the plugin and which the skill runs with `dotnet`, so nothing has to be installed on Windows, macOS, or Linux.
+- The latest version of [Claude Code](https://claude.com/claude-code).
+- The .NET SDK, version 10.0.300 or later.
+  The skill's helpers are a file-based C# app, `tools/helper.cs`, which ships with the plugin and which the skill runs with `dotnet`.
   The first run restores a few packages from NuGet and compiles it; later runs reuse the result.
-  One tool covers every skill in the plugin: a new skill adds a command group rather than another tool.
   It runs from a temporary directory and takes repository paths as arguments, so a `global.json` at your repository root, which `dotnet` applies to every folder beneath it, cannot pin it to an SDK that is not installed.
-- `git` on `PATH` (used to derive the documentation URL from the `origin` remote).
-  `gh` is used when available to look up the default branch.
+- `git` (used to derive the documentation URL from the `origin` remote).
+- [GitHub CLI](https://cli.github.com/) (`gh`), optional, to look up the default branch when the local clone does not record it.
 
 ## Installation
 
-This repository is its own plugin marketplace.
-In Claude Code:
-
 ```
-/plugin marketplace add aetos382/roslyn-skills
-/plugin install roslyn-skills@roslyn-skills
-```
-
-Pick up later changes with:
-
-```
-/plugin marketplace update roslyn-skills
-```
-
-To work on the plugin itself, load a clone directly instead.
-The plugin lives in the `plugin/` subdirectory, so that is the path to pass:
-
-```bash
-claude --plugin-dir /path/to/roslyn-skills/plugin
+/plugin marketplace add aetos382/agent-plugins
+/plugin install roslyn-analyzer@aetos382
 ```
 
 ## Conventions the skill enforces
@@ -57,7 +41,7 @@ claude --plugin-dir /path/to/roslyn-skills/plugin
 ## Configuration
 
 Detection from the repository is usually enough.
-To pin conventions, commit `.claude/roslyn-skills/add-diagnostic.md` (the directory is the plugin name, the file the skill name):
+To pin conventions, commit `.claude/roslyn-analyzer/add-diagnostic.md` (the directory is the plugin name, the file the skill name):
 
 ````markdown
 Free-form notes for the skill go here.
@@ -84,52 +68,4 @@ A malformed block is reported with a line number rather than silently ignored, s
 Everything outside the block is free-form notes the skill reads and follows.
 
 Every key is optional.
-See `plugin/skills/add-diagnostic/examples/add-diagnostic.md` for the full list.
-
-## Layout
-
-```
-roslyn-skills/
-├── .claude-plugin/   # the marketplace manifest that makes this repository installable
-├── .github/          # Dependabot, and the CI workflow
-├── plugin/           # what an install delivers, and nothing else
-│   ├── skills/       # one directory per skill, with its references and examples beside it
-│   └── tools/        # the helper tool the skills run, as a file-based app
-├── tests/            # unit tests for the tool
-└── evals/            # end-to-end evals: an agent holding a skill, against generated repositories
-    └── AddDiagnostic/ # one directory per skill: its prompts and the repositories they run against
-```
-
-`marketplace.json` names `plugin/` as the plugin's source, so an install copies that directory alone into the plugin cache; the tests and the evals never reach it.
-The license is duplicated into `plugin/` because that copy is the only one an install carries.
-
-## Releasing
-
-There is nothing to build or publish: the marketplace serves the plugin from `main`.
-Raise `version` in `plugin/.claude-plugin/plugin.json` in the change that is to reach users, since an installed plugin is updated only when that number changes.
-
-## Tests
-
-```bash
-dotnet test tests/Aetos.RoslynSkills.Tools.Tests
-```
-
-A file-based app cannot be referenced by a project, so the tool's tests compile its sources into their own.
-What is covered is the parsing the tool does on input it does not control: the settings file, the command line, the ID constants and band headers, and the file-shape detection that decides which directories are skipped.
-
-## Evals
-
-The tests prove the tool behaves; they cannot tell whether an agent holding the skill edits a repository correctly, which is what a change to the skill is actually trying to move.
-
-```bash
-dotnet run --project evals -- list
-```
-
-`evals/` generates throwaway repositories, hands an agent a task in one of them, and grades what it left behind against the skill's own scan of the result and against the compiler.
-They are run by hand rather than in CI, because an agent run is neither free nor deterministic.
-The harness knows nothing about any one skill: one directory under `evals/` holds each skill's prompts and fixtures, and a skill joins in by adding such a directory.
-See `evals/README.md` for the loop, and each skill's own README for what its assertions deliberately leave to human review.
-
-## License
-
-MIT
+See [`skills/add-diagnostic/examples/add-diagnostic.md`](skills/add-diagnostic/examples/add-diagnostic.md) for the full list.

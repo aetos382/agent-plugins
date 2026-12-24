@@ -1,6 +1,6 @@
-using Aetos.RoslynSkills.Tools.AddDiagnostic;
+using Aetos.RoslynAnalyzer.Tools.AddDiagnostic;
 
-namespace Aetos.RoslynSkills.Tools.Tests;
+namespace Aetos.RoslynAnalyzer.Tools.Tests;
 
 /// <summary>
 /// Recognising an AnalyzerReleases file that an interrupted run left behind. Such a file exists, carries every

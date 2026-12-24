@@ -73,7 +73,7 @@ Read the fields listed below; the rest of the JSON describes projects and resour
 Ask nothing in this step: collect what is undecided and put it in the single question round of Step 4.
 
 Exit 1 saying the settings name paths that are not there is the one exception, because there is nothing to collect until it is resolved: the committed config file and the repository disagree about where a piece lives, and only the user knows which side moved.
-Show both paths from the `error`, ask which is right, edit `.claude/roslyn-skills/add-diagnostic.md` accordingly (correct the value, or remove the key and let detection answer), and run `find-conventions` again.
+Show both paths from the `error`, ask which is right, edit `.claude/roslyn-analyzer/add-diagnostic.md` accordingly (correct the value, or remove the key and let detection answer), and run `find-conventions` again.
 Never work around it by reading the detected path out of the message: that is the fallback the exit code exists to prevent.
 A configured path that does not exist yet is not this case — the tool accepts it as the destination, and `references/documentation.md` says how it tells the two apart.
 
@@ -255,7 +255,7 @@ Perform the edits in this order (6a–6h) so later edits can rely on earlier one
   When `idSharingReliable` is false, `none` only means the detection could not see: say so in the Step 4 question and add nothing without an answer, since the reference may already be there in a project MSBuild failed to evaluate.
   When `diagnosticIdsProject` is null the IDs file belongs to no project, so add the linked `<Compile>` item to each side (`SharedFile`) instead of moving it.
 - **6h.
-  Config file**: create or update `.claude/roslyn-skills/add-diagnostic.md` (`examples/add-diagnostic.md`, creating the directory when missing) only when a decision was made that detection cannot reproduce next time: a non-GitHub URL template, a docs layout the scan misreads, a descriptor helper worth naming in the notes.
+  Config file**: create or update `.claude/roslyn-analyzer/add-diagnostic.md` (`examples/add-diagnostic.md`, creating the directory when missing) only when a decision was made that detection cannot reproduce next time: a non-GitHub URL template, a docs layout the scan misreads, a descriptor helper worth naming in the notes.
   A new prefix or a new band is **not** such a decision — 6a writes the `// <Category> (<PREFIX><n>xxx)` header, and detection reads both back from it, as Step 7 confirms.
   Creating the file for those leaves two sources of truth.
 
@@ -310,7 +310,7 @@ When that regeneration is one of them, say that the build 6e and Step 7 both ski
 - **`references/descriptors.md`** — DiagnosticDescriptor / SuppressionDescriptor patterns, literal and resx strings, text format rules (RS1031–RS1033), the severity spellings, `SupportedDiagnostics`, required `customTags`, source generator descriptors.
 - **`references/resources.md`** — resx entry naming and ordering, `add-resx-entries` usage, creating and registering a new resx file, Designer.cs regeneration matrix.
 - **`references/analyzer-releases.md`** — AnalyzerReleases file format, Notes column convention, RS2000 family, and why 6e builds before adding the row.
-- **`references/documentation.md`** — documentation layout, page and index templates, URL resolution, and the `.claude/roslyn-skills/add-diagnostic.md` configuration schema.
+- **`references/documentation.md`** — documentation layout, page and index templates, URL resolution, and the `.claude/roslyn-analyzer/add-diagnostic.md` configuration schema.
 
 ### Examples
 

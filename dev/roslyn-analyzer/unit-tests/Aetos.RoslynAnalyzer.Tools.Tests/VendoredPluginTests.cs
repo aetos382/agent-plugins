@@ -2,9 +2,9 @@ using System;
 using System.IO;
 using System.Linq;
 
-using Aetos.RoslynSkills.Tools.Internal;
+using Aetos.RoslynAnalyzer.Tools.Internal;
 
-namespace Aetos.RoslynSkills.Tools.Tests;
+namespace Aetos.RoslynAnalyzer.Tools.Tests;
 
 [TestClass]
 public sealed class VendoredPluginTests(TestContext testContext) : IDisposable
@@ -39,10 +39,10 @@ public sealed class VendoredPluginTests(TestContext testContext) : IDisposable
     [TestMethod]
     public void AVendoredPluginIsReportedOnceByItsOutermostDirectory()
     {
-        var plugin = Path.Combine(this._repo.Root, "vendor", "roslyn-skills");
-        this._repo.Write("vendor/roslyn-skills/.claude-plugin/plugin.json", "{}");
-        this._repo.Write("vendor/roslyn-skills/skills/add-diagnostic/SKILL.md", "# skill");
-        this._repo.Write("vendor/roslyn-skills/skills/add-diagnostic/examples/DiagnosticIds.cs", "// sample");
+        var plugin = Path.Combine(this._repo.Root, "vendor", "roslyn-analyzer");
+        this._repo.Write("vendor/roslyn-analyzer/.claude-plugin/plugin.json", "{}");
+        this._repo.Write("vendor/roslyn-analyzer/skills/add-diagnostic/SKILL.md", "# skill");
+        this._repo.Write("vendor/roslyn-analyzer/skills/add-diagnostic/examples/DiagnosticIds.cs", "// sample");
 
         var scan = new RepoScan(this._repo.Root);
 
@@ -68,7 +68,7 @@ public sealed class VendoredPluginTests(TestContext testContext) : IDisposable
     public void AnInstalledPluginsDirectoryIsExcluded()
     {
         var plugins = Path.Combine(this._repo.Root, ".claude", "plugins");
-        this._repo.Write(".claude/plugins/roslyn-skills/skills/add-diagnostic/examples/DiagnosticIds.cs", "// sample");
+        this._repo.Write(".claude/plugins/roslyn-analyzer/skills/add-diagnostic/examples/DiagnosticIds.cs", "// sample");
 
         Assert.Contains(plugins, new RepoScan(this._repo.Root).VendoredPlugins.ToArray());
     }

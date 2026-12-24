@@ -1,8 +1,10 @@
 # Evals
 
-The tests under `tests/` prove the helper tool behaves and that a skill's documents point at files that exist.
+The tests under `unit-tests/` prove the helper tool behaves and that a skill's documents point at files that exist.
 Neither of them can tell you whether an agent holding a SKILL.md actually edits a repository correctly, and that is what every change to a skill is really trying to move.
 These evals close that gap: they build a throwaway repository, hand an agent a task in it, and then check what the agent left behind.
+
+Every command and path below is relative to `dev/roslyn-analyzer/`, except the ones that start with `plugins/`.
 
 They are run by hand, not in CI.
 An agent run is neither free nor deterministic, and a red build that might just be the model having an off day is a build people learn to ignore.
@@ -11,7 +13,7 @@ Run them when you change a skill, and read the failures rather than counting the
 ## Layout
 
 ```
-evals/                       # Aetos.RoslynSkills.Evals, the harness, which knows nothing about any one skill
+evals/                       # Aetos.RoslynAnalyzer.Evals, the harness, which knows nothing about any one skill
 ├── Program.cs, Commands/     # the CLI
 ├── Harness.cs, Assertions.cs # building a fixture, running the scan and the compiler, grading the result
 ├── Skills.cs                 # the registry every skill adds a row to
@@ -22,9 +24,9 @@ evals/                       # Aetos.RoslynSkills.Evals, the harness, which know
 ```
 
 Only `evals.json` and the fixtures are a skill's own; everything else is shared.
-The harness is a normal project in the solution, so a break in it fails the build like anything else, and `tests/Aetos.RoslynSkills.Evals.Tests` covers the parts that decide whether an assertion passed — a bug there would not announce itself, since the run would simply report PASS.
+The harness is a normal project in the solution, so a break in it fails the build like anything else, and `unit-tests/Aetos.RoslynAnalyzer.Evals.Tests` covers the parts that decide whether an assertion passed — a bug there would not announce itself, since the run would simply report PASS.
 Adding a skill is a directory of the same shape plus one row in `Skills.cs`, naming the skill, the directory holding its evals, its fixtures and, optionally, the tool command that takes a structured reading of a repository for the `json*` assertions to work from.
-The skill's name is its directory under `plugin/skills/`, which is where the prompt points the agent; the directory here is named the way the rest of the C# is, so the two are separate fields rather than one.
+The skill's name is its directory under `plugins/roslyn-analyzer/skills/`, which is where the prompt points the agent; the directory here is named the way the rest of the C# is, so the two are separate fields rather than one.
 
 ## The loop
 
@@ -41,7 +43,7 @@ dotnet run --project evals -- check                    # the evals.json files ar
 Which fixture it uses and what will be said to the agent are not there: choosing an eval is a question of what it establishes, and the run itself carries the rest.
 `new-run` names the skill's other ids when given one it does not recognize.
 
-`new-run` creates a directory under `Temp/evals/<skill>/` in this workspace and fills it with:
+`new-run` creates a directory under `Temp/evals/<skill>/` and fills it with:
 
 | Path | What it is |
 |------|------------|

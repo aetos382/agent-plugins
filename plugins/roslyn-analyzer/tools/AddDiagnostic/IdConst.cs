@@ -5,9 +5,9 @@ using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
 
-using Aetos.RoslynSkills.Tools.Internal;
+using Aetos.RoslynAnalyzer.Tools.Internal;
 
-namespace Aetos.RoslynSkills.Tools.AddDiagnostic;
+namespace Aetos.RoslynAnalyzer.Tools.AddDiagnostic;
 
 /// <summary>A `const string Name = "PFX1001";` declaration.</summary>
 internal sealed partial record IdConst(string Name, int Line, string Letters, int Number, int Digits)

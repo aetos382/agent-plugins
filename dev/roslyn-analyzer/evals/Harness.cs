@@ -8,7 +8,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
-namespace Aetos.RoslynSkills.Evals;
+namespace Aetos.RoslynAnalyzer.Evals;
 
 /// <summary>Building a fixture repository, running the tool and the compiler over it, and writing the prompt the
 /// agent is handed.</summary>
@@ -24,7 +24,7 @@ internal static partial class Harness
     private static partial Regex WarningPattern { get; }
 
     /// <summary>
-    /// The repository this harness belongs to, found by walking up from the assembly until the solution file
+    /// The directory this harness is developed in, dev/roslyn-analyzer, found by walking up from the assembly until the solution file
     /// turns up.
     ///
     /// Not from <c>CallerFilePath</c>, which is the obvious way and a wrong one: a continuous integration build
@@ -32,13 +32,17 @@ internal static partial class Harness
     /// bakes in <c>/_/evals/Harness.cs</c> and every path derived from it points at a directory that does not
     /// exist. It fails only on the machine nobody is watching.
     /// </summary>
-    public static string RepoRoot { get; } = FindRepoRoot();
+    public static string DevRoot { get; } = FindDevRoot();
+
+    /// <summary>The plugin as it is distributed, which lives outside the development directory.</summary>
+    private static string PluginDirectory { get; } =
+        Path.GetFullPath(Path.Combine(DevRoot, "..", "..", "plugins", "roslyn-analyzer"));
 
     /// <summary>The helper tool the skills run, taken from the same plugin directory the agent is pointed at.</summary>
-    private static string HelperTool { get; } = Path.Combine(RepoRoot, "plugin", "tools", "helper.cs");
+    private static string HelperTool { get; } = Path.Combine(PluginDirectory, "tools", "helper.cs");
 
     public static string SkillDirectory(string skill) =>
-        Path.Combine(RepoRoot, "plugin", "skills", skill);
+        Path.Combine(PluginDirectory, "skills", skill);
 
     /// <summary>
     /// Where a skill's prompts and fixtures live, one directory per skill. The skill names it, but does not name
@@ -46,17 +50,17 @@ internal static partial class Harness
     /// by different conventions.
     /// </summary>
     public static string EvalsDirectory(string skill) =>
-        Path.Combine(RepoRoot, "evals", Skills.Get(skill).Directory);
+        Path.Combine(DevRoot, "evals", Skills.Get(skill).Directory);
 
     /// <summary>
-    /// Runs live under the workspace's own <c>Temp/</c>, which git already ignores, so that what an eval produced
+    /// Runs live under the development directory's own <c>Temp/</c>, which git already ignores, so that what an eval produced
     /// stays next to the work rather than somewhere the machine may clear out. A fixture carries the MSBuild files
     /// that stop this repository's own from reaching it, so <c>--out</c> can point anywhere.
     /// </summary>
-    public static string DefaultOutRoot { get; } = Path.Combine(RepoRoot, "Temp", "evals");
+    public static string DefaultOutRoot { get; } = Path.Combine(DevRoot, "Temp", "evals");
 
     /// <summary>
-    /// The SDK pin this repository uses, for the fixtures to carry as their own <c>global.json</c>. Without one a
+    /// The SDK pin the development directory uses, for the fixtures to carry as their own <c>global.json</c>. Without one a
     /// fixture builds under whichever SDK happens to be newest on the machine, which decides what the analyzers
     /// say — and a baseline that shifts under the eval is a baseline that cannot separate the agent's warnings
     /// from the toolchain's.
@@ -142,7 +146,7 @@ internal static partial class Harness
 
         // Run it from outside the repository, the way the skill insists on: inside it, the fixture's own
         // global.json starts deciding which SDK the tool runs on.
-        var scratch = Directory.CreateTempSubdirectory("roslyn-skills-eval-").FullName;
+        var scratch = Directory.CreateTempSubdirectory("roslyn-analyzer-eval-").FullName;
         try
         {
             string[] arguments =
@@ -308,15 +312,15 @@ internal static partial class Harness
 
     private static string ReadSdkPin()
     {
-        var json = JsonNode.Parse(File.ReadAllText(Path.Combine(RepoRoot, "global.json")))!;
+        var json = JsonNode.Parse(File.ReadAllText(Path.Combine(DevRoot, "global.json")))!;
         var sdk = json["sdk"]?.DeepClone()
             ?? throw new InvalidOperationException("global.json does not pin an SDK.");
         return new JsonObject { ["sdk"] = sdk }.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
     }
 
-    private static string FindRepoRoot()
+    private static string FindDevRoot()
     {
-        const string Marker = "RoslynSkills.slnx";
+        const string Marker = "RoslynAnalyzer.slnx";
 
         // Every project here builds into artifacts/ at the root, so the assembly is always some way below it.
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
@@ -328,7 +332,7 @@ internal static partial class Harness
         }
 
         throw new InvalidOperationException(
-            $"no {Marker} above {AppContext.BaseDirectory}, so the repository this eval harness belongs to "
-            + "cannot be found. It has to run from inside a build of that repository.");
+            $"no {Marker} above {AppContext.BaseDirectory}, so the directory this eval harness belongs to "
+            + "cannot be found. It has to run from inside a build there.");
     }
 }

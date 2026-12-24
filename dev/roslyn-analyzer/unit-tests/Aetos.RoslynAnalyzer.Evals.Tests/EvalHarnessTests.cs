@@ -3,7 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
 
-namespace Aetos.RoslynSkills.Evals.Tests;
+namespace Aetos.RoslynAnalyzer.Evals.Tests;
 
 /// <summary>
 /// The parts of the eval harness that decide whether an assertion passed. A bug in any of them is worse than a

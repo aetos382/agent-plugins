@@ -1,11 +1,11 @@
 using System;
 using System.IO;
 
-using Aetos.RoslynSkills.Tools.AddDiagnostic;
+using Aetos.RoslynAnalyzer.Tools.AddDiagnostic;
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
-namespace Aetos.RoslynSkills.Tools.Tests;
+namespace Aetos.RoslynAnalyzer.Tools.Tests;
 
 /// <summary>A throwaway directory standing in for a repository under inspection.</summary>
 internal sealed class TempRepository : IDisposable
@@ -19,7 +19,7 @@ internal sealed class TempRepository : IDisposable
     public TempRepository(TestContext context, string? name = null)
     {
         this._context = context;
-        this.Root = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "roslyn-skills-tests", $"{name ?? context.TestName}-{Guid.NewGuid():N}"));
+        this.Root = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "roslyn-analyzer-tests", $"{name ?? context.TestName}-{Guid.NewGuid():N}"));
         Directory.CreateDirectory(this.Root);
     }
 
@@ -49,7 +49,7 @@ internal sealed class TempRepository : IDisposable
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             // Failing to clean up must not fail the test, but it must not be invisible either: the directories
-            // pile up under %TEMP%/roslyn-skills-tests and nobody would know where they came from.
+            // pile up under %TEMP%/roslyn-analyzer-tests and nobody would know where they came from.
             this._context.WriteLine($"could not delete {this.Root}: {ex.Message}");
         }
     }

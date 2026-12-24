@@ -1,5 +1,6 @@
-<!-- The version lives in global.json's msbuild-sdks, where Dependabot can see it. -->
-<Project Sdk="MSTest.Sdk">
+<!-- The version is written here because Renovate regenerates packages.lock.json for a project file, but not for a
+     global.json outside the repository root. -->
+<Project Sdk="MSTest.Sdk/4.4.0">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -9,7 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../evals/Aetos.RoslynSkills.Evals.csproj" />
+    <ProjectReference Include="../../evals/Aetos.RoslynAnalyzer.Evals.csproj" />
   </ItemGroup>
 
 </Project>

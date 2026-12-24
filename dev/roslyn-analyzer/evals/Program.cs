@@ -2,9 +2,9 @@ using System;
 using System.CommandLine;
 using System.Linq;
 
-using Aetos.RoslynSkills.Evals.Commands;
+using Aetos.RoslynAnalyzer.Evals.Commands;
 
-namespace Aetos.RoslynSkills.Evals;
+namespace Aetos.RoslynAnalyzer.Evals;
 
 /// <summary>
 /// The eval harness for this repository's skills: it builds a throwaway repository, hands an agent a task in it,

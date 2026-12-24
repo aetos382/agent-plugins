@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 
-using Aetos.RoslynSkills.Tools.Internal;
+using Aetos.RoslynAnalyzer.Tools.Internal;
 
-namespace Aetos.RoslynSkills.Tools.AddDiagnostic;
+namespace Aetos.RoslynAnalyzer.Tools.AddDiagnostic;
 
 internal static partial class IdsFileText
 {

@@ -1,37 +1,36 @@
 ---
-name: add-skill
-description: This skill should be used when the user asks to "add a skill", "create a new skill", "スキルを追加", "新しいスキルを作る", or names a capability this plugin should ship as a skill. Creates the skill's directory under plugin/skills/, its evals directory under evals/, and the row in Skills.cs that joins the two, then verifies the result.
-argument-hint: <the skill's name, such as add-codefix>
+name: roslyn-analyzer-add-skill
+description: This skill should be used when the user asks to "add a skill to roslyn-analyzer", "create a new roslyn-analyzer skill", "roslyn-analyzer にスキルを追加", "roslyn-analyzer の新しいスキルを作る", or names a capability the roslyn-analyzer plugin should ship as a skill. Creates the skill's directory, its evals directory, and the row in Skills.cs that joins the two, then verifies the result. Not for the other plugins of this repository.
+argument-hint: <スキルの名前。add-codefix など>
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, AskUserQuestion
 ---
 
-# Add a Skill
+# roslyn-analyzer へのスキルの追加
 
-Add one skill to this plugin, with everything that has to exist for it to ship and to be measured.
-A skill that is only a SKILL.md is not finished: nothing grades it, and the harness cannot see it.
+`roslyn-analyzer` プラグインにスキルを 1 つ足し、配布と評価に要るものをすべて揃える。
+SKILL.md だけのスキルは完成ではない。評価するものが無く、evals のハーネスからも見えないためである。
 
-The deliverable is three things that name each other consistently:
+次の 3 つを、互いの名前が食い違わないように作る。
 
-| Artifact | Where | What it is |
-|----------|-------|------------|
-| The skill itself | `plugin/skills/<name>/` | SKILL.md, plus `references/` and `examples/` beside it |
-| Its evals | `evals/<Directory>/` | `README.md`, `evals.json`, `Fixture*.cs` |
-| The registry row | `evals/Skills.cs` | what joins the two, and names the scan command |
+| 作るもの | 場所 | 内容 |
+|----------|------|------|
+| スキル本体 | `plugins/roslyn-analyzer/skills/<name>/` | SKILL.md と、その隣の `references/`、`examples/` |
+| evals | `dev/roslyn-analyzer/evals/<Directory>/` | `README.md`、`evals.json`、`Fixture*.cs` |
+| 登録の行 | `dev/roslyn-analyzer/evals/Skills.cs` | 上の 2 つを結び付け、スキャンのコマンドを指定する |
 
-## 1. Settle the two names
+## 1. 2 つの名前を決める
 
-A skill has two names, and they follow different rules.
+スキルには名前が 2 つあり、決まりが異なる。
 
-- **The skill's name** is its directory under `plugin/skills/`, spelled the way a slash command is: lower-case, hyphenated (`add-diagnostic`).
-  This is what the prompt points an agent at.
-- **The evals directory** is a folder of C# inside a project, so it is spelled the way C# folders are (`AddDiagnostic`).
+- **スキルの名前**は `plugins/roslyn-analyzer/skills/` の下のディレクトリの名前で、スラッシュ コマンドと同じく小文字とハイフンで書く（`add-diagnostic`）。evals のプロンプトは、エージェントにこの場所を示す。
+- **evals のディレクトリの名前**はプロジェクトの中の C# のフォルダーなので、C# のフォルダーと同じ書き方にする（`AddDiagnostic`）。
 
-Confirm both with the user before creating anything, along with one sentence saying what the skill does and what it deliberately does not do.
-That sentence becomes the last clause of the `description`, and it is what stops the skill from being invoked for work it does not cover.
+作り始める前に、両方の名前と、スキルがすることと意図してしないことを 1 文にしたものを、ユーザーに確認する。
+この 1 文は `description` の最後の節になり、対象外の作業でスキルが呼ばれるのを防ぐ。
 
-## 2. Write the skill
+## 2. スキルを書く
 
-Create `plugin/skills/<name>/SKILL.md` with frontmatter of the same shape as `plugin/skills/add-diagnostic/SKILL.md`:
+`plugins/roslyn-analyzer/skills/<name>/SKILL.md` を、`add-diagnostic` の SKILL.md と同じ形の frontmatter で作る。
 
 ```yaml
 ---
@@ -42,28 +41,27 @@ allowed-tools: <only the tools the skill actually uses>
 ---
 ```
 
-The `description` is the only thing that decides whether the skill is reached, so it names the phrasings a user would actually type, in both English and Japanese, and ends by saying what the skill is not for.
+スキルが呼ばれるかどうかは `description` だけで決まる。ユーザーが実際に入力しそうな言い方を英語と日本語の両方で挙げ、最後に、何のためのスキルではないかを書く。
 
-Split anything that only matters in unusual cases into `references/`, and anything the agent should copy or read as a sample into `examples/`.
-`tests/Aetos.RoslynSkills.Tools.Tests/SkillDocumentTests.cs` checks both directions: every path a document names has to exist, and every file under `references/` and `examples/` has to be named by some document.
-A file nobody points at is dead weight, and a pointer to a file that is not there is a step the agent silently skips.
+例外的な場合にだけ要ることは `references/` に、エージェントが写したり見本にしたりするものは `examples/` に分ける。
+文書が挙げたパスは実在しなければならず、`references/` と `examples/` のファイルはどれも、いずれかの文書から挙げられていなければならない。`add-diagnostic` については、`dev/roslyn-analyzer/unit-tests/Aetos.RoslynAnalyzer.Tools.Tests/SkillDocumentTests.cs` が両方を検査している。
 
-## 3. Add the helper commands
+## 3. 補助コマンドを足す
 
-If the skill needs helper commands, they belong in the one tool, as a command group named after the skill (`plugin/tools/<Group>/`), not in a second one.
-Add every new `.cs` file to the `#:include` lines of `plugin/tools/helper.cs`, and register the group in `plugin/tools/Cli.cs`.
+補助コマンドが要るなら、2 つ目のツールは作らず、`plugins/roslyn-analyzer/tools/` のツールに、スキルの名前のコマンド グループとして足す（`tools/<Group>/`）。
+足した `.cs` ファイルは `tools/helper.cs` の `#:include` に書き、グループは `tools/Cli.cs` で登録する。
 
-The skill runs it the way `add-diagnostic` does: `dotnet "${CLAUDE_PLUGIN_ROOT}/tools/helper.cs" -- <name> <subcommand>`, from a scratch directory outside the repository.
+スキルからは、`add-diagnostic` と同じ形で、対象のリポジトリの外の作業用ディレクトリから実行する：`dotnet "${CLAUDE_PLUGIN_ROOT}/tools/helper.cs" -- <name> <subcommand>`
 
-## 4. Write the evals
+## 4. evals を書く
 
-Create `evals/<Directory>/` holding:
+`dev/roslyn-analyzer/evals/<Directory>/` に次のものを作る。
 
-- `README.md` — what these evals cover, and what they deliberately leave to a human.
-- `evals.json` — the prompts and their assertions. `evals/README.md` carries the schema and the assertion kinds.
-- `Fixture*.cs` — the repositories they run against, each carrying its own `Directory.Build.props`, `Directory.Build.targets`, `Directory.Packages.props` and `global.json`, so MSBuild never walks up into this repository's.
+- `README.md`: この evals が確かめることと、意図して人の判断に残すこと。
+- `evals.json`: プロンプトとアサーション。形式とアサーションの種類は `dev/roslyn-analyzer/evals/README.md` にある。
+- `Fixture*.cs`: 評価に使うリポジトリ。MSBuild が親の設定まで遡らないように、それぞれに `Directory.Build.props`、`Directory.Build.targets`、`Directory.Packages.props`、`global.json` を持たせる。
 
-Then add the row to `evals/Skills.cs`:
+続けて、`dev/roslyn-analyzer/evals/Skills.cs` に行を足す。
 
 ```csharp
 ["<name>"] = new(
@@ -73,24 +71,25 @@ Then add the row to `evals/Skills.cs`:
     ["<name>", "<scan subcommand>", "--path", "{repo}", "--summary"]),
 ```
 
-The last field is the tool command that takes a structured reading of a repository, and it is what the `json*` and `noLeftovers` assertions read.
-Pass `null` when the skill has no such command; its evals then have to work from files alone.
+最後の引数は、リポジトリの状態を構造化して読み取るツールのコマンドで、`json*` と `noLeftovers` のアサーションがその結果を読む。
+そうしたコマンドが無いスキルでは `null` を渡す。その場合、evals はファイルだけを見て判定する。
 
-## 5. Verify
+## 5. 確かめる
 
 ```bash
-claude plugin validate ./plugin --strict
+claude plugin validate --strict plugins/roslyn-analyzer
+cd dev/roslyn-analyzer
 dotnet run --project evals -- check
 dotnet run --project evals -- list --skill <name>
 dotnet test
 ```
 
-`check` catches an `evals.json` the harness cannot run, including a `json*` assertion on a skill that declares no scan command.
-`list` printing the new evals is the proof the registry row and the directory found each other.
+`check` は、ハーネスが実行できない `evals.json` を見つける。スキャンのコマンドを宣言していないスキルで `json*` のアサーションを使った場合も含む。
+`list` に新しい evals が出れば、登録の行とディレクトリが結び付いている。
 
-## 6. Report
+## 6. 報告する
 
-Show `git diff --stat` and say what is left for the user:
+`git diff --stat` を示し、ユーザーに残っている作業を伝える。
 
-- Running the evals at least once, since nothing has yet shown that an agent holding this skill actually does the right thing.
-- Committing, which this skill does not do.
+- evals を少なくとも 1 回実行すること。このスキルを持ったエージェントが正しく作業できるかは、まだ何も示していない。
+- コミット。このスキルはコミットしない。

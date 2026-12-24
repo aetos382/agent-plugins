@@ -1,7 +1,7 @@
 using System.CommandLine;
 using System.CommandLine.Help;
 
-namespace Aetos.RoslynSkills.Tools.AddDiagnostic;
+namespace Aetos.RoslynAnalyzer.Tools.AddDiagnostic;
 
 internal static class AddDiagnosticCommand
 {

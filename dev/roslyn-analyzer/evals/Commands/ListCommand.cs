@@ -5,7 +5,7 @@ using System.Linq;
 using Spectre.Console;
 using Spectre.Console.Rendering;
 
-namespace Aetos.RoslynSkills.Evals.Commands;
+namespace Aetos.RoslynAnalyzer.Evals.Commands;
 
 /// <summary>Every eval of every skill, so that the arguments the other commands take are discoverable.</summary>
 internal static class ListCommand

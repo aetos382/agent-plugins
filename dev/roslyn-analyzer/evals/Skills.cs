@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 
-using Aetos.RoslynSkills.Evals.AddDiagnostic;
+using Aetos.RoslynAnalyzer.Evals.AddDiagnostic;
 
-namespace Aetos.RoslynSkills.Evals;
+namespace Aetos.RoslynAnalyzer.Evals;
 
 /// <summary>
 /// What the harness needs to know about one skill: where its fixtures come from, and how to take a structured
@@ -11,7 +11,7 @@ namespace Aetos.RoslynSkills.Evals;
 /// that skill's own directory, so adding a skill is a directory plus one row in <see cref="Skills"/>.
 /// </summary>
 /// <param name="Name">
-/// The skill's own name, which is its directory under <c>plugin/skills/</c>. The prompt points the agent there.
+/// The skill's own name, which is its directory under <c>plugins/roslyn-analyzer/skills/</c>. The prompt points the agent there.
 /// </param>
 /// <param name="Directory">
 /// The directory under <c>evals/</c> holding this skill's prompts and fixtures. Kept apart from

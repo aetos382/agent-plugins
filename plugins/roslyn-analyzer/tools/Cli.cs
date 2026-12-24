@@ -2,10 +2,10 @@ using System;
 using System.CommandLine;
 using System.Linq;
 
-using Aetos.RoslynSkills.Tools.AddDiagnostic;
-using Aetos.RoslynSkills.Tools.Internal;
+using Aetos.RoslynAnalyzer.Tools.AddDiagnostic;
+using Aetos.RoslynAnalyzer.Tools.Internal;
 
-namespace Aetos.RoslynSkills.Tools;
+namespace Aetos.RoslynAnalyzer.Tools;
 
 internal static class Cli
 {
@@ -45,7 +45,7 @@ internal static class Cli
     {
         // One subcommand group per skill, so a new skill adds a group here instead of another tool.
         var root = new RootCommand(
-            "Helper commands for the roslyn-skills plugin's skills. Every command prints JSON on stdout, "
+            "Helper commands for the roslyn-analyzer plugin's skills. Every command prints JSON on stdout, "
             + "including for expected failures ({\"error\": ..., \"hint\": ...} with exit code 1) and for bugs in "
             + "the tool itself (the same shape plus \"unexpected\": true, with exit code 2).");
         root.Subcommands.Add(AddDiagnosticCommand.Create());

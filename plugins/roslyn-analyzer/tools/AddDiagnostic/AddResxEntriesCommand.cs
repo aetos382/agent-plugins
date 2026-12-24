@@ -9,9 +9,9 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Xml;
 
-using Aetos.RoslynSkills.Tools.Internal;
+using Aetos.RoslynAnalyzer.Tools.Internal;
 
-namespace Aetos.RoslynSkills.Tools.AddDiagnostic;
+namespace Aetos.RoslynAnalyzer.Tools.AddDiagnostic;
 
 /// <summary>
 /// Adds diagnostic string resources to .resx files in ID order and validates the result.

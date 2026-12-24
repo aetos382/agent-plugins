@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace Aetos.RoslynSkills.Evals.Commands;
+namespace Aetos.RoslynAnalyzer.Evals.Commands;
 
 /// <summary>Reads back what the agent left in a run directory and checks it against that eval's assertions.</summary>
 internal static class GradeCommand

@@ -81,7 +81,7 @@ helper doc-url \
 `--doc` is the path **within the repository**, because it becomes part of the URL; it is the one argument that is not absolute.
 An absolute path is relativized against the repository root, and one outside the repository is refused rather than pasted into the URL.
 
-Resolution order for the template: `--template` argument → `docUrlTemplate` in `.claude/roslyn-skills/add-diagnostic.md` → `https://github.com/{owner}/{repo}/blob/{branch}/{path}` when `origin` points at github.com.
+Resolution order for the template: `--template` argument → `docUrlTemplate` in `.claude/roslyn-analyzer/add-diagnostic.md` → `https://github.com/{owner}/{repo}/blob/{branch}/{path}` when `origin` points at github.com.
 Owner and repo come from the `origin` remote; the branch is the remote's default branch, read from `origin/HEAD` and then from `gh repo view`.
 The checked out branch is deliberately not a fallback: a help link built from it dies with the branch, so a `{branch}` that cannot be resolved is reported as a failure instead.
 
@@ -99,7 +99,7 @@ Omitting `helpLinkUri` is the last resort, and only with the user's answer: a do
 
 Verify the URL against the existing descriptors: if they use a different base (a docs site, `aka.ms` links, a tag instead of a branch), the repository has its own convention; follow it and record it as `docUrlTemplate`.
 
-## Configuration file: `.claude/roslyn-skills/add-diagnostic.md`
+## Configuration file: `.claude/roslyn-analyzer/add-diagnostic.md`
 
 A committed Markdown file whose first fenced **`json`** block pins conventions detection cannot infer or that the user wants to override.
 `//` comments and trailing commas are allowed, so the block can explain its own keys.

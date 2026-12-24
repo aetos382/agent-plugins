@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Aetos.RoslynSkills.Evals;
+namespace Aetos.RoslynAnalyzer.Evals;
 
 /// <summary>
 /// One repository shape an eval runs against.

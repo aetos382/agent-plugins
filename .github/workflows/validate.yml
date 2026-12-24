@@ -55,6 +55,31 @@ jobs:
           printf 'Checking %s\n' "${files[@]}"
           shellcheck -- "${files[@]}"
 
+  # Tests the helper tool of the roslyn-analyzer plugin. The dotnet-test action of aetos382/actions is
+  # not used because it runs in the repository root, and the global.json that selects the SDK and the
+  # test runner is in dev/roslyn-analyzer.
+  roslyn-analyzer:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dev/roslyn-analyzer
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          global-json-file: dev/roslyn-analyzer/global.json
+
+      - name: "Test"
+        run: dotnet test --configuration Release --report-gh
+
+      # The tests compile the tool's sources into their own project. Running the file the way the skills
+      # do covers what they do not: its directives, and the build settings beside it.
+      - name: "Run the helper tool"
+        run: >-
+          dotnet ../../plugins/roslyn-analyzer/tools/helper.cs --
+          add-diagnostic find-conventions --path "${GITHUB_WORKSPACE}" --summary > /dev/null
+
   # Lints this repository's workflows and the workflow templates that plugins ship. actionlint also
   # runs ShellCheck, which its image includes, on the Bash embedded in run steps; the shellcheck job
   # above sees only *.sh files. The image is pinned by digest and updated by hand. It comes from the
@@ -110,6 +135,7 @@ jobs:
     needs:
       - plugin-validate
       - shellcheck
+      - roslyn-analyzer
       - actionlint
       - renovate-config
     permissions:

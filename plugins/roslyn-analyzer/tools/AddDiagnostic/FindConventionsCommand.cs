@@ -6,16 +6,16 @@ using System.Linq;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
-using Aetos.RoslynSkills.Tools.Internal;
+using Aetos.RoslynAnalyzer.Tools.Internal;
 
-namespace Aetos.RoslynSkills.Tools.AddDiagnostic;
+namespace Aetos.RoslynAnalyzer.Tools.AddDiagnostic;
 
 /// <summary>
 /// Detects the conventions a Roslyn analyzer repository already uses and prints them as JSON.
 ///
 /// Output covers: projects (analyzer / codefix / generator / test), diagnostic and suppression ID files,
 /// resx groups (with generator detection), AnalyzerReleases files, rule documentation, the optional
-/// .claude/roslyn-skills/add-diagnostic.md config, git remote information, and how IDs are shared with the
+/// .claude/roslyn-analyzer/add-diagnostic.md config, git remote information, and how IDs are shared with the
 /// code-fix project.
 /// </summary>
 internal static partial class FindConventionsCommand

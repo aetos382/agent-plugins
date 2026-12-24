@@ -1,4 +1,4 @@
-namespace Aetos.RoslynSkills.Evals.AddDiagnostic;
+namespace Aetos.RoslynAnalyzer.Evals.AddDiagnostic;
 
 internal static partial class AddDiagnosticFixtures
 {

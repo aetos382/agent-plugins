@@ -7,9 +7,9 @@
 using System;
 using System.Collections.Generic;
 
-using Aetos.RoslynSkills.Evals;
+using Aetos.RoslynAnalyzer.Evals;
 
-namespace Aetos.RoslynSkills.Evals.AddDiagnostic;
+namespace Aetos.RoslynAnalyzer.Evals.AddDiagnostic;
 
 internal static partial class AddDiagnosticFixtures
 {

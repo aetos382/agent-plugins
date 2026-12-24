@@ -73,7 +73,7 @@ The files under `examples/` show Usage at band 2 because the repository they dep
 
 Rules:
 
-1. The band-to-category mapping lives in comment headers in the IDs file (format below) and optionally in `.claude/roslyn-skills/add-diagnostic.md` under `"categories"`.
+1. The band-to-category mapping lives in comment headers in the IDs file (format below) and optionally in `.claude/roslyn-analyzer/add-diagnostic.md` under `"categories"`.
    Read the mapping from there; do not invent a new mapping when one exists.
 2. A new diagnostic takes the next free number **inside its category's band** (`next-id --category <name>` computes it).
    Gaps are fine; do not fill holes left by removed rules.

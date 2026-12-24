@@ -1,84 +1,85 @@
 ---
-name: eval
-description: This skill should be used when the user asks to "run an eval", "run the evals", "grade a run", "eval を回す", "評価を実行", or names an eval id to try. Drives the loop in evals/README.md — picking an eval, creating its run directory, grading a finished run, and reading the result — so the command line does not have to be remembered.
-argument-hint: <eval id, or a run directory to grade; omit to list what is available>
+name: roslyn-analyzer-eval
+description: This skill should be used when the user asks to "run a roslyn-analyzer eval", "grade a run", "roslyn-analyzer の eval を回す", "評価を実行", or names an eval id to try. Drives the loop in dev/roslyn-analyzer/evals/README.md — picking an eval, creating its run directory, grading a finished run, and reading the result — so the command line does not have to be remembered.
+argument-hint: <eval の id か、採点する実行ディレクトリ。省略すると一覧を出す>
 allowed-tools: Read, Glob, Grep, Bash
 disable-model-invocation: true
 ---
 
-# Eval
+# roslyn-analyzer の eval
 
-Drive one pass of the eval loop.
-`evals/README.md` is the reference for what these evals are and how an eval is written; this skill is the loop itself, in the order it is actually run.
+eval の流れを 1 回分進める。
+evals が何で、どう書くかは `dev/roslyn-analyzer/evals/README.md` にある。このスキルは、実際に実行する順に並べた流れそのものである。
+コマンドはすべて `dev/roslyn-analyzer/` で実行する。
 
-This skill does not run the agent under test.
-Creating the run costs nothing, and the agent run is the part that costs money and is not deterministic, so it stays a deliberate act by the user.
+評価するエージェントは、このスキルでは動かさない。
+実行の準備には費用がかからないが、エージェントの実行には費用がかかり、結果も毎回同じにはならない。だから、ユーザーが自分の判断で動かす。
 
-## 1. Pick an eval
+## 1. eval を選ぶ
 
 ```bash
 dotnet run --project evals -- list
 ```
 
-`list` prints, per eval, the skill, the id, and the one sentence saying what that eval guarantees.
-Narrow it with `--skill <name>` when the user named a skill.
+`list` は、eval ごとに、スキル、id、その eval が保証することを 1 文で表示する。
+ユーザーがスキルを指定したら、`--skill <name>` で絞り込む。
 
-If the user named an id, go straight to step 2 — `new-run` names the skill's other ids when given one it does not recognize, so a typo reports itself.
+ユーザーが id を指定したら、手順 2 に進む。`new-run` は、知らない id を渡されるとそのスキルのほかの id を挙げるので、打ち間違いはそこで分かる。
 
-## 2. Create the run
+## 2. 実行の準備をする
 
 ```bash
 dotnet run --project evals -- new-run --skill <skill> --id <id>
 ```
 
-This creates a directory under `Temp/evals/<skill>/`, generates the fixture, commits it in its starting state, and builds it.
-`new-run` fails outright if the fixture does not build, which is the point: a fixture that starts broken cannot say anything about the agent's edits.
+`Temp/evals/<skill>/` の下にディレクトリを作り、フィクスチャを生成し、最初の状態をコミットして、ビルドする。
+フィクスチャがビルドできなければ `new-run` は失敗する。最初から壊れているフィクスチャでは、エージェントの編集について何も言えないので、これは意図した動作である。
 
-Report the run directory and the path to `prompt.md`, and stop there.
-Tell the user that handing `prompt.md` to an agent that has the skill is the next step, and that `prompt-baseline.md` beside it is the same task with no skill, for the comparison run.
+実行ディレクトリと `prompt.md` のパスを報告し、そこで止まる。
+次は、スキルを持ったエージェントに `prompt.md` を渡すことをユーザーに伝える。隣の `prompt-baseline.md` は、比較用の、同じ作業をスキル無しで頼むプロンプトである。
 
-## 3. Grade a finished run
+## 3. 終わった実行を採点する
 
 ```bash
 dotnet run --project evals -- grade <run directory>
 ```
 
-`grade` re-runs the scan over the fixture, evaluates that skill's assertions, prints them, and writes `grading.json`.
-Its exit code is 0 only when every assertion passed.
+`grade` はフィクスチャをもう一度スキャンし、そのスキルのアサーションを評価して表示し、`grading.json` を書く。
+終了コードが 0 になるのは、すべてのアサーションを満たしたときだけである。
 
-## 4. Read the result
+## 4. 結果を読む
 
-Read it in this order, and say so in the report rather than only quoting the pass count.
+次の順に読み、通った数だけでなく、読んで分かったことを報告する。
 
 ```bash
-git -C <run>/fixture diff        # the agent's work, and nothing else
+git -C <run>/fixture diff        # エージェントの変更だけが出る
 ```
 
-The diff comes first because it is the only place the things no assertion decides are visible: whether a title reads as a title, whether the message arguments are the right ones, whether a translated string is a translation or the English pasted twice.
+最初に差分を読む。タイトルがタイトルとして読めるか、メッセージの引数が適切か、訳文が翻訳になっているか（英語をそのまま貼っていないか）といった、アサーションが判定しないことは、差分でしか分からないためである。
 
-Then `outputs/report.md`, which is the agent's claim about that diff, and in that order — a report is worth reading against the diff, not instead of it.
+次に `outputs/report.md` を読む。これは差分についてのエージェントの言い分なので、差分と照らし合わせて読む。
 
-Then `outputs/questions.md` and `outputs/feedback.md`, which are worth reading even when every assertion passed.
-`questions.md` is the only view of the question round the skill produced.
-`feedback.md` is what the agent hit while following the skill, and it is written either way, so a file saying nothing came up is a result and a missing file means the run never got that far.
-Treat both as leads from one run, not as findings: a fix belongs in the skill only once the same thing is visible in the documents themselves.
+続けて `outputs/questions.md` と `outputs/feedback.md` を読む。どちらも、すべてのアサーションを満たしたときでも読む価値がある。
+`questions.md` には、スキルが実際にどんな質問をしたかが残っている。
+`feedback.md` には、スキルに従う中でエージェントがつまずいたことが書かれている。何も無くても必ず書かれるので、「何も無かった」と書いてあればそれが結果であり、ファイルが無ければ、そこまで進まなかったことを意味する。
+どちらも 1 回の実行から得た手がかりとして扱う。スキルを直すのは、同じ問題を文書そのもので確かめられたときだけにする。
 
-The rest is for when something is off: `build.log` says which warning the `build` assertion counted, `scan.json` against `baseline/scan.json` is what a puzzling `json*` failure usually turns on, and `scratch/` being empty at the end means the agent worked somewhere the skill said it should not.
+残りは、おかしな点があるときに読む。`build.log` では、`build` のアサーションが数えた警告が分かる。`json*` のアサーションが失敗した理由は、多くの場合、`scan.json` と `baseline/scan.json` を比べると分かる。`scratch/` が最後まで空なら、エージェントは、スキルが禁じた場所で作業している。
 
-## 5. Compare runs
+## 5. 実行どうしを比べる
 
 ```bash
 dotnet run --project evals -- report
 ```
 
-Summarizes every graded run under `Temp/evals/`.
-Read failures rather than counting them: these are run by hand precisely because a red result might just be the model having an off day.
+`Temp/evals/` の下の採点済みの実行をまとめて表示する。
+失敗は、数えるのではなく中身を読む。手で実行しているのは、失敗がモデルのその時々の揺れにすぎないことがあるためである。
 
-## Checking the evals themselves
+## evals そのものを確かめる
 
 ```bash
 dotnet run --project evals -- check
 ```
 
-Verifies every `evals.json` is well formed and that the harness can run what it asks for.
-Run this after editing an `evals.json`, not as part of a normal loop.
+すべての `evals.json` の形式が正しく、ハーネスが実行できる内容であることを確かめる。
+通常の流れの中ではなく、`evals.json` を編集した後に実行する。

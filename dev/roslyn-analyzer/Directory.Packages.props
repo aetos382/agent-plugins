@@ -1,8 +1,6 @@
 <Project>
-  <!-- The versions the helper tool runs against. The file is there because the tool ships without this one. -->
-  <Import Project="plugin/tools/Directory.Packages.props" />
-
   <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <ItemGroup>
@@ -10,5 +8,16 @@
   </ItemGroup>
   <ItemGroup>
     <PackageVersion Include="Spectre.Console" Version="0.57.2" />
+  </ItemGroup>
+
+  <!--
+    The packages the helper tool uses, at the versions plugins/roslyn-analyzer/tools/Directory.Packages.props names.
+    They are not imported from there because Renovate regenerates only the packages.lock.json files below the
+    Directory.Packages.props it edits. It updates both files in one pull request.
+  -->
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.9.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
+    <PackageVersion Include="System.CommandLine" Version="2.0.11" />
   </ItemGroup>
 </Project>

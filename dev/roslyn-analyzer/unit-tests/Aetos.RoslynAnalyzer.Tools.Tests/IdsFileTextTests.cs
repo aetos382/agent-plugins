@@ -1,8 +1,8 @@
-using Aetos.RoslynSkills.Tools.AddDiagnostic;
+using Aetos.RoslynAnalyzer.Tools.AddDiagnostic;
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
-namespace Aetos.RoslynSkills.Tools.Tests;
+namespace Aetos.RoslynAnalyzer.Tools.Tests;
 
 [TestClass]
 public sealed class IdsFileTextTests

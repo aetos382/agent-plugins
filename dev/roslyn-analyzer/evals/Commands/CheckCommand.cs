@@ -1,7 +1,7 @@
 using System;
 using System.CommandLine;
 
-namespace Aetos.RoslynSkills.Evals.Commands;
+namespace Aetos.RoslynAnalyzer.Evals.Commands;
 
 /// <summary>Validates the evals.json files, so a typo in one is found before an agent run rather than after.</summary>
 internal static class CheckCommand

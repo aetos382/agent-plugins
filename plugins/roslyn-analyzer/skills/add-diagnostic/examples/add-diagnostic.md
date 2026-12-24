@@ -1,7 +1,7 @@
 # add-diagnostic settings
 
 Repository conventions for the add-diagnostic skill.
-Commit this file at `.claude/roslyn-skills/add-diagnostic.md`.
+Commit this file at `.claude/roslyn-analyzer/add-diagnostic.md`.
 The first fenced `json` block holds the settings; every key is optional, and detection from the repository fills in whatever is missing.
 Comments and trailing commas are allowed.
 

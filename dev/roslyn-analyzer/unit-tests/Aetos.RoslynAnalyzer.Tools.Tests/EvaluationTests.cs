@@ -1,8 +1,8 @@
 using System.Text.Json;
 
-using Aetos.RoslynSkills.Tools.Internal;
+using Aetos.RoslynAnalyzer.Tools.Internal;
 
-namespace Aetos.RoslynSkills.Tools.Tests;
+namespace Aetos.RoslynAnalyzer.Tools.Tests;
 
 /// <summary>
 /// Reading the JSON `dotnet msbuild -getProperty -getItem` prints. Every project's data arrives this way, so a

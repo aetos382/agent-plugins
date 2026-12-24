@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace Aetos.RoslynSkills.Evals;
+namespace Aetos.RoslynAnalyzer.Evals;
 
 /// <summary>Everything one assertion needs to look at.</summary>
 /// <param name="Run">The run directory: the fixture, the agent's outputs, and what the run started from.</param>

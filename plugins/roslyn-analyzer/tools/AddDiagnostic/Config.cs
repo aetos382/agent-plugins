@@ -5,17 +5,17 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
-namespace Aetos.RoslynSkills.Tools.AddDiagnostic;
+namespace Aetos.RoslynAnalyzer.Tools.AddDiagnostic;
 
 /// <summary>
-/// Reads .claude/roslyn-skills/add-diagnostic.md: the first fenced `json` block holds the settings, with
+/// Reads .claude/roslyn-analyzer/add-diagnostic.md: the first fenced `json` block holds the settings, with
 /// `//` comments and trailing commas allowed, and every line outside that block is free-form notes for the
 /// skill. A fenced block keeps the file a real Markdown document, so it renders and gets highlighted
 /// wherever it is read; JSON smuggled into a `---` front matter block does neither.
 /// </summary>
 internal sealed partial class Config
 {
-    public const string RelativePath = ".claude/roslyn-skills/add-diagnostic.md";
+    public const string RelativePath = ".claude/roslyn-analyzer/add-diagnostic.md";
 
     private static readonly JsonNodeOptions NodeOptions = new() { PropertyNameCaseInsensitive = true };
     private static readonly JsonDocumentOptions DocumentOptions =

@@ -25,4 +25,4 @@
 // The files are listed one by one because a glob in #:include turns off the SDK's build cache, and every call
 // would then pay for a build.
 
-return Aetos.RoslynSkills.Tools.Cli.Run(args);
+return Aetos.RoslynAnalyzer.Tools.Cli.Run(args);

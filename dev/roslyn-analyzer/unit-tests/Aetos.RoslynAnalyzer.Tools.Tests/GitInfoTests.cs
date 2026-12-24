@@ -1,6 +1,6 @@
-using Aetos.RoslynSkills.Tools.Internal;
+using Aetos.RoslynAnalyzer.Tools.Internal;
 
-namespace Aetos.RoslynSkills.Tools.Tests;
+namespace Aetos.RoslynAnalyzer.Tools.Tests;
 
 /// <summary>
 /// Reading the origin URL. What comes out of here is baked into every new descriptor's helpLinkUri, and a wrong

@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 
-namespace Aetos.RoslynSkills.Tools.Tests;
+namespace Aetos.RoslynAnalyzer.Tools.Tests;
 
 /// <summary>
 /// Allocating the next ID. An ID cannot be corrected after a release — the old one has to stay as a documented

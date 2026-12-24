@@ -5,6 +5,7 @@
 Claude Code のプラグインを配布するマーケットプレイス。
 
 - プラグイン固有の開発方針は `.claude/rules/<name>.md` に `paths` 付きで書く。`plugins/<name>/` 以下は丸ごと配布されるため、そこに `CLAUDE.md` を置かない。
+- テストなど、開発にだけ使う配布しないファイルは `dev/<name>/` に置く。
 
 ## 対象エージェント
 
@@ -26,6 +27,7 @@ Claude Code のプラグインを配布するマーケットプレイス。
 - プラグイン実行環境の OS に依存するコードは避ける。
 - プラグインを構成するスクリプトは Bash 用のシェル スクリプトで書く。
   - Python、JavaScript、PowerShell 等は、特別な理由がない限り使用しない。使う場合は事前にユーザーに確認する。
+  - .NET SDK が必ずある環境で使うプラグインは、C# の file-based app でもよい。
   - プラグイン利用者が実行しない、本リポジトリの開発用スクリプト（`.claude/install-plugins.ps1` 等）はこの限りでない。
   - macOS の `/bin/bash` は 3.2 なので、連想配列や `mapfile` など Bash 4 以降の機能は使わない。`sed -i`、`readlink -f`、`date -d` など GNU 固有の挙動にも依存しない。
   - フック等からスクリプトを呼ぶときは `bash "${CLAUDE_PLUGIN_ROOT}/..."` の形にし、実行ビットに頼らない。
