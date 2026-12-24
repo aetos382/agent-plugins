@@ -46,12 +46,17 @@ internal static partial class Repo
         return Path.GetRelativePath(root, full).Replace('\\', '/');
     }
 
-    [GeneratedRegex(@"[\\/](bin|obj|\.git|\.vs|node_modules|artifacts|TestResults)([\\/]|$)")]
+    [GeneratedRegex(@"(^|[\\/])(bin|obj|\.git|\.vs|node_modules|artifacts|TestResults)([\\/]|$)")]
     private static partial Regex BuildOutput { get; }
 
-    public static bool IsBuildOutput(string path)
+    /// <summary>
+    /// Whether a path is inside a directory that holds build output or tooling state. It takes a path relative to
+    /// the repository root, because the names above the root say nothing about the repository: one checked out
+    /// under a directory called artifacts is not build output.
+    /// </summary>
+    public static bool IsBuildOutput(string relativePath)
     {
-        return BuildOutput.IsMatch(path);
+        return BuildOutput.IsMatch(relativePath);
     }
 }
 
@@ -91,7 +96,7 @@ internal sealed class RepoScan
 
     public bool IsExcluded(string path)
     {
-        return Repo.IsBuildOutput(path) || this.IsInVendoredPlugin(path);
+        return Repo.IsBuildOutput(this.Rel(path)) || this.IsInVendoredPlugin(path);
     }
 
     public IEnumerable<string> Files(string directory, string pattern)

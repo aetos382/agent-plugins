@@ -10,14 +10,14 @@
 範囲は「1 つのコンパイルから見えるもの」。
 
 - 1 つのプロジェクトのディスクリプタでリテラル文字列と resx が混在している
-- バンド ヘッダーのコメント（`// Usage (FAB1xxx)`）と `category` 引数の不一致。コメントは trivia なので構文木から読める
+- カテゴリの見出しのコメント（`// Usage (FAB1xxx)`）と `category` 引数の不一致。コメントは trivia なので構文木から読める
 - ディスクリプタのフィールド名と ID 定数名の不一致
-- ID の重複と、カテゴリのバンド外の番号
+- ID の重複と、見出しと合わない番号
 - report しているのに `SupportedDiagnostics` に載っていないディスクリプタ
 - プロジェクトの他のディスクリプタと形の違う `helpLinkUri`
 
 一般的な真実と、このリポジトリの流儀を分けること。
-混在と `SupportedDiagnostics` 未登録はどこでも欠陥だが、バンド方式はこちらの意見なので `.editorconfig` の analyzer option でオプトインにする。
+混在と `SupportedDiagnostics` 未登録はどこでも欠陥だが、カテゴリごとに番号を分けるのはこちらの意見なので `.editorconfig` の analyzer option でオプトインにする。
 
 副次的な効果として、規約が実行可能な仕様になる。
 `evals/AddDiagnostic/evals.json` の assertion を、正規表現の照合ではなく「このアナライザーが何も報告しない」に置き換えられる。
@@ -32,7 +32,7 @@ Learn に RS1xxx のページが無く、GitHub MCP サーバーも `gh search c
 - `helpLinkUri` が指すページが実在するか
 - `Microsoft.CodeAnalysis.Analyzers` がそもそも参照されていない。層 2 自身の盲点であり、層 3 が必要な理由
 - `AnalyzerReleases.Shipped.md` / `Unshipped.md` の対が無い
-- csproj への resx 登録と、ドキュメント ディレクトリの形
+- ドキュメント ディレクトリの形
 - git リモートからドキュメント URL を組み立てられるか
 
 層 2 を先に作る。
@@ -55,22 +55,5 @@ Learn に RS1xxx のページが無く、GitHub MCP サーバーも `gh search c
 欠落したエントリは実行時に中立言語へフォールバックし、孤児は誰も参照できない `fr/*.resources.dll` に入って出荷される。
 
 これらを別プラグインに出す場合、ツール側に既に一般的な resx 部分がある。
-`AddResxEntriesCommand`、`Internal/ResxName.cs`、そして `FindConventionsCommand` の resx グループ検出の大半。
+`AddResxEntriesCommand` と、`ProjectInfo` の resx ファイルの検出。
 重複させる、共有パッケージに切り出す、1 つのツールを NuGet パッケージにして両プラグインから使う、のいずれか。未決。
-
-## add-diagnostic が作る混在
-
-`add-diagnostic` は、プロジェクトの既存ディスクリプタがリテラルであっても、リクエストが求めれば新しいディスクリプタを resx に書く。
-その結果プロジェクトは意図的に混在した状態になり、スキルはそれについて何も言わない。
-doctor スキルができたら、それらのケースで doctor の実行も提案するようにする。
-それまでは、この件は一切利用者に見せない。
-
-## eval を足すか決めていない経路
-
-Step 4.6 の表のうち、eval が無い行。
-
-- (resx, リテラル) — 質問し resx を推奨。`mature` フィクスチャにプロンプト違いの eval を足せば作れる
-- (混在, なし / リテラル / resx) — 新規フィクスチャが必要。その前に `find-conventions` が混在を判定できる情報を返しているかの確認が要る
-
-resx ファイル選択の表では、「resx はあるが診断文字列を持つグループが無い」と「複数グループに分散」が未カバー。
-どちらも珍しい形で、専用フィクスチャが要る。

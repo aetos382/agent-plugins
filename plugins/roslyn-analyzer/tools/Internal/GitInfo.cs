@@ -2,65 +2,40 @@ using System.Text.RegularExpressions;
 
 namespace Aetos.RoslynAnalyzer.Tools.Internal;
 
-/// <summary>
-/// The repository an origin URL names. The three parts only ever make sense together — a host without an owner
-/// cannot address anything — so they travel as one value rather than as three independently nullable fields.
-/// </summary>
-internal sealed record RemoteRepository(string Host, string Owner, string Name);
+internal sealed record GitHubRepository(string Owner, string Name);
 
-internal sealed partial record GitInfo(string? Remote, RemoteRepository? Repository, string? DefaultBranch)
+internal static partial class GitInfo
 {
-    [GeneratedRegex(@"^(?:https?://|git@|ssh://git@)(?<host>[^/:]+)[/:](?<owner>[^/]+)/(?<repo>[^/]+?)(?:\.git)?/?$")]
-    private static partial Regex RemoteUrl { get; }
+    private const string OriginPrefix = "origin/";
 
-    [GeneratedRegex("^origin/")]
-    private static partial Regex OriginPrefix { get; }
+    [GeneratedRegex(@"^(?:https?://|git@|ssh://git@)github\.com[/:](?<owner>[^/]+)/(?<repo>[^/]+?)(?:\.git)?/?$")]
+    private static partial Regex GitHubUrl { get; }
 
-    /// <summary>The repository an origin URL points at, or null when the URL is not one this can address.</summary>
-    public static RemoteRepository? ParseRemote(string? url)
+    /// <summary>The GitHub repository a remote URL points at, or null when it points anywhere else.</summary>
+    public static GitHubRepository? ParseRemote(string? url)
     {
-        if (string.IsNullOrEmpty(url))
-        {
-            return null;
-        }
-
-        var m = RemoteUrl.Match(url);
-        return m.Success
-            ? new RemoteRepository(m.Groups["host"].Value, m.Groups["owner"].Value, m.Groups["repo"].Value)
+        return GitHubUrl.Match(url ?? "") is { Success: true } m
+            ? new GitHubRepository(m.Groups["owner"].Value, m.Groups["repo"].Value)
             : null;
     }
 
-    public static GitInfo Read(string root)
+    public static GitHubRepository? ReadOrigin(string root)
     {
-        var remote = Shell.Exec("git", ["remote", "get-url", "origin"], root, 15000).Output;
-
-        // The default branch, and only the default branch. The currently checked out branch is deliberately
-        // not a fallback: a help link built from it dies with the branch, and a URL that 404s later is worse
-        // than a descriptor with no help link at all.
-        var branch = Shell.Exec("git", ["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], root, 15000).Output;
-        if (!string.IsNullOrEmpty(branch))
-        {
-            branch = OriginPrefix.Replace(branch, "");
-        }
-
-        if (string.IsNullOrEmpty(branch))
-        {
-            branch = Shell.Exec("gh", ["repo", "view", "--json", "defaultBranchRef", "-q", ".defaultBranchRef.name"], root, 15000).Output;
-        }
-
-        return new GitInfo(remote, ParseRemote(remote), string.IsNullOrEmpty(branch) ? null : branch);
+        return ParseRemote(Shell.Exec("git", ["remote", "get-url", "origin"], root, 15000).Output);
     }
 
-    public string? DefaultTemplate
+    /// <summary>
+    /// The default branch of origin, null when neither the clone nor gh knows it. The checked out branch is not a
+    /// fallback, because a help link built from it dies with the branch.
+    /// </summary>
+    public static string? ReadDefaultBranch(string root)
     {
-        get
+        if (Shell.Exec("git", ["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], root, 15000).Output is { Length: > 0 } head)
         {
-            if (this.Repository?.Host == "github.com")
-            {
-                return "https://github.com/{owner}/{repo}/blob/{branch}/{path}";
-            }
-
-            return null;
+            return head.StartsWith(OriginPrefix, System.StringComparison.Ordinal) ? head[OriginPrefix.Length..] : head;
         }
+
+        var branch = Shell.Exec("gh", ["repo", "view", "--json", "defaultBranchRef", "-q", ".defaultBranchRef.name"], root, 15000).Output;
+        return string.IsNullOrEmpty(branch) ? null : branch;
     }
 }

@@ -270,13 +270,26 @@ internal static partial class Harness
             """;
     }
 
-    private static void Git(string repo, params string[] arguments)
+    /// <summary>
+    /// Every path in the fixture that differs from the state <see cref="InitGit"/> committed, whether or not the
+    /// agent committed it.
+    /// </summary>
+    public static IReadOnlyList<string> Changes(string repo)
+    {
+        var committed = Git(repo, "diff", "--name-only", "refs/remotes/origin/main", "HEAD");
+        var uncommitted = Git(repo, "status", "--porcelain", "--untracked-files=all");
+        return (committed + uncommitted).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    }
+
+    private static string Git(string repo, params string[] arguments)
     {
         var (exit, stdout, stderr) = Run("git", arguments, repo);
         if (exit != 0)
         {
             throw new InvalidOperationException($"git {string.Join(' ', arguments)} failed:\n{stdout}\n{stderr}");
         }
+
+        return stdout;
     }
 
     private static (int Exit, string Stdout, string Stderr) Run(

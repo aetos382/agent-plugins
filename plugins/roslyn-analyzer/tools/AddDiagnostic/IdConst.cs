@@ -1,72 +1,51 @@
-using System;
-using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using System.Linq;
 using System.Text.RegularExpressions;
 
 using Aetos.RoslynAnalyzer.Tools.Internal;
 
 namespace Aetos.RoslynAnalyzer.Tools.AddDiagnostic;
 
-/// <summary>A `const string Name = "PFX1001";` declaration.</summary>
-internal sealed partial record IdConst(string Name, int Line, string Letters, int Number, int Digits)
+/// <summary>
+/// A constant holding an ID. <see cref="Prefix"/> is the solution's prefix, so it does not include the `S` of a
+/// suppression ID.
+/// </summary>
+internal sealed partial record IdConst(string Name, string Value, int Line, string Prefix, int Number)
 {
-    // Letters = everything before the number. For a suppression ID this ends with the extra 'S'.
-    [GeneratedRegex(@"^(?<letters>[A-Z]{2,7}?)(?<num>\d{3,5})$")]
-    private static partial Regex IdValue { get; }
+    [GeneratedRegex("^[A-Z]{2,6}$")]
+    private static partial Regex PrefixValue { get; }
 
-    /// <summary>
-    /// The ID as it is written in source. Computed rather than stored: the pattern above is anchored and
-    /// <see cref="Digits"/> is the matched digit count, so the parts always reproduce the original exactly,
-    /// and one formatter serves both parsing and allocating a new ID.
-    /// </summary>
-    public string Value => Format(this.Letters, this.Number, this.Digits);
+    [GeneratedRegex(@"^(?<prefix>[A-Z]{2,6})(?<number>[1-9]\d{3,4})$")]
+    private static partial Regex DiagnosticValue { get; }
 
-    public static string Format(string letters, int number, int digits)
+    [GeneratedRegex(@"^(?<prefix>[A-Z]{2,6})S(?<number>\d{4})$")]
+    private static partial Regex SuppressionValue { get; }
+
+    public static bool IsPrefix(string prefix)
     {
-        return letters + number.ToString(CultureInfo.InvariantCulture).PadLeft(digits, '0');
+        return PrefixValue.IsMatch(prefix);
     }
 
-    public static List<IdConst> Parse([StringSyntax("c#")] string text)
+    public static string FormatDiagnostic(string prefix, int number)
     {
-        var list = new List<IdConst>();
-        foreach (var constant in CSharpSource.Parse(text).ConstStrings())
-        {
-            if (IdValue.Match(constant.Value) is not { Success: true } m)
-            {
-                continue;
-            }
+        return prefix + number.ToString(CultureInfo.InvariantCulture);
+    }
 
-            var num = m.Groups["num"].Value;
-            list.Add(new IdConst(
-                constant.Name, constant.Line, m.Groups["letters"].Value,
-                int.Parse(num, CultureInfo.InvariantCulture), num.Length));
-        }
-        return list;
+    public static string FormatSuppression(string prefix, int number)
+    {
+        return prefix + "S" + number.ToString("D4", CultureInfo.InvariantCulture);
     }
 
     /// <summary>
-    /// The prefix a set of IDs uses: the most common letter group, ignoring a group that is another group plus
-    /// 'S' (those are suppressions of it, not a prefix of their own). Ties break on the alphabet so the answer
-    /// does not depend on the order files were scanned in. Null when there is nothing to infer from.
+    /// Null when the value is not an ID of the kind. Which kind to expect comes from the file the constant is in,
+    /// because the value alone does not tell: `ABCS1001` has the form of either.
     /// </summary>
-    public static string? InferPrefix(IEnumerable<IdConst> ids)
+    public static IdConst? Parse(ConstString constant, bool suppression)
     {
-        var groups = ids.GroupBy(i => i.Letters).ToDictionary(g => g.Key, g => g.Count());
-        return groups.Keys
-            .Where(k => !(k.EndsWith('S') && groups.ContainsKey(k[..^1])))
-            .OrderByDescending(k => groups[k]).ThenBy(k => k, StringComparer.Ordinal)
-            .FirstOrDefault();
-    }
-
-    public bool IsDiagnosticOf(string prefix)
-    {
-        return this.Letters == prefix;
-    }
-
-    public bool IsSuppressionOf(string prefix)
-    {
-        return this.Letters == prefix + "S";
+        var match = (suppression ? SuppressionValue : DiagnosticValue).Match(constant.Value ?? "");
+        return match.Success
+            ? new IdConst(
+                constant.Name, constant.Value!, constant.Line, match.Groups["prefix"].Value,
+                int.Parse(match.Groups["number"].Value, CultureInfo.InvariantCulture))
+            : null;
     }
 }

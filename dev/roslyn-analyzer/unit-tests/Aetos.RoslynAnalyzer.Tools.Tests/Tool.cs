@@ -1,4 +1,5 @@
 using System;
+using System.CommandLine;
 using System.IO;
 using System.Text.Json.Nodes;
 
@@ -12,12 +13,17 @@ internal static class Tool
 {
     public static (int ExitCode, string Output) Run(params string[] args)
     {
+        return Run(Cli.CreateRootCommand(), args);
+    }
+
+    public static (int ExitCode, string Output) Run(RootCommand root, string[] args)
+    {
         var original = Console.Out;
         using var buffer = new StringWriter();
         Console.SetOut(buffer);
         try
         {
-            return (Cli.Run(args), buffer.ToString());
+            return (Cli.Run(root, args), buffer.ToString());
         }
         finally
         {
@@ -32,14 +38,5 @@ internal static class Tool
 
         Assert.AreEqual(expectedExitCode, exitCode, output);
         return JsonNode.Parse(output)!.AsObject();
-    }
-
-    /// <summary>The output of a command that reports one entry per file, asserting the exit code first.</summary>
-    public static JsonArray Report(int expectedExitCode, params string[] args)
-    {
-        var (exitCode, output) = Run(args);
-
-        Assert.AreEqual(expectedExitCode, exitCode, output);
-        return JsonNode.Parse(output)!.AsArray();
     }
 }

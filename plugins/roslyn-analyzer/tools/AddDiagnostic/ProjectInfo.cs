@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
 
@@ -6,84 +8,163 @@ using Aetos.RoslynAnalyzer.Tools.Internal;
 
 namespace Aetos.RoslynAnalyzer.Tools.AddDiagnostic;
 
-/// <summary>
-/// One project as the scan sees it. The properties are set by name rather than by position: there are too many
-/// of them, and several are same-typed neighbours (Path / Directory / FullDirectory, LangVersion /
-/// TargetFrameworks) that a positional call could swap without the compiler noticing.
-/// </summary>
-internal sealed record ProjectInfo
+/// <summary>A project that a diagnostic can be added to, checked against references/layout.md.</summary>
+internal sealed class ProjectInfo
 {
-    public required string Name { get; init; }
+    private const string DescriptorsName = "DiagnosticDescriptors.cs";
+    private const string ResxName = "Resources";
 
-    /// <summary>Repository-relative path of the .csproj, with forward slashes.</summary>
-    public required string Path { get; init; }
+    private static readonly HashSet<string> RoslynPackages = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Microsoft.CodeAnalysis.CSharp",
+        "Microsoft.CodeAnalysis.CSharp.Workspaces",
+    };
 
-    /// <summary>Repository-relative directory of the project, with forward slashes.</summary>
-    public required string Directory { get; init; }
+    // The kinds of class that report a diagnostic, by the type they derive from or implement.
+    private static readonly Dictionary<string, string> Reporters = new(StringComparer.Ordinal)
+    {
+        ["DiagnosticAnalyzer"] = "analyzer",
+        ["IIncrementalGenerator"] = "generator",
+        ["ISourceGenerator"] = "generator",
+        ["DiagnosticSuppressor"] = "suppressor",
+    };
 
-    /// <summary>Absolute directory of the project, in the platform's own form. Never reported as-is.</summary>
-    public required string FullDirectory { get; init; }
+    private readonly RepoScan _scan;
+    private readonly string _directory;
+    private readonly string _path;
+    private readonly Evaluation _evaluation;
+    private readonly List<string> _packages;
+    private readonly List<string> _files;
+    private readonly JsonArray _classes = [];
+    private readonly List<string> _problems = [];
 
-    public required string Kind { get; init; }
+    /// <param name="projectDirectories">The directories of every project, so that one inside another is left out.</param>
+    public ProjectInfo(RepoScan scan, string path, Evaluation evaluation, IReadOnlyCollection<string> projectDirectories)
+    {
+        this._scan = scan;
+        this._path = path;
+        this._directory = Path.GetDirectoryName(path)!;
+        this._evaluation = evaluation;
+        this._packages = evaluation.Items("PackageReference").Select(i => i.Identity).ToList();
 
-    public required List<string> Roles { get; init; }
+        this._files = scan.Directories(this._directory)
+            .Where(d => Owner(d) == this._directory)
+            .SelectMany(d => scan.FilesIn(d, "*"))
+            .Order(StringComparer.Ordinal)
+            .ToList();
 
-    public required Dictionary<string, List<(string Class, string File)>> Classes { get; init; }
+        foreach (var file in this._files.Where(f => f.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)))
+        {
+            this.ReadClasses(file);
+        }
 
-    public required List<string> PackageReferences { get; init; }
+        string? Owner(string directory)
+        {
+            for (var d = directory; d is not null; d = Path.GetDirectoryName(d))
+            {
+                if (projectDirectories.Contains(d))
+                {
+                    return d;
+                }
+            }
 
-    public required List<string> ProjectReferences { get; init; }
-
-    public required List<string> LinkedCompileFiles { get; init; }
-
-    public required Dictionary<string, string> ResxGenerators { get; init; }
-
-    public required bool UsesResxSourceGenerator { get; init; }
-
-    public required string? NeutralLanguage { get; init; }
-
-    public required string? LangVersion { get; init; }
-
-    public required string? TargetFrameworks { get; init; }
+            return null;
+        }
+    }
 
     /// <summary>
-    /// Non-null when MSBuild could not evaluate the project: every property above is then a guess based on
-    /// source files alone.
+    /// Whether the project has a reporting class, or could get its first one: it references Roslyn and is not a
+    /// test project. One that MSBuild could not evaluate is kept as well, since it may be either.
     /// </summary>
-    public required string? EvaluationError { get; init; }
+    public bool IsCandidate =>
+        this._evaluation.Error is not null
+        || (!this._evaluation.IsTrue("IsTestProject")
+            && !this._evaluation.IsTrue("UsingMSTestSdk")
+            && (this._classes.Count > 0 || this._packages.Any(RoslynPackages.Contains)));
 
     public JsonObject ToJson()
     {
-        var classes = new JsonObject();
-        foreach (var (role, list) in this.Classes)
+        if (this._evaluation.Error is { } error)
         {
-            classes[role] = Json.Array(list.Select(c => (JsonNode?)new JsonObject { ["class"] = c.Class, ["file"] = c.File }));
+            this._problems.Add($"MSBuild could not evaluate the project: {error}");
         }
 
-        var gens = new JsonObject();
-        foreach (var (k, v) in this.ResxGenerators)
-        {
-            gens[k] = v;
-        }
-
+        var descriptors = this._files.FirstOrDefault(f => Path.GetFileName(f) == DescriptorsName);
         return new JsonObject
         {
-            ["name"] = this.Name,
-            ["path"] = this.Path,
-            ["directory"] = this.Directory,
-            ["kind"] = this.Kind,
-            ["roles"] = Json.Array(this.Roles),
-            ["classes"] = classes,
-            ["packageReferences"] = Json.Array(this.PackageReferences),
-            ["projectReferences"] = Json.Array(this.ProjectReferences),
-            ["linkedCompileFiles"] = Json.Array(this.LinkedCompileFiles),
-            ["resxGenerators"] = gens,
-            ["usesResxSourceGenerator"] = this.UsesResxSourceGenerator,
-            ["neutralLanguage"] = this.NeutralLanguage,
-            ["langVersion"] = this.LangVersion,
-            ["targetFrameworks"] = this.TargetFrameworks,
-            // Reported so that a project the scan could only guess at is not read as a project with nothing in it.
-            ["evaluationError"] = this.EvaluationError,
+            ["name"] = Path.GetFileNameWithoutExtension(this._path),
+            ["path"] = this._scan.Rel(this._path),
+            ["directory"] = this._scan.Rel(this._directory),
+            ["rootNamespace"] = this._evaluation.Property("RootNamespace"),
+            ["neutralLanguage"] = this._evaluation.Property("NeutralLanguage"),
+            ["classes"] = this._classes,
+            ["descriptorsFile"] = descriptors is null ? null : this._scan.Rel(descriptors),
+            ["resx"] = this.Resx(),
+            ["analyzerReleases"] = new JsonObject
+            {
+                ["shipped"] = this.Existing("AnalyzerReleases.Shipped.md"),
+                ["unshipped"] = this.Existing("AnalyzerReleases.Unshipped.md"),
+            },
+            // Last, since the members above add to it. A project with an entry cannot be the target.
+            ["problems"] = Json.Array(this._problems),
         };
+    }
+
+    private void ReadClasses(string file)
+    {
+        string text;
+        try
+        {
+            text = File.ReadAllText(file);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            this._problems.Add($"Could not read {this._scan.Rel(file)}: {ex.Message}");
+            return;
+        }
+
+        foreach (var (name, baseTypes) in CSharpSource.Parse(text).ClassesWithBaseTypes())
+        {
+            if (baseTypes.Select(b => Reporters.GetValueOrDefault(b)).FirstOrDefault(k => k is not null) is { } kind)
+            {
+                this._classes.Add(new JsonObject { ["name"] = name, ["kind"] = kind, ["file"] = this._scan.Rel(file) });
+            }
+        }
+    }
+
+    private JsonObject? Resx()
+    {
+        var neutral = Path.Combine(this._directory, ResxName + ".resx");
+        var cultures = new JsonObject();
+        foreach (var file in this._files.Where(f => f.EndsWith(".resx", StringComparison.OrdinalIgnoreCase) && f != neutral))
+        {
+            var name = Path.GetFileNameWithoutExtension(file);
+            if (Path.GetDirectoryName(file) == this._directory && name.StartsWith(ResxName + ".", StringComparison.Ordinal))
+            {
+                cultures[name[(ResxName.Length + 1)..]] = this._scan.Rel(file);
+            }
+            else
+            {
+                this._problems.Add($"{this._scan.Rel(file)} is neither {this._scan.Rel(neutral)} nor a culture file of it.");
+            }
+        }
+
+        if (File.Exists(neutral))
+        {
+            return new JsonObject { ["neutral"] = this._scan.Rel(neutral), ["cultures"] = cultures };
+        }
+
+        if (cultures.Count > 0)
+        {
+            this._problems.Add($"The project has culture files without {this._scan.Rel(neutral)}.");
+        }
+
+        return null;
+    }
+
+    private string? Existing(string name)
+    {
+        var path = Path.Combine(this._directory, name);
+        return File.Exists(path) ? this._scan.Rel(path) : null;
     }
 }

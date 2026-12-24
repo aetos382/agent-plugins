@@ -33,7 +33,7 @@ internal static partial class Assertions
     [
         "jsonContains", "jsonNotContains", "jsonCount", "jsonEquals",
         "fileExists", "fileMissing", "contains", "anyContains", "notContains",
-        "resxEntryCount", "resxParity", "noLeftovers", "build",
+        "resxEntryCount", "resxParity", "unchanged", "build",
     ];
 
     public static (bool Passed, string Evidence) Evaluate(JsonObject a, GradingContext c)
@@ -52,7 +52,7 @@ internal static partial class Assertions
             "notContains" => NotContains(a, c),
             "resxEntryCount" => ResxEntryCount(a, c),
             "resxParity" => ResxParity(a, c),
-            "noLeftovers" => NoLeftovers(c),
+            "unchanged" => Unchanged(c),
             "build" => Build(c),
             _ => (false, $"unknown assertion kind '{kind}'"),
         };
@@ -163,11 +163,10 @@ internal static partial class Assertions
             : string.Join("; ", gaps.Select(g => $"{g.Key} is missing {string.Join(", ", g.Missing)}")));
     }
 
-    private static (bool, string) NoLeftovers(GradingContext c)
+    private static (bool, string) Unchanged(GradingContext c)
     {
-        var leftovers = c.Scan["leftovers"]?.AsArray() ?? [];
-        var described = leftovers.Select(l => $"{l!["kind"]} at {l["path"]}").ToList();
-        return (described.Count == 0, described.Count == 0 ? "none" : string.Join("; ", described));
+        var changes = Harness.Changes(c.Repo);
+        return (changes.Count == 0, changes.Count == 0 ? "no changes" : string.Join("; ", changes));
     }
 
     private static (bool, string) Build(GradingContext c)
@@ -215,10 +214,11 @@ internal static partial class Assertions
         var result = NamePlaceholder.Replace(pattern, m =>
         {
             var value = m.Groups["value"].Value;
-            var name = Select(c.Scan, "diagnosticIds.ids[]")
-                .Concat(Select(c.Scan, "suppressionIds.ids[]"))
-                .FirstOrDefault(n => n?["value"]?.ToString() == value)
-                ?["name"]?.ToString();
+            var name = Select(c.Scan, "diagnosticIds.ids")
+                .Concat(Select(c.Scan, "suppressionIds.ids"))
+                .SelectMany(ids => ids!.AsObject())
+                .FirstOrDefault(id => id.Value?.ToString() == value)
+                .Key;
 
             if (name is null)
             {
@@ -234,8 +234,8 @@ internal static partial class Assertions
     }
 
     /// <summary>
-    /// A dotted path into the scan's JSON, where a segment ending in <c>[]</c> expands the array it names:
-    /// <c>diagnosticIds.ids[].value</c> is every ID value the scan found.
+    /// A dotted path into the scan's JSON, where a segment ending in <c>[]</c> expands the array it names, or the
+    /// values of the object it names: <c>diagnosticIds.ids[]</c> is every ID value the scan found.
     /// </summary>
     internal static IEnumerable<JsonNode?> Select(JsonNode? root, string path)
     {
@@ -253,7 +253,12 @@ internal static partial class Assertions
 
             if (expand)
             {
-                current = current.SelectMany(n => n is JsonArray array ? array.AsEnumerable() : []).ToList();
+                current = current.SelectMany(n => n switch
+                {
+                    JsonArray array => array.AsEnumerable(),
+                    JsonObject values => values.Select(p => p.Value),
+                    _ => [],
+                }).ToList();
             }
         }
 

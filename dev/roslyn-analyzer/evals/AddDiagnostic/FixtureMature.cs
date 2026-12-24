@@ -3,9 +3,9 @@ namespace Aetos.RoslynAnalyzer.Evals.AddDiagnostic;
 internal static partial class AddDiagnosticFixtures
 {
     /// <summary>
-    /// A repository that already does everything: a prefix with band headers, a categories class, resx strings in
+    /// A repository that already does everything: a prefix with category headers, a categories class, resx strings in
     /// two cultures generated at build time, release tracking, rule pages with an index, and a code-fix project
-    /// that cannot see the IDs file. Exercises the main path and, through 6g, the ID sharing question.
+    /// that cannot see the IDs file. Exercises the main path, and that the skill leaves the code-fix project alone.
     /// </summary>
     private static Fixture Mature()
     {
@@ -25,15 +25,7 @@ internal static partial class AddDiagnosticFixtures
               <ItemGroup>
                 <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" PrivateAssets="all" />
                 <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" Version="5.9.0" PrivateAssets="all" />
-              </ItemGroup>
-
-              <ItemGroup>
-                <EmbeddedResource Update="Resources.resx">
-                  <StronglyTypedFileName>$(IntermediateOutputPath)Resources.Designer.cs</StronglyTypedFileName>
-                  <StronglyTypedLanguage>CSharp</StronglyTypedLanguage>
-                  <StronglyTypedNamespace>Acme.Analyzers</StronglyTypedNamespace>
-                  <StronglyTypedClassName>Resources</StronglyTypedClassName>
-                </EmbeddedResource>
+                <PackageReference Include="Microsoft.CodeAnalysis.ResxSourceGenerator" Version="5.0.0-1.25277.114" PrivateAssets="all" />
               </ItemGroup>
 
             </Project>
@@ -109,45 +101,45 @@ internal static partial class AddDiagnosticFixtures
             """;
 
         files["src/Acme.Analyzers/Resources.resx"] = ResxHeader + """
-              <data name="AbstractTypeShouldNotHavePublicConstructorDescription" xml:space="preserve">
-                <value>A public constructor on an abstract type can never be called from outside the type's own hierarchy. Declare it protected instead.</value>
+              <data name="AbstractTypeShouldNotHavePublicConstructorTitle" xml:space="preserve">
+                <value>Abstract type should not have a public constructor</value>
               </data>
               <data name="AbstractTypeShouldNotHavePublicConstructorMessage" xml:space="preserve">
                 <value>Abstract type '{0}' should not declare a public constructor</value>
               </data>
-              <data name="AbstractTypeShouldNotHavePublicConstructorTitle" xml:space="preserve">
-                <value>Abstract type should not have a public constructor</value>
+              <data name="AbstractTypeShouldNotHavePublicConstructorDescription" xml:space="preserve">
+                <value>A public constructor on an abstract type can never be called from outside the type's own hierarchy. Declare it protected instead.</value>
               </data>
-              <data name="TaskShouldBeAwaitedDescription" xml:space="preserve">
-                <value>A Task that is neither awaited nor observed swallows the exceptions thrown inside it. Await it, or hand it to something that observes it.</value>
+              <data name="TaskShouldBeAwaitedTitle" xml:space="preserve">
+                <value>Task should be awaited</value>
               </data>
               <data name="TaskShouldBeAwaitedMessage" xml:space="preserve">
                 <value>The Task returned by '{0}' should be awaited</value>
               </data>
-              <data name="TaskShouldBeAwaitedTitle" xml:space="preserve">
-                <value>Task should be awaited</value>
+              <data name="TaskShouldBeAwaitedDescription" xml:space="preserve">
+                <value>A Task that is neither awaited nor observed swallows the exceptions thrown inside it. Await it, or hand it to something that observes it.</value>
               </data>
             </root>
             """;
 
         files["src/Acme.Analyzers/Resources.ja.resx"] = ResxHeader + """
-              <data name="AbstractTypeShouldNotHavePublicConstructorDescription" xml:space="preserve">
-                <value>抽象型の public コンストラクターは、その型の派生階層の外からは決して呼び出せません。protected として宣言してください。</value>
+              <data name="AbstractTypeShouldNotHavePublicConstructorTitle" xml:space="preserve">
+                <value>抽象型は public コンストラクターを持つべきではない</value>
               </data>
               <data name="AbstractTypeShouldNotHavePublicConstructorMessage" xml:space="preserve">
                 <value>抽象型 '{0}' は public コンストラクターを宣言すべきではありません</value>
               </data>
-              <data name="AbstractTypeShouldNotHavePublicConstructorTitle" xml:space="preserve">
-                <value>抽象型は public コンストラクターを持つべきではない</value>
+              <data name="AbstractTypeShouldNotHavePublicConstructorDescription" xml:space="preserve">
+                <value>抽象型の public コンストラクターは、その型の派生階層の外からは決して呼び出せません。protected として宣言してください。</value>
               </data>
-              <data name="TaskShouldBeAwaitedDescription" xml:space="preserve">
-                <value>await も監視もされない Task は、その内部で発生した例外を握り潰します。await するか、例外を監視する場所へ渡してください。</value>
+              <data name="TaskShouldBeAwaitedTitle" xml:space="preserve">
+                <value>Task は await されるべき</value>
               </data>
               <data name="TaskShouldBeAwaitedMessage" xml:space="preserve">
                 <value>'{0}' が返す Task は await されるべきです</value>
               </data>
-              <data name="TaskShouldBeAwaitedTitle" xml:space="preserve">
-                <value>Task は await されるべき</value>
+              <data name="TaskShouldBeAwaitedDescription" xml:space="preserve">
+                <value>await も監視もされない Task は、その内部で発生した例外を握り潰します。await するか、例外を監視する場所へ渡してください。</value>
               </data>
             </root>
             """;
@@ -171,8 +163,8 @@ internal static partial class AddDiagnosticFixtures
             ACM2001 | Usage    | Warning  | A Task that is returned should be awaited.
             """;
 
-        // No ProjectReference back to the analyzer project, so find-conventions reports idSharing "none" for this
-        // one: what 6g has to notice, and what the Step 4 round has to ask about.
+        // No ProjectReference back to the analyzer project. How a code fix reaches the IDs is not the skill's to
+        // arrange, so this file has to come out of a run unchanged.
 
         // lang=xml
         files["src/Acme.Analyzers.CodeFixes/Acme.Analyzers.CodeFixes.csproj"] = """

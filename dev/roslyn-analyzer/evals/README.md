@@ -101,7 +101,7 @@ The rest is for when something is off rather than for every run.
 `build.log` says which warning the `build` assertion counted; `scan.json` against `baseline/scan.json` says what the skill's own scan made of the result, which is what a puzzling `json*` failure usually turns on; `grading.json` is the console output kept, for comparing one run against another later.
 
 `scratch/` is worth a look now and then, because no assertion goes near it.
-It holds what the agent worked with: the scan output it fetched, the entries JSON it passed to the tool, the copies 6d is told to take before touching a resx.
+It holds what the agent worked with: the scan output it fetched, the entries JSON it passed to the tool, the resx copies that Step 5 of add-diagnostic is told to take first.
 Those copies being there is the only evidence that step ran at all, and a scratch directory that is empty at the end of a run means the work happened somewhere the skill said it should not.
 
 ## Writing an eval
@@ -110,9 +110,9 @@ An eval in that skill's `evals.json` is a prompt against a fixture, plus the ass
 
 ```json
 {
-  "id": "literal-strings-and-docs",
+  "id": "mature-new-category",
   "summary": "…what this eval guarantees, in one sentence…",
-  "fixture": "literal",
+  "fixture": "mature",
   "prompt": "…what the repository's owner would have typed…",
   "expected_output": "…what should happen, in prose, for the human reading the results…",
   "assertions": [ … ]
@@ -135,11 +135,11 @@ Assertions are graded mechanically, against the scan and the files themselves.
 | `notContains` | `glob`, `pattern` | no matching file contains it (a glob matching nothing passes) |
 | `resxEntryCount` | `glob`, `count` | every matching resx holds exactly that many `data` entries |
 | `resxParity` | `glob` | every matching resx declares the same entry names |
-| `noLeftovers` | — | the scan reports no `leftovers` |
+| `unchanged` | — | the fixture is exactly as it was before the agent started; ignored files, such as build output, do not count |
 | `build` | — | the project builds, and no warning code appears more often than it did in the baseline |
 
-`path` is a dotted path into the scan, where a segment ending in `[]` expands the array it names: `diagnosticIds.ids[].value` is every ID value found.
-The `json*` kinds and `noLeftovers` only work for a skill whose row in `Skills.cs` declares a scan command; `check` says so rather than letting the run find out.
+`path` is a dotted path into the scan, where a segment ending in `[]` expands the array it names, or the values of the object it names: `diagnosticIds.ids[]` is every ID value found.
+The `json*` kinds and `{name:…}` only work for a skill whose row in `Skills.cs` declares a scan command; `check` says so rather than letting the run find out.
 
 A `glob` is resolved against the fixture, except when it starts with `@`, which resolves it against the run directory — `@outputs/report.md` is the agent's own report.
 

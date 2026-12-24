@@ -1,7 +1,5 @@
 using System;
-using System.Collections.Generic;
 using System.CommandLine;
-using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
 
@@ -9,200 +7,115 @@ using Aetos.RoslynAnalyzer.Tools.Internal;
 
 namespace Aetos.RoslynAnalyzer.Tools.AddDiagnostic;
 
-/// <summary>
-/// Computes the next free diagnostic (or suppression) ID from an ID constants file.
-///
-/// Category bands are read from comment headers in the file such as `// Design (ABC1xxx)`. With no band,
-/// the next number after the highest existing one is used. Suppression IDs (prefix + 'S' + number) have no bands.
-/// </summary>
+/// <summary>Decides the next diagnostic or suppression ID of a solution. It writes nothing.</summary>
 internal static class NextIdCommand
 {
+    private const int MaxSuppressionNumber = 9999;
+
     public static Command Create()
     {
-        var idsFile = new Option<string>("--ids-file")
+        var path = new Option<string>("--path")
         {
-            Description = "Absolute path to DiagnosticIds.cs or SuppressionIds.cs.",
+            Description = "Absolute path to the repository, or any directory inside it.",
             Required = true,
-        };
-        var prefix = new Option<string?>("--prefix")
-        {
-            Description = "ID prefix such as ABC. Inferred from existing IDs, band headers, or the config when omitted.",
         };
         var category = new Option<string?>("--category")
         {
-            Description = "Category name, resolved to a band through the file's band headers or the config.",
-        };
-        var band = new Option<int?>("--band")
-        {
-            Description = "Band digit to allocate in, when the category has no header yet.",
-        };
-        var digits = new Option<int?>("--digits")
-        {
-            Description = "Digit count of the number. Taken from the existing IDs, else 4.",
+            Description = "The category of a diagnostic. One without a header yet gets the next category number.",
         };
         var suppression = new Option<bool>("--suppression")
         {
-            Description = "Allocate a suppression ID (prefix + 'S' + number), which has no bands.",
+            Description = "Decide a suppression ID, which has no category.",
+        };
+        var prefix = new Option<string?>("--prefix")
+        {
+            Description = "The prefix of every ID, without the S of a suppression. Needed only for the first ID of a solution.",
         };
 
-        var command = new Command("next-id", "Computes the next free diagnostic or suppression ID.");
-        command.Options.Add(idsFile);
-        command.Options.Add(prefix);
+        var command = new Command("next-id", "Decides the next diagnostic or suppression ID.");
+        command.Options.Add(path);
         command.Options.Add(category);
-        command.Options.Add(band);
-        command.Options.Add(digits);
         command.Options.Add(suppression);
+        command.Options.Add(prefix);
         command.SetAction(parse => Run(
-            parse.GetValue(idsFile)!,
-            parse.GetValue(prefix),
-            parse.GetValue(category),
-            parse.GetValue(band),
-            parse.GetValue(digits),
-            parse.GetValue(suppression)));
+            parse.GetValue(path)!, parse.GetValue(category), parse.GetValue(suppression), parse.GetValue(prefix)));
         return command;
     }
 
-    private static int Run(string idsFile, string? prefix, string? category, int? band, int? digits, bool suppression)
+    private static int Run(string path, string? category, bool suppression, string? givenPrefix)
     {
-        // A missing file is only legitimate when the caller says which prefix to start from: step 6a of the skill
-        // creates the file, so step 5 has to be able to allocate the very first ID before it exists. Without
-        // --prefix, a mistyped path is indistinguishable from an empty file and would silently restart at 0001.
-        var idsFileExists = File.Exists(idsFile);
-        if (!idsFileExists && !Path.IsPathFullyQualified(idsFile))
+        if (suppression == category is not null)
         {
-            // With --prefix the caller has opted out of the check above, so a relative path — which resolved
-            // against the working directory rather than the repository — would be read as a file to create and
-            // allocate a first ID for a repository that may already have shipped one. A file that does not exist
-            // yet can still be named absolutely, so requiring it here costs nothing and closes that hole.
-            return Json.Fail($"--ids-file '{idsFile}' is relative and does not exist.",
-                $"Pass an absolute path; the working directory ('{Directory.GetCurrentDirectory()}') is not the repository. A file the skill has yet to create is named absolutely too.");
+            return Json.Fail("Pass either --category or --suppression.", "A diagnostic has a category; a suppression has none.");
         }
 
-        if (!idsFileExists && prefix is null)
+        var root = Repo.GetRoot(path);
+        if (!root.Detected)
         {
-            return Json.Fail($"IDs file not found: {idsFile}",
-                "Check the path. To allocate the first ID of a file that does not exist yet, pass --prefix <PREFIX> (and --band <n> for a diagnostic) explicitly.");
+            return Json.Fail($"No repository at '{path}': {root.Error}", "Pass the absolute path of the repository as --path.");
         }
 
-        var text = idsFileExists ? File.ReadAllText(idsFile) : "";
-        var all = IdConst.Parse(text);
-
-        var cfg = new Config(Repo.GetRoot(Path.GetDirectoryName(Path.GetFullPath(idsFile))!).Path);
-        if (cfg.Error is { } cfgError)
+        var files = new DefinitionFiles(new RepoScan(root.Path));
+        if (files.Problems.Count > 0)
         {
-            return Json.Fail(cfgError, $"Fix the json block in {Config.RelativePath}, or delete the file to fall back to detection.");
+            return Json.Fail(string.Join(" ", files.Problems), DefinitionFiles.ProblemsHint);
         }
 
-        // Prefix: explicit, else config, else inferred from existing IDs, else from band headers (`// Design (ABC1xxx)`).
-        prefix ??= cfg.Get("diagnosticPrefix");
-        if (prefix is null && IdConst.InferPrefix(all) is { } letters)
+        if ((files.Prefix ?? givenPrefix) is not { } prefix)
         {
-            prefix = suppression && IsSuppressionGroup(all, letters, idsFile) ? letters[..^1] : letters;
-        }
-        prefix ??= IdsFileText.ReadHeaderPrefix(text);
-        if (prefix is null)
-        {
-            return Json.Fail($"No existing IDs or band headers with a prefix in '{idsFile}'.",
-                "Pass --prefix <PREFIX>, and --band <n> for a diagnostic. This is the normal case for a repository with no diagnostics yet.");
+            return Json.Fail("The solution has no ID yet, so its prefix is not known.", "Ask the user for the prefix and pass it as --prefix.");
         }
 
-        var mine = all.Where(i => suppression ? i.IsSuppressionOf(prefix) : i.IsDiagnosticOf(prefix)).ToList();
-
-        // Digits: explicit, else what the existing IDs of this group already use, else the settings, else 4 — the
-        // order find-conventions reports it in, so both commands answer the same for the same repository. The
-        // existing IDs come first because they are what a new one has to line up with; the settings decide the
-        // first ID of a repository that has none, which is the one case nothing else can speak for.
-        var idDigits = digits ?? (mine.Count > 0
-            ? mine.GroupBy(i => i.Digits).OrderByDescending(g => g.Count()).First().Key
-            : cfg.IdDigits ?? 4);
-
-        var bands = IdsFileText.ReadBands(text);
-        if (band is null && category is not null && bands.TryGetValue(category, out var b))
+        if (givenPrefix is not null && givenPrefix != prefix)
         {
-            band = b;
+            return Json.Fail($"The prefix of the solution is {prefix}, not {givenPrefix}.", "Leave out --prefix.");
         }
 
-        if (band is null && category is not null && !suppression)
+        if (!IdConst.IsPrefix(prefix))
         {
-            // Fall back to the config's categories map.
-            if (cfg.Get("categories", category) is { } s && int.TryParse(s, out var cb))
-            {
-                band = cb;
-            }
-        }
-        if (suppression)
-        {
-            band = null;
+            return Json.Fail($"The prefix '{prefix}' is not two to six uppercase letters.", "Ask the user for another prefix.");
         }
 
-        var bandSize = (int)Math.Pow(10, idDigits - 1);
-        int next;
-        List<IdConst> inBand = new();
-        if (band is int bi)
+        return suppression ? NextSuppression(files, prefix) : NextDiagnostic(files, prefix, category!);
+    }
+
+    private static int NextSuppression(DefinitionFiles files, string prefix)
+    {
+        var number = files.Suppressions.Select(i => i.Number).DefaultIfEmpty().Max() + 1;
+        if (number > MaxSuppressionNumber)
         {
-            var low = bi * bandSize;
-            var high = low + bandSize - 1;
-            inBand = mine.Where(i => i.Number >= low && i.Number <= high).OrderBy(i => i.Number).ToList();
-            next = inBand.Count > 0 ? inBand[^1].Number + 1 : low + 1;
-            if (next > high)
-            {
-                return Json.Fail($"Band {bi} ({prefix}{(suppression ? "S" : "")}{low}-{high}) is full.", "Choose another band for this category.");
-            }
-        }
-        else
-        {
-            next = mine.Count > 0 ? mine.Max(i => i.Number) + 1 : 1;
+            return Json.Fail("Every suppression ID is taken.", DefinitionFiles.ProblemsHint);
         }
 
-        var value = IdConst.Format(suppression ? prefix + "S" : prefix, next, idDigits);
-        if (mine.Any(i => i.Number == next))
+        Json.Print(new JsonObject { ["id"] = IdConst.FormatSuppression(prefix, number), ["prefix"] = prefix });
+        return 0;
+    }
+
+    private static int NextDiagnostic(DefinitionFiles files, string prefix, string name)
+    {
+        var existing = files.CategoryHeaders.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
+        var category = existing
+            ?? new Category(name, prefix, files.CategoryHeaders.Select(c => c.Number).DefaultIfEmpty().Max() + 1);
+        if (category.Number > Category.MaxNumber)
         {
-            return Json.Fail($"Computed ID {value} already exists.", "Re-run after checking the IDs file.");
+            return Json.Fail("Every category number is taken.", DefinitionFiles.ProblemsHint);
         }
 
-        var knownBands = new JsonObject();
-        foreach (var (k, v) in bands)
+        var number = files.Diagnostics.Select(i => i.Number).Where(category.Owns).DefaultIfEmpty(category.Low).Max() + 1;
+        if (number > category.High)
         {
-            knownBands[k] = v;
+            return Json.Fail($"Every ID of the category {category.Name} is taken.", DefinitionFiles.ProblemsHint);
         }
 
         Json.Print(new JsonObject
         {
-            ["id"] = value,
-            // False means the number below is the first of a file step 6a still has to create.
-            ["idsFileExists"] = idsFileExists,
+            ["id"] = IdConst.FormatDiagnostic(prefix, number),
             ["prefix"] = prefix,
-            ["number"] = next,
-            ["digits"] = idDigits,
-            ["band"] = band,
-            ["category"] = category,
-            ["knownBands"] = knownBands,
-            ["existingInBand"] = Json.Array(inBand.Select(i => i.Value)),
-            ["highestOverall"] = mine.Count > 0 ? mine.Max(i => i.Number) : 0,
-            ["unresolvedCategory"] = category is not null && band is null && !suppression,
+            ["category"] = category.Name,
+            // To be written above the ID when the category is new.
+            ["categoryHeader"] = category.Header,
+            ["newCategory"] = existing is null,
         });
         return 0;
-    }
-
-    /// <summary>
-    /// Whether the inferred letters are existing suppressions rather than the prefix itself. A suppression ID
-    /// carries one extra S, so `CTSS` in a file of nothing but `CTSS0001` means the prefix is `CTS` — but a
-    /// repository whose prefix is `RS` writes `RS1001`, and stripping there would allocate `RS0001` into the
-    /// diagnostics' own numbering. The numbers say nothing about which case it is, so the evidence is the
-    /// diagnostic group being present alongside, or failing that the file being the suppressions file.
-    /// </summary>
-    private static bool IsSuppressionGroup(IEnumerable<IdConst> ids, string letters, string idsFile)
-    {
-        if (!letters.EndsWith('S'))
-        {
-            return false;
-        }
-
-        if (ids.Any(i => i.Letters == letters + "S"))
-        {
-            return false;
-        }
-
-        return Path.GetFileNameWithoutExtension(idsFile).Contains("Suppress", StringComparison.OrdinalIgnoreCase);
     }
 }

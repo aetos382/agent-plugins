@@ -1,10 +1,9 @@
-# DiagnosticDescriptor and SuppressionDescriptor Patterns
+# DiagnosticDescriptor and SuppressionDescriptor
 
 ## Where the descriptor lives
 
-The `DiagnosticDescriptor` is a `private static readonly` field **inside the analyzer or generator class that reports it**, never in the IDs file.
-Its field name equals the ID name.
-The IDs file stays a flat list of constants so it remains a one-page overview.
+A `private static readonly` field in the class that reports it, named like the ID.
+When the target project has a `DiagnosticDescriptors.cs` (`descriptorsFile` in the output of `inspect`), the field goes there instead, `internal`, and the reporting class refers to it.
 
 ```csharp
 private static readonly DiagnosticDescriptor DisposableFieldShouldBeDisposed = new DiagnosticDescriptor(
@@ -18,83 +17,21 @@ private static readonly DiagnosticDescriptor DisposableFieldShouldBeDisposed = n
     helpLinkUri: "https://github.com/contoso/analyzers/blob/main/docs/rules/CTS1001.md");
 ```
 
-Use named arguments so the parameter order is obvious.
-Omit `helpLinkUri` when no documentation file is created (the parameter defaults to `null`).
-Omit `customTags` unless one is required (below).
+Use named arguments.
 
-After adding the field, add it to the `SupportedDiagnostics` array of the same class.
-The analyzer will throw at runtime if it reports a descriptor that is not listed there.
-For source generators there is no `SupportedDiagnostics`; the descriptor only needs to exist where `context.ReportDiagnostic` uses it.
-An analyzer may declare `SupportedDiagnostics { get; }` with **no initializer**, which is what throws: the first descriptor initialises the property rather than being appended to a list that is not there.
+List the field in the `SupportedDiagnostics` of the reporting class; an analyzer that reports a descriptor not listed there throws.
+A source generator has no such list.
 
-## Write the conservative form and let the build shorten it
+Write `new DiagnosticDescriptor(...)` and `ImmutableArray.Create(...)` in new code, and shorten them only when the build asks for it (IDE0090, IDE0303): `new(...)` and collection expressions need a newer language version or `System.Collections.Immutable` than an analyzer project may have.
 
-Write the explicit `new DiagnosticDescriptor(...)` rather than a target-typed `new(...)`, and `ImmutableArray.Create(...)` rather than a collection expression.
-Both shorter forms depend on the project — `LangVersion` 12+, and a `System.Collections.Immutable` 8.0 or later, which is the first version that carries `[CollectionBuilder]` on `ImmutableArray<T>` — and detection cannot see either.
-The package is never absent, since every analyzer project gets it transitively from `Microsoft.CodeAnalysis`, but an analyzer pinned to an old Roslyn for Visual Studio compatibility gets an old one with it: `Microsoft.CodeAnalysis.CSharp` 4.0.1 resolves `System.Collections.Immutable` 5.0.0, and a collection expression there is `error CS9210`, "This version of `ImmutableArray<T>` cannot be used with collection expressions".
-The conservative form compiles either way, and where the repository wants the other one its own build says so, as IDE0090 or IDE0303, which SKILL.md 6e then fixes.
-This applies to new code only: an existing property or descriptor is matched, never rewritten.
-
-## Follow the repository's existing pattern
-
-Before writing a descriptor, read one existing descriptor in the target project and copy its shape:
-
-| Observed pattern | What to do |
-|------------------|------------|
-| Direct `new DiagnosticDescriptor(...)` / target-typed `new(...)` | Same, with the same argument style (named vs positional). |
-| Helper such as `DescriptorFactory.Create(...)`, `CreateDescriptor(...)`, `Rule(...)` | Call the helper with the same arguments the neighbours use. |
-| Descriptors collected in a central `Descriptors` class (xunit.analyzers style) | Add the property there instead of in the analyzer class, and reference it from the analyzer. |
-| `LocalizableResourceString` with a different resource class name (`Strings`, `SR`, `AnalyzerResources`) | Use that class; `find-conventions` reports it as `resourceClass`. |
-| `Resources.ResourceManager` accessed through a helper (`ResourceHelper.GetLocalizable(...)`) | Use the helper. |
-| No descriptor exists yet, but the resource class has a hand-written partial (`localizableStringHelper` / `localizableStringProperties`) | Follow "Localizable strings" below. |
-| `SupportedDiagnostics` already lists descriptors | Add the new one in the same form the existing entries use, whatever that is. |
-| `SupportedDiagnostics` initialised with a collection expression, `= [ ... ]` or `= []` | Same form, adding the new descriptor to it. An empty `= []` is still proof the form compiles here, so this row covers it rather than the no-initializer row below. If the build answers `CS9210` anyway, fall back to `ImmutableArray.Create<DiagnosticDescriptor>(...)` for the whole initializer — the one case where rewriting an existing one is right, since it no longer compiles. |
-| `SupportedDiagnostics` declared with no initializer | `= ImmutableArray.Create<DiagnosticDescriptor>(Xxx);`. There is no existing form to match here, so write the conservative one and let 6e shorten it if the project's analyzers ask (IDE0303). |
-
-## Localizable strings
-
-Where the `LocalizableResourceString` for title / message / description is built depends on what the resource class already offers.
-`find-conventions` reports, per resx group, `localizableStringHelper` (method, `accessibility`, file) and `localizableStringProperties` (existing properties, `style`, `nestedClass`, file).
-Pick the first matching row:
-
-| Situation | What to write |
-|-----------|---------------|
-| `localizableStringProperties` exists | Add properties for the new strings to the same class in the same file, mirroring the existing ones (name, initializer form, comment grouping). Reference them from the descriptor: `title: Resources.Localizable.{Name}Title` for `style: nested`, `Resources.{Name}Title{suffix}` for `style: suffix`. |
-| Helper exists and is **`private`**, no properties yet | The author intends the properties pattern. Create `public static class Localizable` nested in the partial `Resources` class **in the helper's file**, add the properties there, and reference them as above. See `examples/Resources.Roslyn.cs`. Do not change the helper's accessibility. |
-| Helper exists and is `internal` / `public` | Call it: `title: Resources.GetLocalizableResourceString(nameof(Resources.{Name}Title))`. |
-| Neither | Mirror the neighbouring descriptor; with no neighbour use `new LocalizableResourceString(nameof(Resources.{Name}Title), Resources.ResourceManager, typeof(Resources))`. |
-
-This whole section applies to the resx route only; on the literal route the text goes into the constructor and no resource class is involved.
-
-Property shape for the nested class (one per resx entry, same name as the entry; `nameof` resolves to the generated `string` property of the outer class):
-
-```csharp
-public static class Localizable
-{
-    // DisposableFieldShouldBeDisposed (CTS1001)
-    public static LocalizableResourceString DisposableFieldShouldBeDisposedTitle { get; } =
-        GetLocalizableResourceString(nameof(DisposableFieldShouldBeDisposedTitle));
-    // ...Message, ...Description follow
-}
-```
-
-Keep the properties grouped per diagnostic under a `// {Name} ({ID})` comment, in ID order, matching the resx.
-Use `{ get; } =` initializers (created once) rather than `=>` bodies.
-
-`using` directives follow the file they are added to: match the neighbours' order and grouping (commonly `System` first, then third-party, then `Microsoft.CodeAnalysis`), and honour `dotnet_separate_import_directive_groups` in `.editorconfig` or `.globalconfig` when it is set.
-A new file copies the layout of the closest existing one in the same project.
-
-If the target analyzer class does not exist yet, create the smallest valid class (see `examples/AnalyzerWithDescriptor.cs`): the `[DiagnosticAnalyzer(LanguageNames.CSharp)]` attribute, the descriptor, `SupportedDiagnostics`, and an `Initialize` that calls `EnableConcurrentExecution()` and `ConfigureGeneratedCodeAnalysis(...)` and nothing else.
-Do not implement the analysis; that is a separate task.
+A new analyzer class has the `[DiagnosticAnalyzer(LanguageNames.CSharp)]` attribute, the descriptor, `SupportedDiagnostics`, and an `Initialize` that calls `EnableConcurrentExecution()` and `ConfigureGeneratedCodeAnalysis(...)` and nothing else.
 
 ## Descriptor fields
 
 ### title, messageFormat, description
 
-All three take a `LocalizableString`, and `string` converts to one implicitly, so both forms compile: plain literals in the constructor, or `LocalizableResourceString` instances pointing at resx entries named `{Name}Title`, `{Name}Message`, `{Name}Description`.
-Which one a new descriptor uses is not a judgement call — SKILL.md Step 4.6 "Where the strings live" settles it from what the target project already does crossed with what the request asked for, and its table says which of those combinations is a question.
-The content rules below hold for either form.
-Content guidelines that keep `Microsoft.CodeAnalysis.Analyzers` quiet:
+All three are `LocalizableResourceString` instances for the resx entries `{Name}Title`, `{Name}Message` and `{Name}Description`.
+Guidelines that keep `Microsoft.CodeAnalysis.Analyzers` quiet:
 
 | Field | Guideline | Analyzer rule |
 |-------|-----------|---------------|
@@ -107,10 +44,10 @@ Record the argument order in a comment above the descriptor when there are two o
 
 ### category
 
-A string constant from the categories class (`DiagnosticCategories.Design`).
+A constant from `DiagnosticCategories.cs` (`DiagnosticCategories.Design`).
 Infer the category from the description when it is obvious (naming rule → Naming, allocation → Performance, misuse of an API → Usage, type shape → Design, security → Security, maintainability → Maintainability, reliability → Reliability).
-Ask when unsure or when the repository's categories do not match those names.
-The category also picks the ID band (see `id-conventions.md`).
+Ask when unsure.
+The category also picks the category number of the ID (see `references/id-conventions.md`).
 
 ### defaultSeverity
 
@@ -136,7 +73,7 @@ Offer this guidance when the user wants a recommendation:
 ### isEnabledByDefault
 
 `true` unless the user says otherwise.
-Opt-in rules (`false`) still need the AnalyzerReleases entry; note the opt-in status in the documentation.
+Opt-in rules (`false`) still need the AnalyzerReleases entry, with `Disabled` in its `Severity` column; note the opt-in status in the documentation.
 
 ### helpLinkUri
 
@@ -157,43 +94,27 @@ Pass a tag only when Roslyn or the IDE requires it for correct behaviour; otherw
 
 Never use `Compiler`, `Telemetry`, `AnalyzerException`, `Build`, or `EditAndContinue`; those are reserved for the compiler and the host.
 
-## Descriptors in source generators
-
-Generators report diagnostics with `context.ReportDiagnostic(Diagnostic.Create(descriptor, location, args))`.
-Define the descriptor the same way, as a `private static readonly` field in the generator class (or in a `static class Diagnostics` nested in it when the generator has many).
-Generator diagnostics conventionally live in their own band (for example `9xxx`) and are usually `Error` severity because they describe input the generator cannot process.
-The `DiagnosticDescriptor` goes into `AnalyzerReleases.Unshipped.md` exactly like an analyzer's.
+A tag that `WellKnownDiagnosticTags` does not have, which the solution's own tooling reads, is a constant in `DiagnosticCustomTags.cs`.
 
 ## SuppressionDescriptor
 
 ```csharp
-private static readonly SuppressionDescriptor TestClassesMayBePublic = new(
+private static readonly SuppressionDescriptor TestClassesMayBePublic = new SuppressionDescriptor(
     id: SuppressionIds.TestClassesMayBePublic,
     suppressedDiagnosticId: "CA1515",
     justification: new LocalizableResourceString(nameof(Resources.TestClassesMayBePublicJustification), Resources.ResourceManager, typeof(Resources)));
-
-public override ImmutableArray<SuppressionDescriptor> SupportedSuppressions { get; } =
-    ImmutableArray.Create(TestClassesMayBePublic);
 ```
 
-- Field name equals the `SuppressionIds` constant name.
-- `suppressedDiagnosticId` is the ID of the *other* rule (`CA1515`, `IDE0051`, `CS8618`, or one of the repository's own diagnostics).
-  Ask for it if the description does not say.
-- `justification` is a full sentence explaining why the suppressed rule does not apply; it appears in the IDE.
-  It is the only resource: `{Name}Justification`.
-- No `helpLinkUri`, no category, no severity, no AnalyzerReleases entry.
-- Add the descriptor to `SupportedSuppressions`.
+- `suppressedDiagnosticId` is the ID of the other rule.
+  Ask for it when the request does not say.
+- `justification` is a full sentence explaining why that rule does not apply.
+- List the field in `SupportedSuppressions`.
+- There is no help link, category, severity or release tracking.
 
-See `examples/SuppressorWithDescriptor.cs`.
+## Rules from Microsoft.CodeAnalysis.Analyzers
 
-## Rules from Microsoft.CodeAnalysis.Analyzers that touch descriptors
-
-| Rule | Meaning | How the skill avoids it |
-|------|---------|-------------------------|
-| RS1007 | Provide localizable arguments to descriptor constructor | Fires on literal title / message / description. Off by default, and a project whose descriptors use literals has decided against it: follow the neighbours rather than this rule, and never turn it on. |
-| RS1015 | Provide non-null `helpLinkUri` | Off by default; expected when docs are skipped. |
-| RS1017 | `DiagnosticId` must be a non-null constant | Use the `const string` from the IDs file. |
-| RS1031 / RS1032 / RS1033 | Title / message / description format | Follow the table above. |
-| RS1037 | Add `CompilationEnd` tag to compilation-end diagnostics | `customTags` table above. |
-| RS2000 | Add analyzer diagnostic IDs to analyzer release | Append to `AnalyzerReleases.Unshipped.md` (see `analyzer-releases.md`). |
-| RS2008 | Enable analyzer release tracking | Create the `AnalyzerReleases.*.md` pair when missing. |
+| Rule | Meaning |
+|------|---------|
+| RS1031, RS1032, RS1033 | Format of the title, message and description; see the table above. |
+| RS1037 | A diagnostic reported at the end of the compilation lacks the `CompilationEnd` tag. |
+| RS2000, RS2008 | The ID is not in the release tracking files, or there are none; see `references/analyzer-releases.md`. |

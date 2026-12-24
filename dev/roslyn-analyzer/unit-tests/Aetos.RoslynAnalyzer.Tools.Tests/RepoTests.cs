@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 
 using Aetos.RoslynAnalyzer.Tools.Internal;
 
@@ -22,22 +23,30 @@ public sealed class RepoTests(TestContext testContext) : IDisposable
     [TestMethod]
     public void GeneratedDirectoriesAreSkippedButSimilarNamesAreNot()
     {
-        Assert.IsTrue(Repo.IsBuildOutput(@"C:\repo\src\Analyzers\bin\Debug\A.cs"));
-        Assert.IsTrue(Repo.IsBuildOutput("/repo/src/obj/A.cs"));
-        Assert.IsTrue(Repo.IsBuildOutput("/repo/.git/config"));
-        Assert.IsFalse(Repo.IsBuildOutput("/repo/src/binaries/A.cs"));
-        Assert.IsFalse(Repo.IsBuildOutput("/repo/src/Objects/A.cs"));
+        Assert.IsTrue(Repo.IsBuildOutput(@"src\Analyzers\bin\Debug\A.cs"));
+        Assert.IsTrue(Repo.IsBuildOutput("src/obj/A.cs"));
+        Assert.IsTrue(Repo.IsBuildOutput(".git/config"));
+        Assert.IsFalse(Repo.IsBuildOutput("src/binaries/A.cs"));
+        Assert.IsFalse(Repo.IsBuildOutput("src/Objects/A.cs"));
     }
 
     /// <summary>
-    /// Guarantees the check needs a separator before the directory name, which is why it is only ever handed
-    /// the absolute paths the file enumeration produces — a repository-relative path would slip through.
+    /// Guarantees only the names below the repository root count, for the walk and for a file linked from outside
+    /// the root alike: a repository checked out under a directory called artifacts would otherwise be reported as
+    /// an empty one, with nothing in the report to say so.
     /// </summary>
     [TestMethod]
-    public void TheCheckOnlyRecognisesRootedPaths()
+    public void ADirectoryAboveTheRootDoesNotHideTheRepository()
     {
-        Assert.IsFalse(Repo.IsBuildOutput("bin/Debug/A.cs"));
-        Assert.IsTrue(Repo.IsBuildOutput("/repo/bin/Debug/A.cs"));
+        var source = this._repo.Write("artifacts/repo/src/A.cs", "");
+        this._repo.Write("artifacts/repo/artifacts/B.cs", "");
+        var root = Path.Combine(this._repo.Root, "artifacts", "repo");
+
+        var scan = new RepoScan(root);
+
+        Assert.AreSequenceEqual([source], scan.Files(root, "*.cs").ToArray());
+        Assert.IsFalse(scan.IsExcluded(Path.Combine(this._repo.Root, "artifacts", "shared", "A.cs")));
+        Assert.IsTrue(scan.IsExcluded(Path.Combine(this._repo.Root, "artifacts", "shared", "obj", "A.cs")));
     }
 
     /// <summary>

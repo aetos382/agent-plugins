@@ -78,7 +78,7 @@ jobs:
       - name: "Run the helper tool"
         run: >-
           dotnet ../../plugins/roslyn-analyzer/tools/helper.cs --
-          add-diagnostic find-conventions --path "${GITHUB_WORKSPACE}" --summary > /dev/null
+          add-diagnostic inspect --path "${GITHUB_WORKSPACE}" > /dev/null
 
   # Lints this repository's workflows and the workflow templates that plugins ship. actionlint also
   # runs ShellCheck, which its image includes, on the Bash embedded in run steps; the shellcheck job

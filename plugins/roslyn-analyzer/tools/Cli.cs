@@ -11,13 +11,18 @@ internal static class Cli
 {
     public static int Run(string[] args)
     {
+        return Run(CreateRootCommand(), args);
+    }
+
+    internal static int Run(RootCommand root, string[] args)
+    {
         // No arguments at all is someone looking for the command list, not a mistake worth reporting.
         if (args.Length == 0)
         {
             args = ["--help"];
         }
 
-        var parse = CreateRootCommand().Parse(args);
+        var parse = root.Parse(args);
         if (parse.Errors.Count > 0)
         {
             return Json.Fail(string.Join(" ", parse.Errors.Select(e => e.Message)),

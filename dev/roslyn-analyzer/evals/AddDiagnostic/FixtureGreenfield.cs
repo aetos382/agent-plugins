@@ -5,12 +5,12 @@ internal static partial class AddDiagnosticFixtures
     /// <summary>
     /// An analyzer project with nothing in it yet: no IDs file, no categories class, no descriptor to follow, no
     /// resx, no release tracking files, no documentation. Every "when it is missing, create it" branch of the
-    /// workflow runs here, and Step 4 has to ask for the prefix and for where the strings live.
+    /// workflow runs here, and Step 3 has to settle on the prefix. The package that generates the resource class is
+    /// the one thing the layout expects to be there already.
     /// </summary>
     private static Fixture Greenfield()
     {
         var files = Common();
-
 
         // lang=xml
         files["src/Fabrikam.Analyzers/Fabrikam.Analyzers.csproj"] = """
@@ -26,6 +26,7 @@ internal static partial class AddDiagnosticFixtures
               <ItemGroup>
                 <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" PrivateAssets="all" />
                 <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" Version="5.9.0" PrivateAssets="all" />
+                <PackageReference Include="Microsoft.CodeAnalysis.ResxSourceGenerator" Version="5.0.0-1.25277.114" PrivateAssets="all" />
               </ItemGroup>
 
             </Project>

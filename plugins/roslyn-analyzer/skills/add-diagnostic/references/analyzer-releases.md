@@ -11,9 +11,7 @@ It reads two additional files next to the analyzer project and reports RS2000 fo
 | `AnalyzerReleases.Unshipped.md` | Rules added, changed, or removed since the last release | This skill (append new rules) |
 | `AnalyzerReleases.Shipped.md` | History of every released version | Release process only (moves Unshipped content under a `## Release x.y` heading) |
 
-One pair per **analyzer assembly** (project), placed in the project directory.
-A code-fix project has none.
-A source generator project that reports diagnostics has its own pair.
+One pair per project that has diagnostics, in the project directory.
 
 ## Format
 
@@ -31,12 +29,11 @@ CTS2002 | Usage | Warning | Forward the CancellationToken parameter to awaited c
 - Lines starting with `;` are comments.
 - Section headings are exactly `### New Rules`, `### Removed Rules`, `### Changed Rules`.
 - The table header row and separator row are required; column order is fixed.
-- `Rule ID` is the value (`CTS2002`), `Category` and `Severity` must match the descriptor's `category` string and `defaultSeverity` name (`Error`, `Warning`, `Info`, `Hidden`).
-  A mismatch triggers RS2001 / RS2003.
+- `Rule ID` is the value (`CTS2002`), `Category` and `Severity` must match the descriptor's `category` string and `defaultSeverity` name (`Error`, `Warning`, `Info`, `Hidden`), except that a rule with `isEnabledByDefault: false` has `Disabled` as its `Severity`, whatever its `defaultSeverity`.
+  A mismatch triggers RS2001.
 - **Notes**: a short plain-language sentence describing what the rule enforces (this repository's convention).
   Not the analyzer class name, not the title verbatim.
   Keep it on one line and avoid `|`.
-- Disabled-by-default rules are still listed; nothing in the table marks them.
 
 `### Changed Rules` (for reference; not written by this skill):
 
@@ -50,7 +47,7 @@ CTS1001 | Design | Warning | Design | Info | Promoted after stabilizing
 
 ## Adding a rule
 
-1. Locate `AnalyzerReleases.Unshipped.md` in the project that owns the descriptor (`find-conventions` → `analyzerReleases[].unshipped`).
+1. Locate `AnalyzerReleases.Unshipped.md` in the target project, the one that owns the descriptor (`inspect` → `projects[].analyzerReleases`).
 2. If the `### New Rules` section exists, append one row after the last row of its table, keeping rows sorted by Rule ID when the existing rows are sorted.
 3. If the section is missing (file only has the comment header), add a blank line, the heading, a blank line, the two header rows, and the new row.
 4. If the file is missing, create **both** files:
@@ -59,9 +56,9 @@ CTS1001 | Design | Warning | Design | Info | Promoted after stabilizing
      Do not add `<AdditionalFiles>` items for them.
      `Microsoft.CodeAnalysis.Analyzers` contributes both items from its own targets, conditioned on the files existing in the project directory, so their absence from the project file means nothing; adding the items by hand duplicates what the package already contributes.
 
-Whether tracking actually runs is only observable, never inferable: build once while the descriptor exists and its row does not, and look for RS2000 (SKILL.md 6e).
+Whether tracking actually runs is only observable, never inferable: build once while the descriptor exists and its row does not, and look for RS2000 (SKILL.md, Step 5).
 A clean build proves nothing, because a tracking analyzer that never loads also produces one.
-If RS2000 does not appear, reference `Microsoft.CodeAnalysis.Analyzers` directly with `PrivateAssets="all"`.
+If neither RS2000 nor RS2008 appears, tell the user that the project has to reference `Microsoft.CodeAnalysis.Analyzers`, and stop.
 
 Use CRLF or LF to match the existing file.
 End the file with a single newline.
@@ -76,22 +73,22 @@ Do not add suppression IDs to either file.
 | Rule | Trigger | Fix |
 |------|---------|-----|
 | RS2000 | Descriptor ID missing from both files | Add the row to Unshipped. |
-| RS2001 | Category or severity in the table differs from the descriptor | Correct the row. |
-| RS2002 | Rule listed in the files but no descriptor uses it | Remove the row (or the rule was renamed by mistake). |
-| RS2003 | Rule listed twice | Remove the duplicate. |
-| RS2004 | Table row malformed | Fix the row (four columns for New Rules). |
-| RS2005 | Section heading malformed | Use the exact heading text. |
-| RS2006 | Release heading malformed in Shipped | `## Release x.y` |
-| RS2007 | Unshipped file contains a release heading | Move it to Shipped. |
+| RS2001 | Category or severity in the latest entry for the rule differs from the descriptor | Correct the row when it is in Unshipped. When it is in Shipped, leave it and add a `### Changed Rules` row to Unshipped, or revert the descriptor. |
+| RS2002 | Rule listed in Unshipped but no analyzer supports it | Remove the row, or restore the ID if it was renamed by mistake. |
+| RS2003 | Rule listed in Shipped but no analyzer supports it any more | Add a `### Removed Rules` row to Unshipped, or restore the ID. Never delete the row from Shipped: it is the record of a release. |
+| RS2004 | Rule listed under `### Removed Rules` but an analyzer still supports it | Remove that row, or finish removing the rule. |
+| RS2005 | Rule listed twice in the same release | Remove the duplicate. |
+| RS2006 | Rule listed again, unchanged, in a later release | Remove the row from Unshipped. |
+| RS2007 | Row or heading malformed, including a release heading in Unshipped | Fix what the message quotes: four columns for New Rules, the exact section heading, `## Release x.y` in Shipped only. |
 | RS2008 | No release-tracking files found | Create the pair. |
 
 ## Proving that tracking runs
 
-SKILL.md 6e builds the analyzer project **before** adding the row, which looks backwards and is not.
-The descriptor written in 6c exists by then with no row to match it, so a release-tracking analyzer that is actually running reports **RS2000** for the new ID, or **RS2008** ("enable analyzer release tracking") when the release files do not exist yet.
+SKILL.md, Step 5 builds the analyzer project **before** adding the row, which looks backwards and is not.
+The descriptor written before it exists by then with no row to match it, so a release-tracking analyzer that is actually running reports **RS2000** for the new ID, or **RS2008** ("enable analyzer release tracking") when the release files do not exist yet.
 Either one proves tracking runs, at the cost of one build and with no file to restore.
 A clean build after the row is added proves nothing: it is equally consistent with the analyzer never having run.
 
-When neither appears, the package is missing: add `Microsoft.CodeAnalysis.Analyzers` with `PrivateAssets="all"` and build again.
+When neither appears, the project does not get `Microsoft.CodeAnalysis.Analyzers`, which `Microsoft.CodeAnalysis.CSharp` normally brings along. Adding it is up to the user: stop and report it.
 Do **not** add `<AdditionalFiles>` items for the release files: the package registers them itself, and their absence from the project file is not a defect.
-The registration is conditioned on the files being in the project directory at evaluation time, which is why a pair created in 6e is picked up by the next build without the project file changing — and why a pair placed in a subdirectory is not picked up at all.
+The registration is conditioned on the files being in the project directory at evaluation time, which is why a pair created in that step is picked up by the next build without the project file changing — and why a pair placed in a subdirectory is not picked up at all.

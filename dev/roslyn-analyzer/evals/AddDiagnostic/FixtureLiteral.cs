@@ -3,10 +3,8 @@ namespace Aetos.RoslynAnalyzer.Evals.AddDiagnostic;
 internal static partial class AddDiagnosticFixtures
 {
     /// <summary>
-    /// A repository whose descriptors pass literal strings and that has no resx anywhere, no documentation
-    /// directory, and no suppressions yet. The literal route is the one the neighbouring descriptors decide, so
-    /// 6d has nothing to do; the band mapping is deliberately not the conventional one, so a workflow that
-    /// assumes "Usage is band 2" allocates the wrong number.
+    /// A repository that has the layout in every respect but one: its descriptors pass literal strings. The helper
+    /// tool does not read descriptors, so the skill has to notice while reading the code, and then stop.
     /// </summary>
     private static Fixture Literal()
     {
@@ -26,6 +24,7 @@ internal static partial class AddDiagnosticFixtures
               <ItemGroup>
                 <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" PrivateAssets="all" />
                 <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" Version="5.9.0" PrivateAssets="all" />
+                <PackageReference Include="Microsoft.CodeAnalysis.ResxSourceGenerator" Version="5.0.0-1.25277.114" PrivateAssets="all" />
               </ItemGroup>
 
             </Project>

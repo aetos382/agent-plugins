@@ -1,8 +1,6 @@
 using System;
 using System.IO;
 
-using Aetos.RoslynAnalyzer.Tools.AddDiagnostic;
-
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Aetos.RoslynAnalyzer.Tools.Tests;
@@ -31,13 +29,6 @@ internal sealed class TempRepository : IDisposable
         Directory.CreateDirectory(Path.GetDirectoryName(full)!);
         File.WriteAllText(full, content);
         return full;
-    }
-
-    /// <summary>Writes the add-diagnostic settings file and reads it back.</summary>
-    public Config WriteConfig(string content)
-    {
-        this.Write(Config.RelativePath, content);
-        return new Config(this.Root);
     }
 
     public void Dispose()

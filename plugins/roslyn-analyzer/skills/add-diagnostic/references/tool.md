@@ -7,7 +7,7 @@ SKILL.md carries the invocation; this file carries the rest.
 
 `tools/helper.cs`, in the plugin's own directory, is a file-based C# app: `dotnet` compiles it on the first run and reuses the result afterwards.
 It ships with these documents, so the two are always the same version.
-It is what the workflow's correctness rests on: convention detection, ID allocation and resx insertion are all "get this exactly right or corrupt the repository" work.
+It is what the workflow's correctness rests on: checking the layout, ID allocation and resx insertion are all "get this exactly right or corrupt the repository" work.
 Do not reimplement a subcommand inline when it fails, and do not edit the files under `tools/` to get past an error.
 
 ## Spelling the command line
@@ -16,7 +16,7 @@ Keep the `--`: without it, `dotnet` claims `--help` and the other options it kno
 Everything after `--` is passed through untouched.
 The tool carries one command group per skill, so `add-diagnostic` always comes before the subcommand; the `helper` function in SKILL.md already passes it.
 
-Only `--doc` is repository-relative, because it becomes part of a URL; everything else is an absolute path.
+Every path passed to a command is absolute.
 
 Run the first call on its own.
 Two first calls at the same time compile into the same directory, and a warning from the one that had to wait can land on stdout ahead of the JSON.
@@ -24,8 +24,7 @@ Once one call has finished, any number can run side by side.
 
 ## Where to run it
 
-**Run it from the scratchpad**, not from anywhere inside the target repository.
-Create it once and keep its absolute path in the run's notes, because the variable holding it does not survive to the next call either, and an empty one turns `cd` into a no-op that leaves the tool running wherever the previous call stopped.
+**Run it from the scratch directory**, not from anywhere inside the target repository; the `helper` function changes to it for the call alone.
 `dotnet` resolves its SDK from the first `global.json` found in the working directory **or any ancestor of it**, so a pin at the repository root applies just as much when the working directory is several folders below it, and a pinned version that is not installed fails outright with "A compatible .NET SDK was not found".
 Every subcommand takes the repository path as an argument for this reason.
 The constraint applies only to the tool; build the analyzer project itself from the repository, where its pinned SDK is the correct one.
@@ -33,7 +32,7 @@ The constraint applies only to the tool; build the analyzer project itself from 
 ## Two switches every dotnet command needs
 
 Pass `-nodeReuse:false` to every `dotnet build` or `dotnet msbuild` the workflow runs, so no MSBuild worker process outlives it holding file locks.
-`find-conventions` already does this internally.
+`inspect` already does this internally.
 The switch is spelled `-nodeReuse:false` or `-nr:false`; `/node-reuse:false` is rejected with MSB1001.
 
 Export `DOTNET_CLI_UI_LANGUAGE=en` and `VSLANG=1033` at the top of **every** call that runs `dotnet`, not once at the start: each Bash call is a fresh shell that keeps the working directory and nothing else, so an export made in an earlier call is gone by the next one.
@@ -43,19 +42,18 @@ The first covers the CLI, the second the MSBuild engine and the compilers it sta
 ## What the output promises
 
 Every subcommand prints JSON on stdout, including for expected failures (`{"error": ..., "hint": ...}` with exit code 1) and for a mistyped command line, so read the output rather than guessing what it would return.
-Paths in that JSON are repository-relative, so prefix the repository root before passing one back to a command or opening it; only `--doc` takes a relative path.
+Paths in that JSON are relative to the repository root, except in the report of `add-resx-entries`; prefix the root before passing one back to a command, all of which take absolute paths.
 Exit code 2 is a bug in the tool rather than a bad argument: the same two fields plus `"unexpected": true`, `exception` and `stackTrace`.
 Report it and stop; re-running the same command will not help.
 
-Exit code 0 is not a promise that the command saw everything it looked for.
-`find-conventions` carries `rootDetected` and `rootError` for a repository it could not identify, and `scanErrors` for the directories it could not read; a field is null when nothing was found **or** when what would have been found was in one of those directories, and only these say which.
-A command that reports per file — `add-resx-entries` — says the same thing per entry in `problems`, with exit code 1.
+Directories that hold a Claude Code plugin are skipped, and `inspect` lists them under `excludedPluginDirectories`: the examples of a plugin look like definition files.
+The tool also skips directories named `bin`, `obj`, `artifacts`, `TestResults`, `node_modules`, `.git` and `.vs`; only names below the repository root count, so where the repository is checked out makes no difference.
 
 ## When the SDK is too old
 
 The tool needs the .NET SDK 10.0.300 or later, and an older one fails before anything is compiled, so the failure carries no `NU####` code and none of the rows below apply.
 It arrives as `error: Unrecognized directive 'include'` on 10.0.1xx and 10.0.2xx, and as a complaint about `helper.cs` itself on an SDK before 10, which cannot run a `.cs` file at all.
-"A compatible .NET SDK was not found" is a different case: a `global.json` above the working directory pins a version that is not installed, so the call was not made from the scratchpad. Make it from there.
+"A compatible .NET SDK was not found" is a different case: a `global.json` above the working directory pins a version that is not installed, so the call was not made from the scratch directory. Make it from there.
 Otherwise report it with `dotnet --version` and stop: it is the machine that is short of a prerequisite, not the repository.
 
 ## When a package will not resolve

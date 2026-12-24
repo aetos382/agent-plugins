@@ -14,7 +14,7 @@ public sealed class TestClassSuppressor : DiagnosticSuppressor
     private static readonly SuppressionDescriptor TestClassesMayBePublic = new(
         id: SuppressionIds.TestClassesMayBePublic,
         suppressedDiagnosticId: "CA1515",
-        justification: Resources.Localizable.TestClassesMayBePublicJustification);
+        justification: new LocalizableResourceString(nameof(Resources.TestClassesMayBePublicJustification), Resources.ResourceManager, typeof(Resources)));
 
     public override ImmutableArray<SuppressionDescriptor> SupportedSuppressions { get; } =
         ImmutableArray.Create(TestClassesMayBePublic);

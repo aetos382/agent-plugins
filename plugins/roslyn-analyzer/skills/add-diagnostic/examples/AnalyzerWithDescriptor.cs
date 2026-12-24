@@ -12,29 +12,27 @@ namespace Contoso.Analyzers;
 public sealed class DisposableFieldAnalyzer : DiagnosticAnalyzer
 {
     // One descriptor per diagnostic, named after the ID constant.
-    // Title/Message/Description come from Resources.resx ({Name}Title, {Name}Message, {Name}Description)
-    // through the nested Resources.Localizable class (see examples/Resources.Roslyn.cs). Without that partial,
-    // use new LocalizableResourceString(nameof(Resources.XxxTitle), Resources.ResourceManager, typeof(Resources)).
+    // Title, message and description come from Resources.resx: {Name}Title, {Name}Message, {Name}Description.
     private static readonly DiagnosticDescriptor DisposableFieldShouldBeDisposed = new(
         id: DiagnosticIds.DisposableFieldShouldBeDisposed,
-        title: Resources.Localizable.DisposableFieldShouldBeDisposedTitle,
-        messageFormat: Resources.Localizable.DisposableFieldShouldBeDisposedMessage,
+        title: new LocalizableResourceString(nameof(Resources.DisposableFieldShouldBeDisposedTitle), Resources.ResourceManager, typeof(Resources)),
+        messageFormat: new LocalizableResourceString(nameof(Resources.DisposableFieldShouldBeDisposedMessage), Resources.ResourceManager, typeof(Resources)),
         category: DiagnosticCategories.Design,
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: Resources.Localizable.DisposableFieldShouldBeDisposedDescription,
+        description: new LocalizableResourceString(nameof(Resources.DisposableFieldShouldBeDisposedDescription), Resources.ResourceManager, typeof(Resources)),
         helpLinkUri: "https://github.com/contoso/analyzers/blob/main/docs/rules/CTS1001.md");
 
     // A diagnostic reported from a compilation-end action must carry the CompilationEnd tag (RS1037).
     // Omit customTags entirely when nothing is required.
     private static readonly DiagnosticDescriptor AbstractTypeShouldNotHavePublicConstructor = new(
         id: DiagnosticIds.AbstractTypeShouldNotHavePublicConstructor,
-        title: Resources.Localizable.AbstractTypeShouldNotHavePublicConstructorTitle,
-        messageFormat: Resources.Localizable.AbstractTypeShouldNotHavePublicConstructorMessage,
+        title: new LocalizableResourceString(nameof(Resources.AbstractTypeShouldNotHavePublicConstructorTitle), Resources.ResourceManager, typeof(Resources)),
+        messageFormat: new LocalizableResourceString(nameof(Resources.AbstractTypeShouldNotHavePublicConstructorMessage), Resources.ResourceManager, typeof(Resources)),
         category: DiagnosticCategories.Design,
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
-        description: Resources.Localizable.AbstractTypeShouldNotHavePublicConstructorDescription,
+        description: new LocalizableResourceString(nameof(Resources.AbstractTypeShouldNotHavePublicConstructorDescription), Resources.ResourceManager, typeof(Resources)),
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 
     // ImmutableArray.Create is the portable form. A collection expression needs both LangVersion 12+ and a

@@ -38,7 +38,7 @@ internal static class Skills
             "add-diagnostic",
             "AddDiagnostic",
             AddDiagnosticFixtures.All,
-            ["add-diagnostic", "find-conventions", "--path", "{repo}", "--summary"]),
+            ["add-diagnostic", "inspect", "--path", "{repo}"]),
     };
 
     public static SkillEvals Get(string name) =>

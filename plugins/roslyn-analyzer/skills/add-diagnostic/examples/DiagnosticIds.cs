@@ -4,7 +4,7 @@ namespace Contoso.Analyzers;
 /// Diagnostic IDs reported by the Contoso analyzers and source generators.
 /// </summary>
 /// <remarks>
-/// Prefix: CTS. The leading digit of the number is the category band; each band is listed
+/// Prefix: CTS. The leading digits of the number are the category number; each category is listed
 /// under its own comment header and kept sorted by number. Never reuse a number that has shipped.
 /// </remarks>
 public static class DiagnosticIds

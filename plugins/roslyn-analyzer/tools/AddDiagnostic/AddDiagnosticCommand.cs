@@ -9,9 +9,9 @@ internal static class AddDiagnosticCommand
     {
         var command = new Command(
             "add-diagnostic",
-            "Helpers for the add-diagnostic skill: repository convention detection, ID allocation, "
+            "Helpers for the add-diagnostic skill: layout check, ID allocation, "
             + "ordered resx insertion, and documentation URL resolution.");
-        command.Subcommands.Add(FindConventionsCommand.Create());
+        command.Subcommands.Add(InspectCommand.Create());
         command.Subcommands.Add(NextIdCommand.Create());
         command.Subcommands.Add(AddResxEntriesCommand.Create());
         command.Subcommands.Add(DocUrlCommand.Create());

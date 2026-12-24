@@ -68,10 +68,10 @@ allowed-tools: <only the tools the skill actually uses>
     "<name>",
     "<Directory>",
     <Directory>Fixtures.All,
-    ["<name>", "<scan subcommand>", "--path", "{repo}", "--summary"]),
+    ["<name>", "<scan subcommand>", "--path", "{repo}"]),
 ```
 
-最後の引数は、リポジトリの状態を構造化して読み取るツールのコマンドで、`json*` と `noLeftovers` のアサーションがその結果を読む。
+最後の引数は、リポジトリの状態を構造化して読み取るツールのコマンドで、`json*` のアサーションと、パターンの `{name:…}` がその結果を読む。
 そうしたコマンドが無いスキルでは `null` を渡す。その場合、evals はファイルだけを見て判定する。
 
 ## 5. 確かめる

@@ -1,4 +1,5 @@
 using System;
+using System.CommandLine;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
@@ -77,7 +78,7 @@ public sealed class CommandLineTests(TestContext testContext) : IDisposable
 
         Assert.AreEqual(1, exitCode);
         var json = JsonNode.Parse(output)!.AsObject();
-        Assert.Contains("--ids-file", json["error"]!.ToString());
+        Assert.Contains("--path", json["error"]!.ToString());
         Assert.IsNotNull(json["hint"]);
     }
 
@@ -85,7 +86,7 @@ public sealed class CommandLineTests(TestContext testContext) : IDisposable
     [TestMethod]
     public void AnUnknownOptionIsReportedAsJson()
     {
-        var (exitCode, output) = Run("add-diagnostic", "doc-url", "--doc", "docs/rules/ABC1001.md", "--bogus");
+        var (exitCode, output) = Run("add-diagnostic", "doc-url", "--path", this._repo.Root, "--id", "ABC1001", "--bogus");
 
         Assert.AreEqual(1, exitCode);
         Assert.Contains("--bogus", JsonNode.Parse(output)!["error"]!.ToString());
@@ -99,43 +100,16 @@ public sealed class CommandLineTests(TestContext testContext) : IDisposable
     [TestMethod]
     public void ABugInTheToolIsReportedAsJsonWithItsOwnExitCode()
     {
-        var file = this._repo.Write("DiagnosticIds.cs",
-            """
-            internal static class DiagnosticIds
-            {
-                public const string DisposableField = "ABC1001";
-            }
-            """);
+        var broken = new Command("broken");
+        broken.SetAction(int (_) => throw new InvalidOperationException("a bug"));
 
-        // A negative digit count is not validated anywhere, so it reaches the formatting and throws.
-        var (exitCode, output) = Run("add-diagnostic", "next-id", "--ids-file", file, "--digits", "-1");
+        var (exitCode, output) = Tool.Run(new RootCommand { broken }, ["broken"]);
 
         Assert.AreEqual(2, exitCode, output);
         var json = JsonNode.Parse(output)!.AsObject();
         Assert.IsTrue(json["unexpected"]!.GetValue<bool>());
         Assert.IsNotNull(json["error"]);
         Assert.IsNotNull(json["stackTrace"]);
-    }
-
-    /// <summary>
-    /// Guarantees entries JSON the caller got wrong is reported as a rejected request rather than as a bug in the
-    /// tool: the JSON is the agent's own, so re-writing it is exactly what fixes the run.
-    /// </summary>
-    [TestMethod]
-    public void MalformedEntriesJsonIsARejectedRequestAndNotABug()
-    {
-        var resx = this._repo.Write("Resources.resx",
-            """
-            <?xml version="1.0" encoding="utf-8"?>
-            <root />
-            """);
-
-        var (exitCode, output) = Run("add-diagnostic", "add-resx-entries", "--resx", resx, "--entries", "[{ name: ");
-
-        Assert.AreEqual(1, exitCode, output);
-        var json = JsonNode.Parse(output)!.AsObject();
-        Assert.Contains("--entries", json["error"]!.ToString());
-        Assert.IsNull(json["unexpected"]);
     }
 
     /// <summary>
@@ -161,40 +135,7 @@ public sealed class CommandLineTests(TestContext testContext) : IDisposable
         var (exitCode, output) = Run("add-diagnostic");
 
         Assert.AreEqual(0, exitCode);
-        Assert.Contains("find-conventions", output);
-    }
-
-    /// <summary>
-    /// Guarantees --resx takes several files both ways SKILL.md may write them — repeated options and a
-    /// comma-separated list — since every culture file has to be updated in one run.
-    /// </summary>
-    [TestMethod]
-    public void RepeatedAndCommaSeparatedResxOptionsAreBothAccepted()
-    {
-        const string Empty = """
-            <?xml version="1.0" encoding="utf-8"?>
-            <root>
-              <resheader name="version">
-                <value>2.0</value>
-              </resheader>
-            </root>
-            """;
-        var en = this._repo.Write("Resources.resx", Empty);
-        var ja = this._repo.Write("Resources.ja.resx", Empty);
-        var de = this._repo.Write("Resources.de.resx", Empty);
-
-        var (exitCode, output) = Run(
-            "add-diagnostic", "add-resx-entries", "--resx", $"{en},{ja}", "--resx", de,
-            "--entries",
-            /*lang=json,strict*/ """[{ "name": "ABC1001Title", "value": "Title" }]""");
-
-        Assert.AreEqual(0, exitCode);
-        var report = JsonNode.Parse(output)!.AsArray();
-        Assert.AreSequenceEqual([en, ja, de], report.Select(r => r!["file"]!.ToString()).ToArray());
-        foreach (var file in new[] { en, ja, de })
-        {
-            Assert.Contains("ABC1001Title", File.ReadAllText(file));
-        }
+        Assert.Contains("inspect", output);
     }
 
     /// <summary>
@@ -206,7 +147,7 @@ public sealed class CommandLineTests(TestContext testContext) : IDisposable
     {
         var missing = Path.Combine(this._repo.Root, "Nowhere.resx");
 
-        var (exitCode, output) = Run("add-diagnostic", "add-resx-entries", "--resx", missing, "--validate-only");
+        var (exitCode, output) = Run("add-diagnostic", "add-resx-entries", "--resx", missing, "--entries", missing);
 
         Assert.AreEqual(1, exitCode);
         Assert.Contains(missing, JsonNode.Parse(output)!["error"]!.ToString());

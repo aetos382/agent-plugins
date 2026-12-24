@@ -16,40 +16,46 @@ public sealed class EvalHarnessTests
     {
         ["diagnosticIds"] = new JsonObject
         {
-            ["ids"] = new JsonArray(
-                new JsonObject { ["name"] = "TaskShouldBeAwaited", ["value"] = "ACM2001" },
-                new JsonObject { ["name"] = "AsyncSuffixedMethodShouldReturnTask", ["value"] = "ACM3001" }),
+            ["ids"] = new JsonObject
+            {
+                ["TaskShouldBeAwaited"] = "ACM2001",
+                ["AsyncSuffixedMethodShouldReturnTask"] = "ACM3001",
+            },
         },
         ["suppressionIds"] = new JsonObject
         {
-            ["ids"] = new JsonArray(
-                new JsonObject { ["name"] = "TestClassesMayBePublic", ["value"] = "ACMS0001" }),
+            ["ids"] = new JsonObject { ["TestClassesMayBePublic"] = "ACMS0001" },
         },
+        ["projects"] = new JsonArray(
+            new JsonObject { ["name"] = "Acme.Analyzers" },
+            new JsonObject { ["name"] = "Acme.Generators" }),
     };
 
     private static GradingContext Context() => new("run", "repo", Scan, []);
 
     /// <summary>
-    /// Guarantees a path ending in <c>[]</c> walks into every element of the array it names, since that is how
-    /// every assertion about the set of IDs a scan reported is written.
+    /// Guarantees a path segment ending in <c>[]</c> walks into every element of the array it names, and into
+    /// every value of the object it names, which is how the scan reports the IDs.
     /// </summary>
     [TestMethod]
-    public void ADottedPathExpandsTheArrayASegmentNames()
+    public void ADottedPathExpandsTheArrayOrObjectASegmentNames()
     {
-        var values = Assertions.Select(Scan, "diagnosticIds.ids[].value").Select(n => n!.ToString()).ToList();
-
+        var values = Assertions.Select(Scan, "diagnosticIds.ids[]").Select(n => n!.ToString()).ToList();
         Assert.AreSequenceEqual(["ACM2001", "ACM3001"], values);
+
+        var projects = Assertions.Select(Scan, "projects[].name").Select(n => n!.ToString()).ToList();
+        Assert.AreSequenceEqual(["Acme.Analyzers", "Acme.Generators"], projects);
     }
 
     /// <summary>
     /// Guarantees a path through something the scan did not report yields nothing rather than throwing, because
-    /// a greenfield fixture legitimately has no diagnosticIds at all and a count of zero is the assertion.
+    /// a scan of a greenfield fixture reports null for diagnosticIds and a count of zero is the assertion.
     /// </summary>
     [TestMethod]
     public void APathThroughAMissingNodeYieldsNothing()
     {
         Assert.IsEmpty(Assertions.Select(Scan, "docs.ruleDocs[].path"));
-        Assert.IsEmpty(Assertions.Select(new JsonObject(), "diagnosticIds.ids[]"));
+        Assert.IsEmpty(Assertions.Select(new JsonObject { ["diagnosticIds"] = null }, "diagnosticIds.ids[]"));
     }
 
     /// <summary>

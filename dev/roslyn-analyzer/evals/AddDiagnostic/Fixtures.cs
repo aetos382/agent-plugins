@@ -1,7 +1,7 @@
 // The repositories the add-diagnostic evals run against.
 //
-// They are generated rather than committed as real projects: every eval needs a repository in a different state
-// (resx or literals, docs or none, an existing prefix or none at all), and the agent edits them destructively.
+// They are generated rather than committed as real projects: the evals need repositories in different states
+// (full, empty, or off the layout), and the agent edits them destructively.
 // Generating means each run starts from a state no earlier run can have touched.
 
 using System;
@@ -20,9 +20,9 @@ internal static partial class AddDiagnosticFixtures
         ["literal"] = Literal,
     };
 
-    // Shared by all three: a .gitignore so the agent's builds stay out of git status, a NuGet.config that ignores
+    // Shared by all of them: a .gitignore so the agent's builds stay out of git status, a NuGet.config that ignores
     // whatever the machine has configured, and a Directory.Build.props that both cuts off inheritance from any
-    // parent directory and turns on the analyzer settings Step 7 of the skill expects to face.
+    // parent directory and turns on the analyzer settings Step 6 of the skill expects to face.
     private static Dictionary<string, string> Common() => new()
     {
         [".gitignore"] = """

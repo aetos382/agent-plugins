@@ -88,9 +88,9 @@ internal static class MsBuild
     // Properties and items the workflow reads. Requesting at least one item keeps the output JSON, which a
     // single -getProperty would not be.
     private static readonly string[] Properties =
-        ["NeutralLanguage", "LangVersion", "TargetFramework", "TargetFrameworks", "IsTestProject", "UsingMSTestSdk"];
+        ["NeutralLanguage", "RootNamespace", "IsTestProject", "UsingMSTestSdk"];
     private static readonly string[] Items =
-        ["PackageReference", "ProjectReference", "Compile", "EmbeddedResource", "AssemblyAttribute"];
+        ["PackageReference"];
 
     /// <summary>
     /// Evaluates every project in parallel. The working directory is left alone: it is the caller's
