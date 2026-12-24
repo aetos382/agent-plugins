@@ -26,7 +26,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7.0.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: lts/*
 
@@ -56,7 +56,7 @@ jobs:
 
       # Pinned to an exact patch version so CI never floats onto a newer SDK on its own.
       - name: Setup .NET SDK
-        uses: actions/setup-dotnet@v6.0.0
+        uses: actions/setup-dotnet@v6.1.0
         with:
           dotnet-version: '11.0.101'
           cache: true
