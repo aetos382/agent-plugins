@@ -1,0 +1,25 @@
+<!-- The version lives in global.json's msbuild-sdks, where Dependabot can see it. -->
+<Project Sdk="MSTest.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <EnableMicrosoftTestingExtensionsGitHubActionsReport>true</EnableMicrosoftTestingExtensionsGitHubActionsReport>
+  </PropertyGroup>
+
+  <!-- The helper tool is a file-based app, which a project cannot reference, so its sources are compiled in here.
+       helper.cs is left out: it is the entry point, and holds nothing but the call to Cli.Run. -->
+  <ItemGroup>
+    <Compile Include="../../plugin/tools/**/*.cs" Exclude="../../plugin/tools/helper.cs" LinkBase="Tool" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.CommandLine" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+
+    <!-- https://github.com/dotnet/roslyn/issues/84099  -->
+    <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" />
+  </ItemGroup>
+
+</Project>

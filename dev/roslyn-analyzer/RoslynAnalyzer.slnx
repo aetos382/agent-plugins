@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/evals/">
+    <Project Path="evals/Aetos.RoslynSkills.Evals.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Aetos.RoslynSkills.Tools.Tests/Aetos.RoslynSkills.Tools.Tests.csproj" />
+    <Project Path="tests/Aetos.RoslynSkills.Evals.Tests/Aetos.RoslynSkills.Evals.Tests.csproj" />
+  </Folder>
+</Solution>

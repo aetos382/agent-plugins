@@ -1,0 +1,15 @@
+[
+  {
+    "name": "CancellationTokenShouldBeForwardedTitle",
+    "value": "Cancellation token should be forwarded"
+  },
+  {
+    "name": "CancellationTokenShouldBeForwardedMessage",
+    "value": "Forward the cancellation token '{0}' to the call to '{1}'",
+    "comment": "{0} is the cancellation token parameter name. {1} is the name of the method being called."
+  },
+  {
+    "name": "CancellationTokenShouldBeForwardedDescription",
+    "value": "Methods that receive a CancellationToken should pass it to the asynchronous calls they make so that cancellation propagates."
+  }
+]

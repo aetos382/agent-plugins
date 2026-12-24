@@ -1,0 +1,14 @@
+<Project>
+  <!-- The versions the helper tool runs against. The file is there because the tool ships without this one. -->
+  <Import Project="plugin/tools/Directory.Packages.props" />
+
+  <PropertyGroup>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+  <ItemGroup>
+    <GlobalPackageReference Include="Microsoft.CodeAnalysis.CSharp.CodeStyle" Version="5.9.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageVersion Include="Spectre.Console" Version="0.57.2" />
+  </ItemGroup>
+</Project>
