@@ -1,7 +1,7 @@
 # TODO
 
 メンテナー向けのメモ。
-配布物には入らない（パッケージに入るのは `plugin/` だけ）。
+配布物には入らない（利用者に届くのは `plugin/` だけ）。
 
 ## 層 2 — アナライザーをチェックするアナライザー
 
@@ -56,7 +56,7 @@ Learn に RS1xxx のページが無く、GitHub MCP サーバーも `gh search c
 
 これらを別プラグインに出す場合、ツール側に既に一般的な resx 部分がある。
 `AddResxEntriesCommand`、`Internal/ResxName.cs`、そして `FindConventionsCommand` の resx グループ検出の大半。
-重複させる、共有パッケージに切り出す、1 つのツールを両プラグインがピン留めする、のいずれか。未決。
+重複させる、共有パッケージに切り出す、1 つのツールを NuGet パッケージにして両プラグインから使う、のいずれか。未決。
 
 ## add-diagnostic が作る混在
 

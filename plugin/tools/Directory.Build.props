@@ -1,0 +1,29 @@
+<!--
+  A file-based app inherits Directory.Build.props from the directory of its .cs file upward, whatever the working
+  directory is. MSBuild stops at the first one it finds, so this file, and the two beside it, keep the build settings
+  of a repository the plugin is checked into from reaching the tool.
+-->
+<Project>
+  <PropertyGroup>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <CheckForOverflowUnderflow>true</CheckForOverflowUnderflow>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <!-- The same, for the .editorconfig and .globalconfig files above this directory. -->
+  <PropertyGroup>
+    <DiscoverEditorConfigFiles>false</DiscoverEditorConfigFiles>
+    <DiscoverGlobalAnalyzerConfigFiles>false</DiscoverGlobalAnalyzerConfigFiles>
+  </PropertyGroup>
+
+  <!--
+    The build prints its warnings on stdout, ahead of the JSON the skills parse, so it has to print none. The test
+    project compiles the same sources against the same packages, and reports what is switched off here.
+  -->
+  <PropertyGroup>
+    <WarningLevel>0</WarningLevel>
+    <RunAnalyzers>false</RunAnalyzers>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+</Project>

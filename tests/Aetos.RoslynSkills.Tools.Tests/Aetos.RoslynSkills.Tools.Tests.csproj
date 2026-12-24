@@ -8,8 +8,18 @@
     <EnableMicrosoftTestingExtensionsGitHubActionsReport>true</EnableMicrosoftTestingExtensionsGitHubActionsReport>
   </PropertyGroup>
 
+  <!-- The helper tool is a file-based app, which a project cannot reference, so its sources are compiled in here.
+       helper.cs is left out: it is the entry point, and holds nothing but the call to Cli.Run. -->
   <ItemGroup>
-    <ProjectReference Include="../../src/Aetos.RoslynSkills.Tools/Aetos.RoslynSkills.Tools.csproj" />
+    <Compile Include="../../plugin/tools/**/*.cs" Exclude="../../plugin/tools/helper.cs" LinkBase="Tool" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.CommandLine" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+
+    <!-- https://github.com/dotnet/roslyn/issues/84099  -->
+    <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" />
   </ItemGroup>
 
 </Project>

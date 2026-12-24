@@ -12,10 +12,10 @@ namespace Aetos.RoslynSkills.Tools.Tests;
 internal static partial class PluginSkill
 {
     /// <summary>
-    /// One command line, from the `$T &lt;subcommand&gt;` shorthand the documents define or from a spelled-out
-    /// `dotnet tool exec ... -- add-diagnostic &lt;subcommand&gt;`.
+    /// One command line, from the `helper &lt;subcommand&gt;` shell function the documents define or from a spelled-out
+    /// `dotnet .../helper.cs -- add-diagnostic &lt;subcommand&gt;`.
     /// </summary>
-    [GeneratedRegex(@"(?:\$T|-- add-diagnostic) +(?<command>[a-z][a-z-]*)(?<rest>[^\n]*)")]
+    [GeneratedRegex(@"(?:^helper|-- add-diagnostic) +(?<command>[a-z][a-z-]*)(?<rest>[^\n]*)", RegexOptions.Multiline)]
     private static partial Regex Invocation { get; }
 
     [GeneratedRegex(@"--[a-z][a-z-]*")]

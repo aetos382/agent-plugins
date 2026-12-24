@@ -24,7 +24,7 @@ evals/                       # Aetos.RoslynSkills.Evals, the harness, which know
 Only `evals.json` and the fixtures are a skill's own; everything else is shared.
 The harness is a normal project in the solution, so a break in it fails the build like anything else, and `tests/Aetos.RoslynSkills.Evals.Tests` covers the parts that decide whether an assertion passed — a bug there would not announce itself, since the run would simply report PASS.
 Adding a skill is a directory of the same shape plus one row in `Skills.cs`, naming the skill, the directory holding its evals, its fixtures and, optionally, the tool command that takes a structured reading of a repository for the `json*` assertions to work from.
-The skill's name is its directory under `plugin/skills/`, which is where the prompt points the agent and where the pinned tool version is read from; the directory here is named the way the rest of the C# is, so the two are separate fields rather than one.
+The skill's name is its directory under `plugin/skills/`, which is where the prompt points the agent; the directory here is named the way the rest of the C# is, so the two are separate fields rather than one.
 
 ## The loop
 

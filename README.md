@@ -12,10 +12,10 @@ The skill does not implement analysis logic, code fixes, or tests; it prepares e
 
 ## Prerequisites
 
-- .NET SDK 10.0 or later.
-  The skill's helpers live under the `add-diagnostic` command group of the [`Aetos.RoslynSkills.Tools`](https://www.nuget.org/packages/Aetos.RoslynSkills.Tools) .NET tool, which the skill runs from NuGet.org with `dotnet tool exec` at a pinned version, so nothing has to be installed on Windows, macOS, or Linux.
-  Not with `dnx`: that shorthand is a script, which Bash on Windows resolves only as `dnx.cmd`.
-  One package covers every skill in the plugin: a new skill adds a command group rather than another package.
+- .NET SDK 10.0.300 or later.
+  The skill's helpers are a file-based C# app, `plugin/tools/helper.cs`, which ships with the plugin and which the skill runs with `dotnet`, so nothing has to be installed on Windows, macOS, or Linux.
+  The first run restores a few packages from NuGet and compiles it; later runs reuse the result.
+  One tool covers every skill in the plugin: a new skill adds a command group rather than another tool.
   It runs from a temporary directory and takes repository paths as arguments, so a `global.json` at your repository root, which `dotnet` applies to every folder beneath it, cannot pin it to an SDK that is not installed.
 - `git` on `PATH` (used to derive the documentation URL from the `origin` remote).
   `gh` is used when available to look up the default branch.
@@ -91,28 +91,22 @@ See `plugin/skills/add-diagnostic/examples/add-diagnostic.md` for the full list.
 ```
 roslyn-skills/
 ├── .claude-plugin/   # the marketplace manifest that makes this repository installable
-├── .github/          # Dependabot, and the CI, draft-release and publish workflows
+├── .github/          # Dependabot, and the CI workflow
 ├── plugin/           # what an install delivers, and nothing else
-│   └── skills/       # one directory per skill, with its references and examples beside it
-├── src/              # the Aetos.RoslynSkills.Tools tool the skills invoke
+│   ├── skills/       # one directory per skill, with its references and examples beside it
+│   └── tools/        # the helper tool the skills run, as a file-based app
 ├── tests/            # unit tests for the tool
 └── evals/            # end-to-end evals: an agent holding a skill, against generated repositories
     └── AddDiagnostic/ # one directory per skill: its prompts and the repositories they run against
 ```
 
-`marketplace.json` names `plugin/` as the plugin's source, so an install copies that directory alone into the plugin cache; the tool and its tests never reach it.
+`marketplace.json` names `plugin/` as the plugin's source, so an install copies that directory alone into the plugin cache; the tests and the evals never reach it.
 The license is duplicated into `plugin/` because that copy is the only one an install carries.
 
 ## Releasing
 
-The skill pins the tool's exact version, so an install carries one number: the pins in `SKILL.md` and `references/*.md` and the `version` in `plugin/.claude-plugin/plugin.json` all name the version being released.
-The package version is not in the project file at all; `draft-release.yml` passes it to `dotnet pack`.
-
-`/release <version>` (the repository-local skill in `.claude/skills/release/`) rewrites those pins, commits them, and starts `draft-release.yml` at the same number.
-That workflow re-checks the pins and the manifest against its input, so a release whose skills would invoke a package it never built fails before it packs anything.
-It then tests, packs, runs the packed tool, pushes to GitHub Packages, and leaves a **draft** GitHub release.
-
-Publishing that draft is the last step, and a manual one: it triggers `publish.yml`, which pushes the release's assets to NuGet.org, where a version can never be replaced.
+There is nothing to build or publish: the marketplace serves the plugin from `main`.
+Raise `version` in `plugin/.claude-plugin/plugin.json` in the change that is to reach users, since an installed plugin is updated only when that number changes.
 
 ## Tests
 
@@ -120,7 +114,7 @@ Publishing that draft is the last step, and a manual one: it triggers `publish.y
 dotnet test tests/Aetos.RoslynSkills.Tools.Tests
 ```
 
-The test projects reference the project they cover and see its internals through `InternalsVisibleTo`.
+A file-based app cannot be referenced by a project, so the tool's tests compile its sources into their own.
 What is covered is the parsing the tool does on input it does not control: the settings file, the command line, the ID constants and band headers, and the file-shape detection that decides which directories are skipped.
 
 ## Evals

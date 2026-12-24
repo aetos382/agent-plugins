@@ -23,39 +23,43 @@ When it is empty, ask for it before anything else.
 
 ## The helper tool
 
-The four helpers live under the `add-diagnostic` command group of the `Aetos.RoslynSkills.Tools` .NET tool, run straight from NuGet.org without installing anything.
-It needs the .NET 10 SDK or later.
+The four helpers live under the `add-diagnostic` command group of `tools/helper.cs`, a file-based C# app that ships with this plugin.
+It needs the .NET SDK 10.0.300 or later.
 `find-conventions` runs `dotnet msbuild` once per project, in parallel, so project data comes from a real evaluation rather than from reading XML: custom `.props`/`.targets`, central package management and conditions are all resolved.
-Expect a second or two on a small repository, plus a few seconds on the first run while the tool package downloads.
+Expect a second or two on a small repository, plus several seconds on the first run, which restores the packages the tool uses from NuGet and compiles it.
 From Bash, where each call starts a fresh shell:
 
 ```bash
 # Preamble — repeat it at the top of every Bash call that runs the tool or a build.
-# The working directory survives between calls; variables and exports do not.
+# The working directory survives between calls; variables, functions and exports do not.
 export DOTNET_CLI_UI_LANGUAGE=en VSLANG=1033        # English output from every dotnet command
 S="/absolute/path/to/the/scratch/directory"         # created once: S="$(mktemp -d)"; echo "$S"
 R="/absolute/path/to/the/repository"
-T="dotnet tool exec Aetos.RoslynSkills.Tools@0.1.6 -- add-diagnostic"   # not dnx, keep the --
+P="${CLAUDE_PLUGIN_ROOT}"                           # the plugin, two directories above this skill's own
+helper() { dotnet "$P/tools/helper.cs" -- add-diagnostic "$@"; }    # keep the --
 cd "$S"                                             # never run the tool from inside $R
 
-$T find-conventions --path "$R" --summary > conventions.json    # then read that file
-$T next-id --ids-file "$R/src/X/DiagnosticIds.cs" --category Usage
-$T next-id --ids-file "$R/src/X/DiagnosticIds.cs" --prefix ABC --band 1     # fresh repository
-$T next-id --ids-file "$R/src/X/SuppressionIds.cs" --suppression
-$T add-resx-entries --ids-file "$R/src/X/DiagnosticIds.cs" --resx "$R/src/X/Resources.resx"    --entries entries.en.json
-$T add-resx-entries --ids-file "$R/src/X/DiagnosticIds.cs" --resx "$R/src/X/Resources.ja.resx" --entries entries.ja.json
-$T doc-url --doc docs/rules/ABC1001.md --path "$R"             # --doc stays repository-relative
+helper find-conventions --path "$R" --summary > conventions.json    # then read that file
+helper next-id --ids-file "$R/src/X/DiagnosticIds.cs" --category Usage
+helper next-id --ids-file "$R/src/X/DiagnosticIds.cs" --prefix ABC --band 1     # fresh repository
+helper next-id --ids-file "$R/src/X/SuppressionIds.cs" --suppression
+helper add-resx-entries --ids-file "$R/src/X/DiagnosticIds.cs" --resx "$R/src/X/Resources.resx"    --entries entries.en.json
+helper add-resx-entries --ids-file "$R/src/X/DiagnosticIds.cs" --resx "$R/src/X/Resources.ja.resx" --entries entries.ja.json
+helper doc-url --doc docs/rules/ABC1001.md --path "$R"             # --doc stays repository-relative
 ```
+
+When `P` still reads as an unexpanded variable name, this file was opened as a file rather than loaded as a skill: write out the absolute path of the plugin directory, two levels above the one holding this file.
+Run the first call, `find-conventions`, on its own rather than in parallel with another: it is the one that compiles the tool.
 
 Create the scratch directory once, at the start of the run, and keep its absolute path in the report of every step that writes there; `$S` has to be spelled out again in each later call, and an unset `$S` turns `cd "$S"` into a no-op that leaves the tool running inside the repository, which is exactly what the scratchpad exists to prevent.
 The same holds for the two exports: a `dotnet build` in a later call without them answers in the machine's language, and these documents name failures (MSB1001, CS0117, IDE0090, the `NU####` codes) in English only.
 
-Type the commands as written: the pin, the `--`, `dotnet` rather than `dnx`, absolute paths for everything but `--doc`, and the scratchpad as the working directory.
+Type the commands as written: the `--`, absolute paths for everything but `--doc`, and the scratchpad as the working directory.
 Add `-nodeReuse:false` to every `dotnet build` and `dotnet msbuild` the workflow runs, so no MSBuild worker outlives it holding file locks.
 Every subcommand prints JSON on stdout, failures included, so read what it printed rather than guessing what it would return.
 Its paths are **repository-relative** — `diagnosticIds.path`, `resx[].files`, `docs.directory` and the rest — so prefix `$R/` before passing any of them back to a command or opening it, since every argument but `--doc` is absolute.
 
-`references/tool.md` has the reasons behind each of those, and is the file to open when something goes wrong with the tool itself: a command line the tool rejects, exit code 2, an SDK too old to carry `dotnet tool exec`, or a package that will not resolve — the last of which has its own decision table, and neither of the last two is ever answered by lowering the pin.
+`references/tool.md` has the reasons behind each of those, and is the file to open when something goes wrong with the tool itself: a command line the tool rejects, exit code 2, an SDK too old to run it, or a package that will not resolve — the last of which has its own decision table.
 
 
 ## Workflow
@@ -300,7 +304,7 @@ When that regeneration is one of them, say that the build 6e and Step 7 both ski
 
 ### Reference files
 
-- **`references/tool.md`** — running the helper tool: how the command line has to be spelled, where it must run from, what its JSON promises, an SDK too old for `dotnet tool exec`, and the decision table for a package that will not resolve.
+- **`references/tool.md`** — running the helper tool: how the command line has to be spelled, where it must run from, what its JSON promises, an SDK too old to run it, and the decision table for a package that will not resolve.
 - **`references/id-conventions.md`** — naming rules, prefix and band scheme, IDs file layout, suppression IDs, and how real projects (StyleCop, xunit, Roslynator, Meziantou) share IDs with code-fix projects.
   It also carries what `next-id` answers with.
 - **`references/descriptors.md`** — DiagnosticDescriptor / SuppressionDescriptor patterns, literal and resx strings, text format rules (RS1031–RS1033), the severity spellings, `SupportedDiagnostics`, required `customTags`, source generator descriptors.
@@ -320,7 +324,7 @@ When that regeneration is one of them, say that the build 6e and Step 7 both ski
 
 ### Tool subcommands
 
-`dotnet tool exec Aetos.RoslynSkills.Tools@0.1.6 -- add-diagnostic <subcommand>`, see "The helper tool" above.
+`dotnet "$P/tools/helper.cs" -- add-diagnostic <subcommand>`, see "The helper tool" above.
 
 - **`find-conventions`** — repository convention detection (JSON).
 - **`next-id`** — next free ID in a category band or suppression sequence.

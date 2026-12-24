@@ -17,7 +17,7 @@ internal static class Tool
         Console.SetOut(buffer);
         try
         {
-            return (Program.Main(args), buffer.ToString());
+            return (Cli.Run(args), buffer.ToString());
         }
         finally
         {

@@ -14,9 +14,6 @@ namespace Aetos.RoslynSkills.Evals;
 /// agent is handed.</summary>
 internal static partial class Harness
 {
-    [GeneratedRegex(@"Aetos\.RoslynSkills\.Tools@(?<version>[0-9][^\s""]*)")]
-    private static partial Regex ToolPinPattern { get; }
-
     // The whole line, because the whole line is what makes two warnings the same one. MSBuild repeats a warning
     // across the targets that report it, always with the same file, position and project, so matching the line
     // collapses those; matching only from "warning" onwards would also collapse two real warnings of the same
@@ -36,6 +33,9 @@ internal static partial class Harness
     /// exist. It fails only on the machine nobody is watching.
     /// </summary>
     public static string RepoRoot { get; } = FindRepoRoot();
+
+    /// <summary>The helper tool the skills run, taken from the same plugin directory the agent is pointed at.</summary>
+    private static string HelperTool { get; } = Path.Combine(RepoRoot, "plugin", "tools", "helper.cs");
 
     public static string SkillDirectory(string skill) =>
         Path.Combine(RepoRoot, "plugin", "skills", skill);
@@ -62,29 +62,6 @@ internal static partial class Harness
     /// from the toolchain's.
     /// </summary>
     public static string FixtureGlobalJson { get; } = ReadSdkPin();
-
-    /// <summary>
-    /// The tool version that skill's SKILL.md tells the agent to run. Read from the skill rather than pinned here,
-    /// so an eval never silently measures a different release than the one the skill ships with.
-    /// </summary>
-    public static string ToolPin(string skill)
-    {
-        if (ToolPins.TryGetValue(skill, out var cached))
-        {
-            return cached;
-        }
-
-        var text = File.ReadAllText(Path.Combine(SkillDirectory(skill), "SKILL.md"));
-        var match = ToolPinPattern.Match(text);
-        var version = match.Success
-            ? match.Groups["version"].Value
-            : throw new InvalidOperationException($"{skill}/SKILL.md does not name a pinned tool version.");
-
-        ToolPins[skill] = version;
-        return version;
-    }
-
-    private static readonly Dictionary<string, string> ToolPins = new(StringComparer.Ordinal);
 
     /// <summary>Every eval of every skill, in the order the skills are registered.</summary>
     public static IEnumerable<(string Skill, JsonObject Eval)> Evals()
@@ -164,13 +141,13 @@ internal static partial class Harness
         }
 
         // Run it from outside the repository, the way the skill insists on: inside it, the fixture's own
-        // NuGet.config and its global.json start deciding what the tool runs as.
+        // global.json starts deciding which SDK the tool runs on.
         var scratch = Directory.CreateTempSubdirectory("roslyn-skills-eval-").FullName;
         try
         {
             string[] arguments =
             [
-                "tool", "exec", $"Aetos.RoslynSkills.Tools@{ToolPin(skill)}", "--",
+                HelperTool, "--",
                 .. command.Select(a => a.Replace("{repo}", repo, StringComparison.Ordinal)),
             ];
 

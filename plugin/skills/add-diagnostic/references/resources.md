@@ -57,13 +57,12 @@ Existing entries are left where they are; new entries go after the last entry wh
 
 ## Adding entries
 
-Because each culture file gets different text, run the command once per file with that file's own entries JSON:
+Because each culture file gets different text, run the command once per file with that file's own entries JSON (`helper` is the function the preamble in SKILL.md defines):
 
 ```bash
-T="dotnet tool exec Aetos.RoslynSkills.Tools@0.1.6 -- add-diagnostic"
-$T add-resx-entries --resx /repo/src/A/Resources.resx \
+helper add-resx-entries --resx /repo/src/A/Resources.resx \
   --ids-file /repo/src/A/DiagnosticIds.cs --entries /scratch/entries.en.json
-$T add-resx-entries --resx /repo/src/A/Resources.ja.resx \
+helper add-resx-entries --resx /repo/src/A/Resources.ja.resx \
   --ids-file /repo/src/A/DiagnosticIds.cs --entries /scratch/entries.ja.json
 ```
 

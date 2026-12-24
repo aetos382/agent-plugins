@@ -1,25 +1,26 @@
 # The helper tool
 
-Everything about running `Aetos.RoslynSkills.Tools` that only matters when something is unusual: how the command line has to be spelled, where it must be run from, what its output promises, and what to do when the package itself will not resolve.
+Everything about running `tools/helper.cs` that only matters when something is unusual: how the command line has to be spelled, where it must be run from, what its output promises, and what to do when it will not start.
 SKILL.md carries the invocation; this file carries the rest.
 
-## Why a pinned tool and not a script
+## What it is
 
-The helpers are a versioned .NET tool rather than scripts shipped beside this skill, because they are what the workflow's correctness rests on: convention detection, ID allocation and resx insertion are all "get this exactly right or corrupt the repository" work.
-A tool has tests, a release, and a version number this skill pins, so the instructions written here and the code that carries them out ship as one thing.
-Do not reimplement a subcommand inline when it fails; that is the one thing the pin exists to prevent.
+`tools/helper.cs`, in the plugin's own directory, is a file-based C# app: `dotnet` compiles it on the first run and reuses the result afterwards.
+It ships with these documents, so the two are always the same version.
+It is what the workflow's correctness rests on: convention detection, ID allocation and resx insertion are all "get this exactly right or corrupt the repository" work.
+Do not reimplement a subcommand inline when it fails, and do not edit the files under `tools/` to get past an error.
 
 ## Spelling the command line
 
-**Do not use `dnx`**, the documented shorthand for the same command.
-It is a script, not an executable, so Bash on Windows — which is where this skill runs its commands — resolves it only as `dnx.cmd` and reports `dnx: command not found` otherwise.
-`dotnet` is an executable and needs no such workaround.
-
-Keep the `--`: `dotnet tool exec` forwards unknown arguments to the tool, but it claims `--help`, `--version`, `-v`, `--source`, `--add-source`, `--configfile`, `--prerelease` and `--interactive` for itself, so `... doc-url --help` prints its own help instead.
+Keep the `--`: without it, `dotnet` claims `--help` and the other options it knows for itself, so `... doc-url --help` prints the help of `dotnet run` instead.
 Everything after `--` is passed through untouched.
-The tool carries one command group per skill, so `add-diagnostic` always comes before the subcommand.
+The tool carries one command group per skill, so `add-diagnostic` always comes before the subcommand; the `helper` function in SKILL.md already passes it.
 
 Only `--doc` is repository-relative, because it becomes part of a URL; everything else is an absolute path.
+
+Run the first call on its own.
+Two first calls at the same time compile into the same directory, and a warning from the one that had to wait can land on stdout ahead of the JSON.
+Once one call has finished, any number can run side by side.
 
 ## Where to run it
 
@@ -52,29 +53,26 @@ A command that reports per file — `add-resx-entries` — says the same thing p
 
 ## When the SDK is too old
 
-`dotnet tool exec` needs the .NET 10 SDK or later, and an older one fails before NuGet is ever consulted, so the failure carries no `NU####` code and none of the rows below apply.
-It arrives as `error: Unrecognized command or argument 'exec'` on an SDK whose `dotnet tool` has no `exec` verb, or as an `MSB` / SDK-resolver message naming the required version when a `global.json` pins one that is not installed.
-Report it with `dotnet --version` and stop.
-It is the machine that is short of a prerequisite, not the repository or the pin, so do not fall back to `dotnet tool install`, `dnx`, or an older version of the package: the pin is what keeps these documents and the tool one release.
+The tool needs the .NET SDK 10.0.300 or later, and an older one fails before anything is compiled, so the failure carries no `NU####` code and none of the rows below apply.
+It arrives as `error: Unrecognized directive 'include'` on 10.0.1xx and 10.0.2xx, and as a complaint about `helper.cs` itself on an SDK before 10, which cannot run a `.cs` file at all.
+"A compatible .NET SDK was not found" is a different case: a `global.json` above the working directory pins a version that is not installed, so the call was not made from the scratchpad. Make it from there.
+Otherwise report it with `dotnet --version` and stop: it is the machine that is short of a prerequisite, not the repository.
 
-## When the package will not resolve
+## When a package will not resolve
 
-A failure that names the package rather than the subcommand — `Aetos.RoslynSkills.Tools` could not be resolved, or no version matches the pin — comes from NuGet before the tool ever starts, so it arrives as plain SDK text rather than the JSON above.
-Being absent from the nuget.org website or from `dotnet package search` is a separate index that lags far longer and never affects `dotnet tool exec`.
+The tool is compiled against a few NuGet packages, so its first run on a machine has to reach a feed that carries them.
+When it cannot, the output is plain SDK text rather than the JSON above, ending in "The build failed."
+
+The feeds are the ones the user's own NuGet configuration names.
+When the plugin is checked into a repository instead of installed, that repository's `NuGet.config` applies as well, wherever the command is run from.
 
 Which failure it is, is told by the `NU####` code rather than by the message around it: the codes are the same in every language, the prose is not.
 
 | Code | What happened | What to do |
 |------|---------------|------------|
-| `NU1101`, `NU1102`, `NU1103` | nuget.org answered; the package, that version, or a stable version of it is not there | Do not re-run the command. Report it, and tell the user to wait a few minutes and run the skill again, since a version published minutes ago arrives on the download endpoint with a delay. |
+| `NU1100`, `NU1101`, `NU1102`, `NU1103` | the configured feeds answered; none of them carries the package, or that version of it | Do not re-run the command. Report the package, the version and the feeds the message names, and stop: which feeds to use is the user's decision. |
 | `NU1301`, `NU1302` | the feed itself could not be loaded — DNS, proxy, TLS, a 5xx from the source | Wait a few seconds and run the same command once more. When it fails again, report it and stop. |
 | anything else, including HTTP 401 / 403 | not a case this file knows | Report it with the output and ask the user how to proceed. |
 
 That single retry on `NU1301` / `NU1302` is the only waiting this workflow does.
 Everywhere else, re-running is the user's decision: an agent that sleeps and retries on its own turns a clear failure into a session that looks busy while nothing is happening.
-
-**Never lower the pin, float it, or reach for whatever version does resolve**: the pinned number is what makes these documents and the tool one release, and an older tool either rejects an argument written here or, worse, accepts it and behaves differently, which reaches the user as a wrong edit rather than as an error.
-A version that will not resolve means the release it belongs to is not on NuGet.org, which is a defect in this skill's own release and has nothing to do with the repository being worked on.
-Say that and name the version.
-Do **not** ask the user to publish the package: whoever installed this skill is not necessarily the person who releases it, and for anyone but its maintainer that is a request they cannot act on.
-Reporting it to the skill's repository is worth suggesting once the wait has not cleared it — say, after ten minutes — and it is theirs to decide on.

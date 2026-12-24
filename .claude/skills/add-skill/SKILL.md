@@ -23,7 +23,7 @@ The deliverable is three things that name each other consistently:
 A skill has two names, and they follow different rules.
 
 - **The skill's name** is its directory under `plugin/skills/`, spelled the way a slash command is: lower-case, hyphenated (`add-diagnostic`).
-  This is what the prompt points an agent at and where the pinned tool version is read from.
+  This is what the prompt points an agent at.
 - **The evals directory** is a folder of C# inside a project, so it is spelled the way C# folders are (`AddDiagnostic`).
 
 Confirm both with the user before creating anything, along with one sentence saying what the skill does and what it deliberately does not do.
@@ -48,19 +48,12 @@ Split anything that only matters in unusual cases into `references/`, and anythi
 `tests/Aetos.RoslynSkills.Tools.Tests/SkillDocumentTests.cs` checks both directions: every path a document names has to exist, and every file under `references/` and `examples/` has to be named by some document.
 A file nobody points at is dead weight, and a pointer to a file that is not there is a step the agent silently skips.
 
-## 3. Pin the tool version
+## 3. Add the helper commands
 
-If the skill invokes the helper tool, it pins the exact version, the same one every other pin in `plugin/` names:
+If the skill needs helper commands, they belong in the one tool, as a command group named after the skill (`plugin/tools/<Group>/`), not in a second one.
+Add every new `.cs` file to the `#:include` lines of `plugin/tools/helper.cs`, and register the group in `plugin/tools/Cli.cs`.
 
-```bash
-rg -n 'Aetos\.RoslynSkills\.Tools@' plugin
-jq -r .version plugin/.claude-plugin/plugin.json
-```
-
-Use that version verbatim.
-Do not bump it here — `/release` rewrites every pin at once, and a pin that disagrees with the others fails `draft-release.yml` before it packs anything.
-
-New helper commands belong in the one package, as a command group named after the skill (`src/Aetos.RoslynSkills.Tools/<Group>/`), not as a second package.
+The skill runs it the way `add-diagnostic` does: `dotnet "${CLAUDE_PLUGIN_ROOT}/tools/helper.cs" -- <name> <subcommand>`, from a scratch directory outside the repository.
 
 ## 4. Write the evals
 

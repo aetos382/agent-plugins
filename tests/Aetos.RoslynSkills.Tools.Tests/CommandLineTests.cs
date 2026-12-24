@@ -6,7 +6,7 @@ using System.Text.Json.Nodes;
 namespace Aetos.RoslynSkills.Tools.Tests;
 
 /// <summary>
-/// The command line the skill types. Every case goes through Program.Main with Console.Out redirected, so
+/// The command line the skill types. Every case goes through Cli.Run with Console.Out redirected, so
 /// these run one at a time.
 /// </summary>
 [TestClass]
@@ -33,7 +33,7 @@ public sealed class CommandLineTests(TestContext testContext) : IDisposable
     [TestMethod]
     public void EveryCommandLineTheDocumentsShowIsOneTheToolAccepts()
     {
-        var group = Program.CreateRootCommand().Subcommands.Single(c => c.Name == "add-diagnostic");
+        var group = Cli.CreateRootCommand().Subcommands.Single(c => c.Name == "add-diagnostic");
         var invocations = PluginSkill.Invocations().ToList();
 
         Assert.IsNotEmpty(invocations, "no command lines were found in the skill's documents");
@@ -57,7 +57,7 @@ public sealed class CommandLineTests(TestContext testContext) : IDisposable
     [TestMethod]
     public void EverySubcommandTheToolExposesIsDocumented()
     {
-        var group = Program.CreateRootCommand().Subcommands.Single(c => c.Name == "add-diagnostic");
+        var group = Cli.CreateRootCommand().Subcommands.Single(c => c.Name == "add-diagnostic");
         var documented = PluginSkill.Invocations().Select(i => i.Command).ToHashSet(StringComparer.Ordinal);
 
         Assert.AreSequenceEqual(

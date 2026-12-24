@@ -11,8 +11,7 @@ namespace Aetos.RoslynSkills.Evals;
 /// that skill's own directory, so adding a skill is a directory plus one row in <see cref="Skills"/>.
 /// </summary>
 /// <param name="Name">
-/// The skill's own name, which is its directory under <c>plugin/skills/</c>. The prompt points the agent there,
-/// and the pinned tool version is read from that directory's SKILL.md.
+/// The skill's own name, which is its directory under <c>plugin/skills/</c>. The prompt points the agent there.
 /// </param>
 /// <param name="Directory">
 /// The directory under <c>evals/</c> holding this skill's prompts and fixtures. Kept apart from
@@ -21,7 +20,7 @@ namespace Aetos.RoslynSkills.Evals;
 /// </param>
 /// <param name="Fixtures">Fixture name to the function that builds it.</param>
 /// <param name="Scan">
-/// Arguments passed to the pinned tool, with <c>{repo}</c> standing for the fixture, producing the JSON the
+/// Arguments passed to the helper tool, with <c>{repo}</c> standing for the fixture, producing the JSON the
 /// <c>json*</c> assertions read. Null for a skill with no such command, whose evals then have to work from files
 /// alone.
 /// </param>

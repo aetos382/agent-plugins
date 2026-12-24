@@ -71,10 +71,10 @@ Behaviour:
 ## Computing the URL
 
 `helpLinkUri` must be the permanent URL of the page on the default branch.
-Use the tool:
+Use the tool (`helper` is the function the preamble in SKILL.md defines):
 
 ```bash
-dotnet tool exec Aetos.RoslynSkills.Tools@0.1.6 -- add-diagnostic doc-url \
+helper doc-url \
   --doc docs/rules/CTS1001.md --path /absolute/path/to/the/repository
 ```
 

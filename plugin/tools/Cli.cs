@@ -7,9 +7,9 @@ using Aetos.RoslynSkills.Tools.Internal;
 
 namespace Aetos.RoslynSkills.Tools;
 
-internal static class Program
+internal static class Cli
 {
-    public static int Main(string[] args)
+    public static int Run(string[] args)
     {
         // No arguments at all is someone looking for the command list, not a mistake worth reporting.
         if (args.Length == 0)
@@ -43,7 +43,7 @@ internal static class Program
 
     internal static RootCommand CreateRootCommand()
     {
-        // One subcommand group per skill, so a new skill adds a group here instead of another package.
+        // One subcommand group per skill, so a new skill adds a group here instead of another tool.
         var root = new RootCommand(
             "Helper commands for the roslyn-skills plugin's skills. Every command prints JSON on stdout, "
             + "including for expected failures ({\"error\": ..., \"hint\": ...} with exit code 1) and for bugs in "

@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Claude Code プラグイン（Roslyn アナライザー開発用スキル）とその補助ツールのリポジトリ。
-背景・スキルの規約・リリース手順は [README.md](README.md)、evals の詳細は [evals/README.md](evals/README.md) を参照。
+背景・スキルの規約・リリースの方法は [README.md](README.md)、evals の詳細は [evals/README.md](evals/README.md) を参照。
 
 ## コマンド
 
@@ -17,8 +17,8 @@ claude plugin validate ./plugin --strict          # プラグイン マニフェ
 
 ## 構成
 
-- `plugin/` — インストールで配布される唯一の範囲。ここ以外はパッケージに入らない。
-- `src/Aetos.RoslynSkills.Tools/` — スキルが `dotnet tool exec` で呼ぶツール。
+- `plugin/` — インストールで配布される唯一の範囲。ここ以外は利用者に届かない。
+- `plugin/tools/` — スキルが `dotnet` で実行するツール。`helper.cs` を入口にした file-based app。
 - `tests/`、`evals/` — それぞれツールのユニットテストと、スキルを持たせたエージェントの end-to-end 評価。
 - `Temp/` — evals の実行結果。git 管理外。
 
@@ -28,10 +28,10 @@ claude plugin validate ./plugin --strict          # プラグイン マニフェ
 - `ImplicitUsings` は無効。`using` は全て明示する。
 - 出力は各プロジェクトの `bin`/`obj` ではなく `artifacts/`（`UseArtifactsOutput`）。
 - `AnalysisLevel=latest-all` かつ `WarningLevel=9999`。警告は多いが `TreatWarningsAsErrors` は false。
-- 中央パッケージ管理。パッケージの追加・更新は `Directory.Packages.props` を編集し、restore 後に `packages.lock.json` を必ずコミットする（CI は `RestoreLockedMode` で復元する）。
+- 中央パッケージ管理。パッケージの追加・更新は `Directory.Packages.props`（ツールが使うパッケージは `plugin/tools/Directory.Packages.props`）を編集し、restore 後に `packages.lock.json` を必ずコミットする（CI は `RestoreLockedMode` で復元する）。
 - SDK は `global.json` で `rollForward: latestFeature`。CI はワークフローの `dotnet-version` で正確なパッチに固定している。テストは Microsoft.Testing.Platform 上の MSTest。
 
-## バージョン ピン
+## ツール
 
-ツールのバージョンは `plugin/skills/*/SKILL.md`、`references/*.md`、`plugin/.claude-plugin/plugin.json` に重複して書かれている。
-手で書き換えず `/release <version>` を使う。
+- ツールに `.cs` ファイルを足したら、`plugin/tools/helper.cs` の `#:include` にも足す。glob で書くと SDK のビルド キャッシュが効かなくなり、呼び出しのたびにビルドが走る。
+- `plugin/tools/Directory.Build.props` で、ツールのビルドの警告を止めている。警告は標準出力に出て、スキルが読む JSON に混ざるためである。同じソースの警告は、テスト プロジェクトのビルドで確かめる。
