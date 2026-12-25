@@ -36,8 +36,10 @@ Guidelines that keep `Microsoft.CodeAnalysis.Analyzers` quiet:
 | Field | Guideline | Analyzer rule |
 |-------|-----------|---------------|
 | Title | Short noun phrase or normative sentence without a trailing period, no line breaks. Sentence case. Example: `Disposable field should be disposed` | RS1031 |
-| Message | One sentence, no trailing period, no line breaks; a multi-sentence message may end with a period. Use `{0}`, `{1}` placeholders for arguments and quote symbol names as `'{0}'`. Example: `Field '{0}' is IDisposable but is never disposed` | RS1032 |
+| Message | One sentence, no trailing period, no line breaks; a multi-sentence message has to end with a period. Use `{0}`, `{1}` placeholders for arguments and quote symbol names as `'{0}'`. Example: `Field '{0}' is IDisposable but is never disposed` | RS1032 |
 | Description | One or more full sentences ending with punctuation. Explains *why* and hints at the fix. Example: `Types that own IDisposable fields should dispose them in their own Dispose method.` | RS1033 |
+
+The punctuation is that of the neutral file, the only one these rules check; a culture file has the punctuation of its own language.
 
 Draft the arguments the message takes (symbol name, type name, member name, count) along with it, and show them with the rest of the draft (SKILL.md, Step 3).
 Record the argument order in a comment above the descriptor when there are two or more arguments, because the `Diagnostic.Create` call sites must pass them in the same order.
@@ -85,7 +87,7 @@ Pass a tag only when Roslyn or the IDE requires it for correct behaviour; otherw
 
 | Tag | Required when |
 |-----|---------------|
-| `WellKnownDiagnosticTags.CompilationEnd` | The diagnostic is reported from a `RegisterCompilationEndAction` callback. Without it the IDE does not show the diagnostic in live analysis and RS1037 warns. |
+| `WellKnownDiagnosticTags.CompilationEnd` | The diagnostic is reported from a `RegisterCompilationEndAction` callback. It tells the IDE that only a build reports the diagnostic; without it, RS1037 warns. |
 | `WellKnownDiagnosticTags.Unnecessary` | The diagnostic marks code that is unnecessary and should be faded in the IDE (unused usings, redundant casts). Must be combined with reporting `Unnecessary` locations properly. |
 | `WellKnownDiagnosticTags.NotConfigurable` | The severity must not be changeable through `.editorconfig` or rule sets; used for diagnostics that guard correctness of generated code. Use sparingly. |
 | `WellKnownDiagnosticTags.CustomObsolete` | The diagnostic represents an obsoletion and should be treated like `[Obsolete]` by the IDE. |

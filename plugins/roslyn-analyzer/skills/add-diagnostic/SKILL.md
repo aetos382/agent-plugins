@@ -67,18 +67,22 @@ Track the steps as a todo list, so that an interrupted run shows how far it got.
 Run `inspect`.
 An `error` is a deviation from the layout: report it and stop.
 
-Settle on the **target project**: the one the request names, else the only entry of `projects[]`, else ask.
-Prefer an entry that already has `classes` of the right kind when only one does.
-When `projects[]` is empty, or the target has an entry in `problems`, report that and stop.
-
-Read the target project's existing descriptors, if any.
-
-### Step 2: Diagnostic or suppression
-
+Then settle whether to add a diagnostic or a suppression.
 Words such as "suppress" or "CA1515 is wrong for test classes" mean a suppression; otherwise it is a diagnostic.
 Ask when it is unclear.
 
-Then look for the same rule among the existing IDs.
+### Step 2: Choose the target project
+
+The **target project** is the first of these that applies:
+
+1. The project the request names.
+2. The only entry of `projects[]`.
+3. The only entry whose `classes` have a fitting `kind`: `analyzer` or `generator` for a diagnostic, `suppressor` for a suppression.
+
+When none does, ask.
+When `projects[]` is empty, or the target has an entry in `problems`, report that and stop.
+
+Read the target project's existing descriptors, if any, and look for the same rule among the existing IDs.
 When one exists under the same or another name, say so and ask how to go on.
 
 ### Step 3: Design

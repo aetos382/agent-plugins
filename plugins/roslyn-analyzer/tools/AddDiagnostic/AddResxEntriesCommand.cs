@@ -62,12 +62,12 @@ internal static class AddResxEntriesCommand
 
         var resx = Path.GetFullPath(resxPath);
         var root = Repo.GetRoot(Path.GetDirectoryName(resx)!);
-        if (!root.Detected)
+        if (root.Path is not { } rootPath)
         {
             return Json.Fail($"{resx} is not in a repository: {root.Error}", "Pass the absolute path of a file in the repository.");
         }
 
-        var files = new DefinitionFiles(new RepoScan(root.Path));
+        var files = new DefinitionFiles(new RepoScan(rootPath));
         if (files.Problems.Count > 0)
         {
             return Json.Fail(string.Join(" ", files.Problems), DefinitionFiles.ProblemsHint);

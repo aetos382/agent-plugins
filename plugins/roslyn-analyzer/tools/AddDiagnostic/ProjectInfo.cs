@@ -13,6 +13,7 @@ internal sealed class ProjectInfo
 {
     private const string DescriptorsName = "DiagnosticDescriptors.cs";
     private const string ResxName = "Resources";
+    private const string NeutralLanguage = "en-US";
 
     private static readonly HashSet<string> RoslynPackages = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -33,7 +34,7 @@ internal sealed class ProjectInfo
     private readonly string _directory;
     private readonly string _path;
     private readonly Evaluation _evaluation;
-    private readonly List<string> _packages;
+    private readonly IReadOnlyList<string> _packages;
     private readonly List<string> _files;
     private readonly JsonArray _classes = [];
     private readonly List<string> _problems = [];
@@ -45,11 +46,11 @@ internal sealed class ProjectInfo
         this._path = path;
         this._directory = Path.GetDirectoryName(path)!;
         this._evaluation = evaluation;
-        this._packages = evaluation.Items("PackageReference").Select(i => i.Identity).ToList();
+        this._packages = evaluation.Items("PackageReference");
 
         this._files = scan.Directories(this._directory)
             .Where(d => Owner(d) == this._directory)
-            .SelectMany(d => scan.FilesIn(d, "*"))
+            .SelectMany(d => Directory.GetFiles(d))
             .Order(StringComparer.Ordinal)
             .ToList();
 
@@ -88,6 +89,10 @@ internal sealed class ProjectInfo
         {
             this._problems.Add($"MSBuild could not evaluate the project: {error}");
         }
+        else if (!string.Equals(this._evaluation.Property("NeutralLanguage"), NeutralLanguage, StringComparison.OrdinalIgnoreCase))
+        {
+            this._problems.Add($"The NeutralLanguage property is {this._evaluation.Property("NeutralLanguage") ?? "not set"}; it has to be {NeutralLanguage}.");
+        }
 
         var descriptors = this._files.FirstOrDefault(f => Path.GetFileName(f) == DescriptorsName);
         return new JsonObject
@@ -96,7 +101,6 @@ internal sealed class ProjectInfo
             ["path"] = this._scan.Rel(this._path),
             ["directory"] = this._scan.Rel(this._directory),
             ["rootNamespace"] = this._evaluation.Property("RootNamespace"),
-            ["neutralLanguage"] = this._evaluation.Property("NeutralLanguage"),
             ["classes"] = this._classes,
             ["descriptorsFile"] = descriptors is null ? null : this._scan.Rel(descriptors),
             ["resx"] = this.Resx(),
@@ -112,18 +116,7 @@ internal sealed class ProjectInfo
 
     private void ReadClasses(string file)
     {
-        string text;
-        try
-        {
-            text = File.ReadAllText(file);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            this._problems.Add($"Could not read {this._scan.Rel(file)}: {ex.Message}");
-            return;
-        }
-
-        foreach (var (name, baseTypes) in CSharpSource.Parse(text).ClassesWithBaseTypes())
+        foreach (var (name, baseTypes) in CSharpSource.Parse(File.ReadAllText(file)).ClassesWithBaseTypes())
         {
             if (baseTypes.Select(b => Reporters.GetValueOrDefault(b)).FirstOrDefault(k => k is not null) is { } kind)
             {

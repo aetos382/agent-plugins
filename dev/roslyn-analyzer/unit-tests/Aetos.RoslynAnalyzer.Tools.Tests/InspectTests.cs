@@ -37,7 +37,7 @@ public sealed class InspectTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
-    public void AnEmptyProjectIsACandidateWithEverythingStillToCreate()
+    public void 診断がまだ無いプロジェクトだけのとき_inspectを実行すると_定義ファイルの無い候補として報告する()
     {
         this._solution.WriteProject("Contoso.Analyzers", Roslyn);
 
@@ -48,13 +48,12 @@ public sealed class InspectTests(TestContext testContext) : IDisposable
         Assert.IsNull(report["diagnosticIds"]);
         var project = report["projects"]!.AsArray().Single()!;
         Assert.AreEqual("Contoso.Analyzers", project["name"]!.ToString());
-        Assert.AreEqual("en", project["neutralLanguage"]!.ToString());
         Assert.IsNull(project["resx"]);
         Assert.IsEmpty(project["problems"]!.AsArray());
     }
 
     [TestMethod]
-    public void TheDefinitionFilesAreReportedWithTheirConstants()
+    public void 定義ファイルがそろっているとき_inspectを実行すると_それぞれの定数を報告する()
     {
         this._solution.WriteDiagnosticIds("// Design (ABC1xxx)", "public const string A = \"ABC1001\";");
         this._solution.WriteSuppressionIds("public const string B = \"ABCS0001\";");
@@ -76,7 +75,7 @@ public sealed class InspectTests(TestContext testContext) : IDisposable
     [DataRow("SuppressionIds.cs")]
     [DataRow("DiagnosticCategories.cs")]
     [DataRow("DiagnosticCustomTags.cs")]
-    public void ASecondDefinitionFileOfAKindIsRefused(string name)
+    public void 同じ種類の定義ファイルが2つあるとき_inspectを実行すると_両方のパスを示して失敗を報告する(string name)
     {
         this._solution.WriteClass($"src/One/{name}");
         this._solution.WriteClass($"src/Two/{name}");
@@ -85,7 +84,7 @@ public sealed class InspectTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
-    public void DefinitionFilesInDifferentDirectoriesAreRefused()
+    public void 定義ファイルが別々のディレクトリにあるとき_inspectを実行すると_失敗を報告する()
     {
         this._solution.WriteClass("src/One/DiagnosticIds.cs");
         this._solution.WriteClass("src/Two/DiagnosticCategories.cs");
@@ -99,7 +98,7 @@ public sealed class InspectTests(TestContext testContext) : IDisposable
     [DataRow("\"ABC0001\"")]
     [DataRow("\"ABC2001\"")]
     [DataRow("Prefix + \"1002\"")]
-    public void AConstantThatIsNotAnIdOfACategoryIsRefused(string value)
+    public void カテゴリのIDでない定数があるとき_inspectを実行すると_その行を示して失敗を報告する(string value)
     {
         this._solution.WriteDiagnosticIds("// Design (ABC1xxx)", $"public const string A = {value};");
 
@@ -108,7 +107,7 @@ public sealed class InspectTests(TestContext testContext) : IDisposable
 
     /// <summary>The parser skips one side of a conflict, which would leave its IDs free to be given out again.</summary>
     [TestMethod]
-    public void AnUnresolvedMergeConflictIsRefused()
+    public void マージの競合が残っているとき_inspectを実行すると_構文エラーとして報告する()
     {
         this._solution.WriteDiagnosticIds(
             "// Design (ABC1xxx)",
@@ -120,7 +119,7 @@ public sealed class InspectTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
-    public void TheSameIdTwiceIsRefused()
+    public void 同じIDの定数が2つあるとき_inspectを実行すると_両方の名前を示して失敗を報告する()
     {
         this._solution.WriteDiagnosticIds(
             "// Design (ABC1xxx)", "public const string A = \"ABC1001\";", "public const string B = \"ABC1001\";");
@@ -131,7 +130,7 @@ public sealed class InspectTests(TestContext testContext) : IDisposable
     [TestMethod]
     [DataRow("// Design (ABC1xxx)", "// Usage (ABC1xxx)")]
     [DataRow("// Design (ABC1xxx)", "// Design (ABC2xxx)")]
-    public void HeadersWithTheSameNumberOrNameAreRefused(string first, string second)
+    public void 番号か名前が同じ見出しが2つあるとき_inspectを実行すると_失敗を報告する(string first, string second)
     {
         this._solution.WriteDiagnosticIds(first, second);
 
@@ -139,7 +138,7 @@ public sealed class InspectTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
-    public void ASecondPrefixIsRefused()
+    public void 接頭辞が2種類あるとき_inspectを実行すると_両方を示して失敗を報告する()
     {
         this._solution.WriteDiagnosticIds("// Design (ABC1xxx)", "public const string A = \"ABC1001\";");
         this._solution.WriteSuppressionIds("public const string B = \"XYZS0001\";");
@@ -148,7 +147,7 @@ public sealed class InspectTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
-    public void ADiagnosticIdAmongTheSuppressionIdsIsRefused()
+    public void 抑制のIDのファイルに診断のIDがあるとき_inspectを実行すると_その行を示して失敗を報告する()
     {
         this._solution.WriteSuppressionIds("public const string A = \"ABC1001\";");
 
@@ -157,7 +156,7 @@ public sealed class InspectTests(TestContext testContext) : IDisposable
 
     /// <summary>Only a project that reports diagnostics, or could start to, can be the target.</summary>
     [TestMethod]
-    public void OtherProjectsAreLeftOut()
+    public void アナライザーでないプロジェクトもあるとき_inspectを実行すると_そのプロジェクトを含めない()
     {
         this._solution.WriteProject("Contoso.Analyzers", Roslyn);
         this._solution.Write($"{Solution.Directory}/A.cs", "class A : DiagnosticAnalyzer { }");
@@ -170,7 +169,52 @@ public sealed class InspectTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
-    public void TheResxIsReportedWithItsCultures()
+    [DataRow("DiagnosticAnalyzer", "analyzer")]
+    [DataRow("IIncrementalGenerator", "generator")]
+    [DataRow("ISourceGenerator", "generator")]
+    [DataRow("DiagnosticSuppressor", "suppressor")]
+    public void 診断を報告するクラスがあるとき_inspectを実行すると_基底型に応じた種類を報告する(string baseType, string kind)
+    {
+        this._solution.WriteProject("Contoso.Analyzers", Roslyn);
+        this._solution.Write($"{Solution.Directory}/A.cs", $"class A : {baseType} {{ }}");
+
+        var reporter = this.Inspect()["projects"]!.AsArray().Single()!["classes"]!.AsArray().Single()!;
+
+        Assert.AreEqual("A", reporter["name"]!.ToString());
+        Assert.AreEqual(kind, reporter["kind"]!.ToString());
+        Assert.AreEqual($"{Solution.Directory}/A.cs", reporter["file"]!.ToString());
+    }
+
+    [TestMethod]
+    public void 記述子とリリース追跡のファイルがあるとき_inspectを実行すると_それぞれのパスを報告する()
+    {
+        this._solution.WriteProject("Contoso.Analyzers", Roslyn);
+        this._solution.WriteClass($"{Solution.Directory}/DiagnosticDescriptors.cs");
+        this._solution.Write($"{Solution.Directory}/AnalyzerReleases.Shipped.md", "");
+        this._solution.Write($"{Solution.Directory}/AnalyzerReleases.Unshipped.md", "");
+
+        var project = this.Inspect()["projects"]!.AsArray().Single()!;
+
+        Assert.AreEqual($"{Solution.Directory}/DiagnosticDescriptors.cs", project["descriptorsFile"]!.ToString());
+        Assert.AreEqual($"{Solution.Directory}/AnalyzerReleases.Shipped.md", project["analyzerReleases"]!["shipped"]!.ToString());
+        Assert.AreEqual($"{Solution.Directory}/AnalyzerReleases.Unshipped.md", project["analyzerReleases"]!["unshipped"]!.ToString());
+    }
+
+    [TestMethod]
+    public void プラグインのディレクトリがあるとき_inspectを実行すると_中の定義ファイルを使わずに除外したことを報告する()
+    {
+        this._solution.WriteDiagnosticIds("// Design (ABC1xxx)", "public const string A = \"ABC1001\";");
+        this._solution.Write("tools/plugin/.claude-plugin/plugin.json", "{}");
+        this._solution.WriteClass("tools/plugin/examples/DiagnosticIds.cs", "public const string B = \"XYZ1001\";");
+
+        var report = this.Inspect();
+
+        Assert.AreEqual("ABC", report["prefix"]!.ToString());
+        Assert.AreEqual("tools/plugin", report["excludedPluginDirectories"]!.AsArray().Single()!.ToString());
+    }
+
+    [TestMethod]
+    public void 各カルチャのresxがあるとき_inspectを実行すると_ニュートラルとカルチャ別のパスを報告する()
     {
         this._solution.WriteProject("Contoso.Analyzers", Roslyn);
         this._solution.WriteResx();
@@ -188,7 +232,7 @@ public sealed class InspectTests(TestContext testContext) : IDisposable
     [DataRow("Messages.resx")]
     [DataRow("Messages.ja.resx")]
     [DataRow("Properties/Resources.resx")]
-    public void AProjectWithAnotherResxFileHasAProblem(string name)
+    public void 決まった名前でないresxがあるとき_inspectを実行すると_プロジェクトの問題として報告する(string name)
     {
         this._solution.WriteProject("Contoso.Analyzers", Roslyn);
         this._solution.WriteResx();
@@ -200,7 +244,31 @@ public sealed class InspectTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
-    public void ACultureFileWithoutTheNeutralFileIsAProblem()
+    [DataRow("<NeutralLanguage>ja</NeutralLanguage>", "ja")]
+    [DataRow("<NeutralLanguage>en-GB</NeutralLanguage>", "en-GB")]
+    [DataRow("", "not set")]
+    public void ニュートラル言語がアメリカ英語でないとき_inspectを実行すると_プロジェクトの問題として報告する(string property, string mention)
+    {
+        this._solution.Write(
+            $"{Solution.Directory}/Contoso.Analyzers.csproj",
+            $"""
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <TargetFramework>netstandard2.0</TargetFramework>
+                {property}
+              </PropertyGroup>
+              <ItemGroup><PackageReference Include="{Roslyn}" Version="1.0.0" /></ItemGroup>
+            </Project>
+            """);
+
+        var problem = this.Inspect()["projects"]!.AsArray().Single()!["problems"]!.AsArray().Single()!.ToString();
+
+        Assert.Contains("NeutralLanguage", problem);
+        Assert.Contains(mention, problem);
+    }
+
+    [TestMethod]
+    public void ニュートラルのresxが無いとき_inspectを実行すると_プロジェクトの問題として報告する()
     {
         this._solution.WriteProject("Contoso.Analyzers", Roslyn);
         this._solution.WriteResx($"{Solution.Directory}/Resources.ja.resx");
@@ -211,7 +279,7 @@ public sealed class InspectTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
-    public void ADirectoryThatIsNotInARepositoryIsRefused()
+    public void Gitのリポジトリでないディレクトリに_inspectを実行すると_失敗を報告する()
     {
         Directory.Delete(Path.Combine(this._solution.Root, ".git"));
 

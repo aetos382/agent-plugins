@@ -7,14 +7,11 @@ using System.Threading.Tasks;
 
 namespace Aetos.RoslynAnalyzer.Tools.Internal;
 
-/// <summary>One evaluated MSBuild item: its identity, resolved path, and metadata.</summary>
-internal sealed record MsBuildItem(string Identity, string? FullPath, Dictionary<string, string> Metadata);
-
 /// <summary>The result of evaluating one project, or the reason evaluation failed.</summary>
 internal sealed class Evaluation
 {
     private readonly Dictionary<string, string> _properties = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, List<MsBuildItem>> _items = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, List<string>> _items = new(StringComparer.OrdinalIgnoreCase);
 
     public string? Error { get; private init; }
 
@@ -28,9 +25,10 @@ internal sealed class Evaluation
         return string.Equals(this.Property(name), "true", StringComparison.OrdinalIgnoreCase);
     }
 
-    public IReadOnlyList<MsBuildItem> Items(string name)
+    /// <summary>The identities of the items of one type, empty when there are none.</summary>
+    public IReadOnlyList<string> Items(string name)
     {
-        return this._items.TryGetValue(name, out var list) ? list : Array.Empty<MsBuildItem>();
+        return this._items.TryGetValue(name, out var list) ? list : [];
     }
 
     public static Evaluation Failed(string error)
@@ -58,25 +56,8 @@ internal sealed class Evaluation
         {
             foreach (var (name, arr) in items)
             {
-                var list = new List<MsBuildItem>();
-                foreach (var n in arr as JsonArray ?? [])
-                {
-                    if (n is not JsonObject io)
-                    {
-                        continue;
-                    }
-
-                    var meta = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                    foreach (var (mk, mv) in io)
-                    {
-                        meta[mk] = mv?.ToString() ?? "";
-                    }
-
-                    meta.TryGetValue("Identity", out var identity);
-                    meta.TryGetValue("FullPath", out var fullPath);
-                    list.Add(new MsBuildItem(identity ?? "", string.IsNullOrWhiteSpace(fullPath) ? null : fullPath, meta));
-                }
-                e._items[name] = list;
+                e._items[name] = (arr as JsonArray ?? [])
+                    .Select(i => (i as JsonObject)?["Identity"]?.ToString()).OfType<string>().ToList();
             }
         }
         return e;

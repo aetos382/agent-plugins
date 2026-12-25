@@ -32,19 +32,19 @@ internal static class InspectCommand
     private static int Run(string path)
     {
         var root = Repo.GetRoot(path);
-        if (!root.Detected)
+        if (root.Path is not { } rootPath)
         {
             return Json.Fail($"No repository at '{path}': {root.Error}", "Pass the absolute path of the repository as --path.");
         }
 
-        var scan = new RepoScan(root.Path);
+        var scan = new RepoScan(rootPath);
         var files = new DefinitionFiles(scan);
         if (files.Problems.Count > 0)
         {
             return Json.Fail(string.Join(" ", files.Problems), DefinitionFiles.ProblemsHint);
         }
 
-        var projectFiles = scan.Files(root.Path, "*.csproj").Order(StringComparer.Ordinal).ToList();
+        var projectFiles = scan.Files(rootPath, "*.csproj").Order(StringComparer.Ordinal).ToList();
         var evaluations = MsBuild.EvaluateAll(projectFiles);
         var directories = projectFiles.Select(p => Path.GetDirectoryName(p)!).ToHashSet(StringComparer.Ordinal);
         var projects = projectFiles
@@ -53,7 +53,7 @@ internal static class InspectCommand
 
         Json.Print(new JsonObject
         {
-            ["root"] = root.Path.Replace('\\', '/'),
+            ["root"] = rootPath.Replace('\\', '/'),
             ["prefix"] = files.Prefix,
             // Null until the first definition file exists, which then goes to the target project.
             ["definitionDirectory"] = files.Directory is { } directory ? scan.Rel(directory) : null,

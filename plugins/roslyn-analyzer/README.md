@@ -14,12 +14,14 @@ The skill does not implement analysis logic, code fixes, or tests; it prepares e
 
 The skill is for a solution that starts out empty and gets all its diagnostics from this skill.
 It does not adapt to a solution that is laid out differently: it stops without changing anything and says what does not fit.
+Some deviations, such as a missing package, show only when the project is built, after the edits: the skill then stops, leaves the edits in place and reports them as well.
 [`layout.md`](skills/add-diagnostic/references/layout.md) has the full rules; in short:
 
 - The solution has one `DiagnosticIds.cs`, one `SuppressionIds.cs`, one `DiagnosticCategories.cs` and, if needed, one `DiagnosticCustomTags.cs`, all in the same directory, and one ID prefix.
 - A solution can have several analyzer projects.
   Making the files above visible to each of them is up to you.
 - A project has its strings in `Resources.resx`, and every string of a diagnostic is in it.
+  They are in American English, and the project sets `NeutralLanguage` to `en-US`; other languages go to culture files such as `Resources.ja.resx`.
 
 ## Requirements
 

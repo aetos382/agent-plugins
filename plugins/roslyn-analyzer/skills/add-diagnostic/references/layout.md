@@ -3,6 +3,7 @@
 The skill assumes a solution that started out empty and whose diagnostics were all added by this skill.
 It does not adapt to any other layout.
 When it meets something that does not fit, it stops without writing anything and says what does not fit; correcting it is up to the user.
+Some deviations, such as a missing package, show only when the project is built, after the edits: the skill then stops, leaves the edits in place and reports them as well.
 
 ## Solution
 
@@ -54,6 +55,7 @@ How a project gets them is up to the user, and the skill does not check it befor
 | `DiagnosticDescriptor` | In the class that reports it, or in `DiagnosticDescriptors.cs` when the target project has that file. It refers to the ID, the category and any custom tag of the solution's own by constant. |
 | Strings | The title, message and description of a diagnostic and the justification of a suppression are resources, never literals. |
 | resx | `Resources.resx` in the project directory, with any number of culture files such as `Resources.ja.resx` next to it, and no other `.resx` file in the project. It is created when it does not exist. |
+| Neutral language | The strings in `Resources.resx` are in American English, and the `NeutralLanguage` property of the project is `en-US`. Every other language has a culture file. |
 | Resource class | `Resources`, in the root namespace of the project, generated from `Resources.resx` during the build by `Microsoft.CodeAnalysis.ResxSourceGenerator`. Referencing that package is up to the user, and the skill does not check it beforehand; without it, the build does not find `Resources`. |
 | Release tracking | `AnalyzerReleases.Shipped.md` and `AnalyzerReleases.Unshipped.md` in the project directory. |
 

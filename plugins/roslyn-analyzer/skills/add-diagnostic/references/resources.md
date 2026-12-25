@@ -14,7 +14,7 @@
 ## Languages
 
 Add every entry to the neutral file and to each culture file, translated.
-The neutral file is in the project's `neutralLanguage`; when that is null, in the language of its existing entries, else in English.
+The neutral file is in American English, whatever language the request is in.
 Keep the placeholders and the quotes around them the same in every language.
 
 Never put the text of another language into a culture file, where it looks translated and stays that way.
@@ -57,7 +57,7 @@ Rules:
 
 - One sentence per placeholder, in numeric order, naming what the argument holds, not its type (`{0} is the field name`, not `{0} is a string`).
   Say which symbol it comes from when that is not obvious from the message.
-- Neutral file only, whatever language that file is in.
+- Neutral file only.
   Satellite files get no comments: the comment describes the source string, and duplicating it into every culture leaves copies to drift.
 - No placeholder, no comment.
   `Title` and `Description` usually take none.

@@ -6,43 +6,38 @@ using System.Text.RegularExpressions;
 
 namespace Aetos.RoslynAnalyzer.Tools.Internal;
 
-/// <summary>
-/// Where the repository root was taken to be. <see cref="Detected"/> is false when nothing identified a
-/// repository and the path passed in was used instead: every path in a report is relative to the root, so a
-/// subdirectory standing in for it produces a report that looks like a repository with almost nothing in it.
-/// </summary>
-internal sealed record RepoRoot(string Path, bool Detected, string? Error);
+/// <summary>The repository root, or the reason none was found: exactly one of the two is null.</summary>
+internal sealed record RepoRoot(string? Path, string? Error);
 
 internal static partial class Repo
 {
     /// <summary>
-    /// The repository root: git's answer, else the nearest ancestor holding a .git entry, else the path
-    /// passed in — reported as undetected, with git's reason for not answering. A path that does not exist is never
-    /// taken for a part of a repository above it.
+    /// The repository root: git's answer, else the nearest ancestor holding a .git entry, else none, with git's
+    /// reason for not answering. A path that does not exist is never taken for a part of a repository above it.
     /// </summary>
     public static RepoRoot GetRoot(string start)
     {
         if (!Directory.Exists(start))
         {
-            return new RepoRoot(start, false, "the directory does not exist");
+            return new RepoRoot(null, "the directory does not exist");
         }
 
         var full = Path.GetFullPath(start);
         var git = Shell.Exec("git", ["rev-parse", "--show-toplevel"], full, 15000);
         if (git.Output is { Length: > 0 } top)
         {
-            return new RepoRoot(Path.GetFullPath(top), true, null);
+            return new RepoRoot(Path.GetFullPath(top), null);
         }
 
         for (var dir = full; dir is not null; dir = Path.GetDirectoryName(dir))
         {
             if (HasGitEntry(dir))
             {
-                return new RepoRoot(dir, true, null);
+                return new RepoRoot(dir, null);
             }
         }
 
-        return new RepoRoot(full, false, git.Error);
+        return new RepoRoot(null, git.Error);
     }
 
     /// <summary>
@@ -81,7 +76,6 @@ internal static partial class Repo
 internal sealed class RepoScan
 {
     private readonly List<string> _vendoredPlugins = [];
-    private readonly List<string> _errors = [];
 
     public RepoScan(string root)
     {
@@ -101,12 +95,6 @@ internal sealed class RepoScan
     /// </summary>
     public IReadOnlyList<string> VendoredPlugins => this._vendoredPlugins;
 
-    /// <summary>
-    /// Directories that could not be read, with the reason. A caller has to report these: a scan that silently
-    /// skips a tree it could not enter reports a partial repository as if it were the whole one.
-    /// </summary>
-    public IReadOnlyList<string> Errors => this._errors;
-
     public bool IsExcluded(string path)
     {
         return Repo.IsBuildOutput(this.Rel(path)) || this.IsInVendoredPlugin(path);
@@ -116,7 +104,7 @@ internal sealed class RepoScan
     {
         foreach (var dir in this.Directories(directory))
         {
-            foreach (var file in this.FilesIn(dir, pattern))
+            foreach (var file in Directory.GetFiles(dir, pattern))
             {
                 yield return file;
             }
@@ -136,10 +124,8 @@ internal sealed class RepoScan
     }
 
     /// <summary>
-    /// Walks the tree a directory at a time, without entering the worktrees and submodules below the root.
-    /// EnumerateFiles with AllDirectories abandons the whole enumeration at the first directory it cannot read,
-    /// which is why the walk is written out: one unreadable directory costs that directory and is recorded, not
-    /// the rest of the repository.
+    /// Walks the tree a directory at a time, without entering the excluded directories, nor the worktrees and
+    /// submodules below the root.
     /// </summary>
     public IEnumerable<string> Directories(string start)
     {
@@ -151,38 +137,13 @@ internal sealed class RepoScan
             var dir = pending.Pop();
             yield return dir;
 
-            string[] children;
-            try
-            {
-                children = Directory.GetDirectories(dir);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                this._errors.Add($"{this.Rel(dir)}: {ex.Message}");
-                continue;
-            }
-
-            foreach (var child in children)
+            foreach (var child in Directory.GetDirectories(dir))
             {
                 if (!this.IsExcluded(child) && !Repo.HasGitEntry(child))
                 {
                     pending.Push(child);
                 }
             }
-        }
-    }
-
-    /// <summary>The matching files directly in one directory, with an unreadable directory recorded, not thrown.</summary>
-    public IEnumerable<string> FilesIn(string dir, string pattern)
-    {
-        try
-        {
-            return Directory.GetFiles(dir, pattern);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            this._errors.Add($"{this.Rel(dir)}: {ex.Message}");
-            return [];
         }
     }
 

@@ -1,5 +1,4 @@
 using System.CommandLine;
-using System.CommandLine.Help;
 
 namespace Aetos.RoslynAnalyzer.Tools.AddDiagnostic;
 
@@ -15,8 +14,6 @@ internal static class AddDiagnosticCommand
         command.Subcommands.Add(NextIdCommand.Create());
         command.Subcommands.Add(AddResxEntriesCommand.Create());
         command.Subcommands.Add(DocUrlCommand.Create());
-        // Naming the group alone is a lookup, not a mistake, so list the subcommands as the root does.
-        command.SetAction(new HelpAction().Invoke);
         return command;
     }
 }

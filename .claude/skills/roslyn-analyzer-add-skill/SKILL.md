@@ -17,6 +17,8 @@ SKILL.md だけのスキルは完成ではない。評価するものが無い�
 | スキル本体 | `plugins/roslyn-analyzer/skills/<name>/` | SKILL.md と、その隣の `references/`、`examples/` |
 | evals | `dev/roslyn-analyzer/evals/<name>/` | ケースごとのディレクトリ |
 
+あわせて、プラグインの `README.md` と `plugin.json` の `version` も更新する。
+
 ## 1. 名前を決める
 
 名前は、スラッシュ コマンドと同じく小文字とハイフンで書く（`add-diagnostic`）。
@@ -54,7 +56,12 @@ allowed-tools: <only the tools the skill actually uses>
 `dev/roslyn-analyzer/evals/<name>/` に、ケースごとのディレクトリを作る。
 書き方は `dev/roslyn-analyzer/evals/README.md` にある。
 
-## 5. 確かめる
+## 5. README とバージョンを更新する
+
+- `plugins/roslyn-analyzer/README.md` の Skills の表に、スキルの行を足す。前提や必要なものが増えたら、Requirements などの節も直す。
+- `plugins/roslyn-analyzer/.claude-plugin/plugin.json` の `version` を上げる。
+
+## 6. 確かめる
 
 ```bash
 claude plugin validate --strict plugins/roslyn-analyzer
@@ -62,7 +69,7 @@ cd dev/roslyn-analyzer
 dotnet test
 ```
 
-## 6. 報告する
+## 7. 報告する
 
 `git diff --stat` を示し、ユーザーに残っている作業を伝える。
 

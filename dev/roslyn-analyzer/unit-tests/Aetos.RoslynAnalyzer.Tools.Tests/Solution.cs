@@ -69,7 +69,7 @@ internal sealed class Solution : IDisposable
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup>
                 <TargetFramework>netstandard2.0</TargetFramework>
-                <NeutralLanguage>en</NeutralLanguage>
+                <NeutralLanguage>en-US</NeutralLanguage>
               </PropertyGroup>
               <ItemGroup>{references}</ItemGroup>
             </Project>

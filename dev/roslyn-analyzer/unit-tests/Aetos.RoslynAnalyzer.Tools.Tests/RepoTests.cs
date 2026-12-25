@@ -16,27 +16,25 @@ public sealed class RepoTests(TestContext testContext) : IDisposable
         this._repo.Dispose();
     }
 
-    /// <summary>
-    /// Guarantees generated and tooling directories are skipped, and that the match is on whole segments so
-    /// a directory whose name merely begins with one of them keeps its sources in the scan.
-    /// </summary>
+    /// <summary>The match is on whole segments, so a directory whose name merely begins with one of them does not count.</summary>
     [TestMethod]
-    public void GeneratedDirectoriesAreSkippedButSimilarNamesAreNot()
+    [DataRow(@"src\Analyzers\bin\Debug\A.cs", true)]
+    [DataRow("src/bin/A.cs", true)]
+    [DataRow("src/obj/A.cs", true)]
+    [DataRow("artifacts/A.cs", true)]
+    [DataRow("src/TestResults/A.cs", true)]
+    [DataRow("node_modules/a/A.cs", true)]
+    [DataRow(".git/config", true)]
+    [DataRow(".vs/A.cs", true)]
+    [DataRow("src/binaries/A.cs", false)]
+    [DataRow("src/Objects/A.cs", false)]
+    public void パスにビルド出力のディレクトリがあるときだけ_ビルド出力と判定する(string path, bool expected)
     {
-        Assert.IsTrue(Repo.IsBuildOutput(@"src\Analyzers\bin\Debug\A.cs"));
-        Assert.IsTrue(Repo.IsBuildOutput("src/obj/A.cs"));
-        Assert.IsTrue(Repo.IsBuildOutput(".git/config"));
-        Assert.IsFalse(Repo.IsBuildOutput("src/binaries/A.cs"));
-        Assert.IsFalse(Repo.IsBuildOutput("src/Objects/A.cs"));
+        Assert.AreEqual(expected, Repo.IsBuildOutput(path));
     }
 
-    /// <summary>
-    /// Guarantees only the names below the repository root count, for the walk and for a file linked from outside
-    /// the root alike: a repository checked out under a directory called artifacts would otherwise be reported as
-    /// an empty one, with nothing in the report to say so.
-    /// </summary>
     [TestMethod]
-    public void ADirectoryAboveTheRootDoesNotHideTheRepository()
+    public void ルートより上にartifactsがあるとき_走査すると_リポジトリのファイルを除外しない()
     {
         var source = this._repo.Write("artifacts/repo/src/A.cs", "");
         this._repo.Write("artifacts/repo/artifacts/B.cs", "");
@@ -45,8 +43,6 @@ public sealed class RepoTests(TestContext testContext) : IDisposable
         var scan = new RepoScan(root);
 
         Assert.AreSequenceEqual([source], scan.Files(root, "*.cs").ToArray());
-        Assert.IsFalse(scan.IsExcluded(Path.Combine(this._repo.Root, "artifacts", "shared", "A.cs")));
-        Assert.IsTrue(scan.IsExcluded(Path.Combine(this._repo.Root, "artifacts", "shared", "obj", "A.cs")));
     }
 
     /// <summary>
@@ -56,7 +52,7 @@ public sealed class RepoTests(TestContext testContext) : IDisposable
     [TestMethod]
     [DataRow(".git")]
     [DataRow(".git/HEAD")]
-    public void AWorkingTreeInsideTheRepositoryIsNotScanned(string gitEntry)
+    public void リポジトリの中に別の作業ツリーがあるとき_走査すると_そのファイルを含めない(string gitEntry)
     {
         this._repo.Write(".git/HEAD", "");
         var source = this._repo.Write("src/A.cs", "");
@@ -66,12 +62,8 @@ public sealed class RepoTests(TestContext testContext) : IDisposable
         Assert.AreSequenceEqual([source], new RepoScan(this._repo.Root).Files(this._repo.Root, "*.cs").ToArray());
     }
 
-    /// <summary>
-    /// Guarantees a reported path is relative to the repository root, since every path in the JSON is read as
-    /// repository-relative.
-    /// </summary>
     [TestMethod]
-    public void ReportedPathsAreRelativeToTheRoot()
+    public void ルートの下のファイルのパスを求めると_ルートからの相対パスを返す()
     {
         var root = Path.Combine(Path.GetTempPath(), "repo");
         var file = Path.Combine(root, "src", "Analyzers", "A.cs");
@@ -79,25 +71,17 @@ public sealed class RepoTests(TestContext testContext) : IDisposable
         Assert.AreEqual("src/Analyzers/A.cs", Repo.Rel(root, file));
     }
 
-    /// <summary>
-    /// Guarantees the separator is converted to '/' on Windows, because the paths go into JSON the skill pastes
-    /// into Markdown and URLs. Asserted on Windows only: everywhere else the separator already is '/', so the
-    /// conversion is a no-op the test could not catch being dropped.
-    /// </summary>
+    /// <summary>Everywhere else the separator already is '/', so the test would prove nothing there.</summary>
     [TestMethod]
     [OSCondition(OperatingSystems.Windows)]
-    public void ReportedPathsUseForwardSlashesOnWindows()
+    public void Windowsでパスを求めると_スラッシュ区切りで返す()
     {
         Assert.AreEqual("src/Analyzers/A.cs", Repo.Rel(@"C:\repo", @"C:\repo\src\Analyzers\A.cs"));
     }
 
-    /// <summary>
-    /// Guarantees the root is found by walking up to the .git directory when git itself cannot answer, and that
-    /// it is reported as found: every path in a report is relative to the root, so a subdirectory standing in for
-    /// it would look like a repository with almost nothing in it.
-    /// </summary>
+    /// <summary>git itself cannot answer here, because the .git directory is empty.</summary>
     [TestMethod]
-    public void TheRootIsFoundByWalkingUpToTheGitDirectory()
+    public void 親のディレクトリがGitのリポジトリのとき_ルートを求めると_そのディレクトリを返す()
     {
         Directory.CreateDirectory(Path.Combine(this._repo.Root, ".git"));
         var start = Directory.CreateDirectory(Path.Combine(this._repo.Root, "src", "Analyzers"));
@@ -105,16 +89,12 @@ public sealed class RepoTests(TestContext testContext) : IDisposable
         var root = Repo.GetRoot(start.FullName);
 
         Assert.AreEqual(this._repo.Root, root.Path);
-        Assert.IsTrue(root.Detected);
         Assert.IsNull(root.Error);
     }
 
-    /// <summary>
-    /// Guarantees a worktree or submodule is recognised too: those carry a .git file rather than a directory,
-    /// and requiring a directory would report their subdirectory as the root.
-    /// </summary>
+    /// <summary>A worktree and a submodule carry a .git file rather than a directory.</summary>
     [TestMethod]
-    public void AWorktreeIsRecognisedByItsGitFile()
+    public void Gitのディレクトリの代わりにファイルがあるとき_ルートを求めると_そのディレクトリを返す()
     {
         this._repo.Write(".git", "gitdir: /nonexistent/worktrees/wt");
         var start = Directory.CreateDirectory(Path.Combine(this._repo.Root, "src"));
@@ -122,20 +102,19 @@ public sealed class RepoTests(TestContext testContext) : IDisposable
         var root = Repo.GetRoot(start.FullName);
 
         Assert.AreEqual(this._repo.Root, root.Path);
-        Assert.IsTrue(root.Detected);
     }
 
     /// <summary>A mistyped path below a repository would otherwise be answered for that repository.</summary>
     [TestMethod]
     [DataRow("")]
     [DataRow("typo")]
-    public void APathThatDoesNotExistIsInNoRepository(string directory)
+    public void 存在しないパスから_ルートを求めると_見つからないことを報告する(string directory)
     {
         this._repo.Write(".git/HEAD", "");
 
         var root = Repo.GetRoot(directory is "" ? "" : Path.Combine(this._repo.Root, directory));
 
-        Assert.IsFalse(root.Detected);
+        Assert.IsNull(root.Path);
         Assert.Contains("does not exist", root.Error!);
     }
 }

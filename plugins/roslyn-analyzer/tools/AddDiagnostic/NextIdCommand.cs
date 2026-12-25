@@ -50,12 +50,12 @@ internal static class NextIdCommand
         }
 
         var root = Repo.GetRoot(path);
-        if (!root.Detected)
+        if (root.Path is not { } rootPath)
         {
             return Json.Fail($"No repository at '{path}': {root.Error}", "Pass the absolute path of the repository as --path.");
         }
 
-        var files = new DefinitionFiles(new RepoScan(root.Path));
+        var files = new DefinitionFiles(new RepoScan(rootPath));
         if (files.Problems.Count > 0)
         {
             return Json.Fail(string.Join(" ", files.Problems), DefinitionFiles.ProblemsHint);

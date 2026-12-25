@@ -52,7 +52,7 @@ internal sealed partial class DefinitionFiles
         this.Suppressions = this.ReadIds(this.SuppressionIds, suppression: true);
         this.CategoryHeaders = this.DiagnosticIds is null ? [] : Category.ReadHeaders(this.DiagnosticIds.Source);
         this.CheckCategories();
-        this.ShippedIds = this.ReadShippedIds(scan);
+        this.ShippedIds = ReadShippedIds(scan);
 
         var prefixes = this.CategoryHeaders.Select(c => c.Prefix)
             .Concat(this.Diagnostics.Select(i => i.Prefix))
@@ -64,9 +64,6 @@ internal sealed partial class DefinitionFiles
         {
             this._problems.Add($"The IDs have more than one prefix: {string.Join(", ", prefixes)}.");
         }
-
-        // A directory that was not read could hold a second file of any kind.
-        this._problems.AddRange(scan.Errors.Select(e => $"Could not read {e}"));
     }
 
     public DefinitionFile? DiagnosticIds { get; }
@@ -111,23 +108,15 @@ internal sealed partial class DefinitionFiles
             return null;
         }
 
-        try
+        var source = CSharpSource.Parse(File.ReadAllText(files[0]));
+        if (source.SyntaxError() is { } error)
         {
-            var source = CSharpSource.Parse(File.ReadAllText(files[0]));
-            if (source.SyntaxError() is { } error)
-            {
-                // The parser skips what it does not understand, so constants could be missing from what it read.
-                this._problems.Add($"{scan.Rel(files[0])}({error.Line}): syntax error: {error.Message}");
-                return null;
-            }
-
-            return new DefinitionFile(files[0], scan.Rel(files[0]), source);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            this._problems.Add($"Could not read {scan.Rel(files[0])}: {ex.Message}");
+            // The parser skips what it does not understand, so constants could be missing from what it read.
+            this._problems.Add($"{scan.Rel(files[0])}({error.Line}): syntax error: {error.Message}");
             return null;
         }
+
+        return new DefinitionFile(files[0], scan.Rel(files[0]), source);
     }
 
     private List<IdConst> ReadIds(DefinitionFile? file, bool suppression)
@@ -153,22 +142,14 @@ internal sealed partial class DefinitionFiles
         return ids;
     }
 
-    private List<string> ReadShippedIds(RepoScan scan)
+    private static List<string> ReadShippedIds(RepoScan scan)
     {
-        var ids = new List<string>();
-        foreach (var file in scan.Files(scan.Root, ShippedReleasesName))
-        {
-            try
-            {
-                ids.AddRange(File.ReadLines(file).Select(l => ReleaseRow.Match(l)).Where(m => m.Success).Select(m => m.Groups["id"].Value));
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                this._problems.Add($"Could not read {scan.Rel(file)}: {ex.Message}");
-            }
-        }
-
-        return ids;
+        return scan.Files(scan.Root, ShippedReleasesName)
+            .SelectMany(File.ReadLines)
+            .Select(l => ReleaseRow.Match(l))
+            .Where(m => m.Success)
+            .Select(m => m.Groups["id"].Value)
+            .ToList();
     }
 
     private void CheckCategories()

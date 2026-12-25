@@ -17,7 +17,7 @@
 
 ## How to fix violations
 
-{Concrete steps or the transformation the user should apply. Mention the code fix if one exists.}
+{Concrete steps or the transformation to apply. Mention the code fix if one exists.}
 
 ## When to suppress warnings
 

@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
-using System.Runtime.CompilerServices;
 
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -24,18 +23,9 @@ internal sealed class CSharpSource
 {
     /// <summary>
     /// Preview accepts syntax newer than the language this tool is built with, so a repository on a later
-    /// compiler still parses. No preprocessor symbols are defined, which means only the code an ordinary
-    /// build would compile is reported: a constant under `#if DEBUG` is inside disabled text, not a
-    /// declaration.
+    /// compiler still parses.
     /// </summary>
     private static readonly CSharpParseOptions ParseOptions = new(LanguageVersion.Preview, DocumentationMode.None);
-
-    /// <summary>
-    /// Callers read a file once and pass that one string to several readers, so keying the parse on the
-    /// string keeps a repository-wide scan to one syntax tree per file. Weak, because the tree is only
-    /// worth keeping while the text it came from is still in use.
-    /// </summary>
-    private static readonly ConditionalWeakTable<string, CSharpSource> Parsed = [];
 
     private readonly SyntaxTree _tree;
     private readonly CompilationUnitSyntax _root;
@@ -48,7 +38,7 @@ internal sealed class CSharpSource
 
     public static CSharpSource Parse([StringSyntax("c#")] string text)
     {
-        return Parsed.GetValue(text, static t => new CSharpSource(t));
+        return new CSharpSource(text);
     }
 
     /// <summary>The first syntax error with its line, null when there is none.</summary>

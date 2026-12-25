@@ -34,12 +34,12 @@ internal static class DocUrlCommand
     private static int Run(string path, string id)
     {
         var root = Repo.GetRoot(path);
-        if (!root.Detected)
+        if (root.Path is not { } rootPath)
         {
             return Json.Fail($"No repository at '{path}': {root.Error}", "Pass the absolute path of the repository as --path.");
         }
 
-        var origin = GitInfo.ReadOriginUrl(root.Path);
+        var origin = GitInfo.ReadOriginUrl(rootPath);
         if (origin.Output is not { } url)
         {
             return Json.Fail($"The URL of the 'origin' remote could not be read: {origin.Error}", "Report this to the user.");

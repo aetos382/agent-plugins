@@ -1,5 +1,6 @@
 using System;
 using System.CommandLine;
+using System.IO;
 using System.Linq;
 
 using Aetos.RoslynAnalyzer.Tools.AddDiagnostic;
@@ -16,12 +17,6 @@ internal static class Cli
 
     internal static int Run(RootCommand root, string[] args)
     {
-        // No arguments at all is someone looking for the command list, not a mistake worth reporting.
-        if (args.Length == 0)
-        {
-            args = ["--help"];
-        }
-
         var parse = root.Parse(args);
         if (parse.Errors.Count > 0)
         {
@@ -35,6 +30,12 @@ internal static class Cli
             // System.CommandLine catches everything itself, prints "Unhandled exception:" and the trace to stderr,
             // and returns 1 — indistinguishable from an expected failure, with nothing on stdout to parse.
             return parse.Invoke(new InvocationConfiguration { EnableDefaultExceptionHandler = false });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Nothing below catches these while it scans the repository: what could not be read may hold a definition file,
+            // so no answer would be right.
+            return Json.Fail(ex.Message, "Stop and report this to the user, who has to make it readable.");
         }
 #pragma warning disable CA1031 // A top-level handler is the one place every exception type has to be caught.
         catch (Exception ex)
