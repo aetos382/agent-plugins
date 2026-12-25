@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/unit-tests/">
+    <Project Path="unit-tests/Aetos.RoslynAnalyzer.Tools.Tests/Aetos.RoslynAnalyzer.Tools.Tests.csproj" />
+  </Folder>
+</Solution>

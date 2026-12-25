@@ -1,0 +1,28 @@
+<!-- The version is written here because Renovate regenerates packages.lock.json for a project file, but not for a
+     global.json outside the repository root. -->
+<Project Sdk="MSTest.Sdk/4.4.0">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <EnableMicrosoftTestingExtensionsGitHubActionsReport>true</EnableMicrosoftTestingExtensionsGitHubActionsReport>
+    <!-- CA1707: underscores separate the given, when and then of a test name. -->
+    <NoWarn>$(NoWarn);CA1707</NoWarn>
+  </PropertyGroup>
+
+  <!-- The helper tool is a file-based app, which a project cannot reference, so its sources are compiled in here.
+       helper.cs is left out: it is the entry point, and holds nothing but the call to Cli.Run. -->
+  <ItemGroup>
+    <Compile Include="../../../../plugins/roslyn-analyzer/tools/**/*.cs" Exclude="../../../../plugins/roslyn-analyzer/tools/helper.cs" LinkBase="Tool" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.CommandLine" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+
+    <!-- https://github.com/dotnet/roslyn/issues/84099  -->
+    <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" />
+  </ItemGroup>
+
+</Project>

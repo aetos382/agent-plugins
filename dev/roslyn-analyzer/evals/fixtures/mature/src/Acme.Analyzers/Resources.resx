@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AbstractTypeShouldNotHavePublicConstructorTitle" xml:space="preserve">
+    <value>Abstract type should not have a public constructor</value>
+  </data>
+  <data name="AbstractTypeShouldNotHavePublicConstructorMessage" xml:space="preserve">
+    <value>Abstract type '{0}' should not declare a public constructor</value>
+  </data>
+  <data name="AbstractTypeShouldNotHavePublicConstructorDescription" xml:space="preserve">
+    <value>A public constructor on an abstract type can never be called from outside the type's own hierarchy. Declare it protected instead.</value>
+  </data>
+  <data name="TaskShouldBeAwaitedTitle" xml:space="preserve">
+    <value>Task should be awaited</value>
+  </data>
+  <data name="TaskShouldBeAwaitedMessage" xml:space="preserve">
+    <value>The Task returned by '{0}' should be awaited</value>
+  </data>
+  <data name="TaskShouldBeAwaitedDescription" xml:space="preserve">
+    <value>A Task that is neither awaited nor observed swallows the exceptions thrown inside it. Await it, or hand it to something that observes it.</value>
+  </data>
+</root>
