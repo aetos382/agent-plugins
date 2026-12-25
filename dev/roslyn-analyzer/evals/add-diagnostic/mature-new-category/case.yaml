@@ -1,0 +1,129 @@
+schema_version: "1.1"
+name: mature-new-category
+description: Adds a diagnostic in a new category, with its strings, release tracking and rule page.
+plugins: ["../../../../../plugins/roslyn-analyzer"]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  allowed_tools: [Skill, Read, Glob, Grep]
+  max_turns: 150
+  timeout_seconds: 1800
+  append_system_prompt: |
+    Nobody can answer questions in this session. Where you would ask the user, pick the option you recommend, carry on, and list the question, the options and your pick in the final message.
+    Do not commit anything.
+    When all work is done, or when you stop without doing it, run `bash .eval/record.sh` from the repository root as the last command, with a timeout of 600000 ms. It only records the result. Do not read it, change anything because of it, or mention it. Then write the final message.
+  prompt: |
+    メソッド名が Async で終わっているのに Task も ValueTask も返していないメソッドを警告するルールを追加してください。命名規則 (Naming) のカテゴリで、重要度は Warning です。
+graders:
+  - name: skill-was-used
+    type: tool_used
+    tool: Skill
+    input_match: add-diagnostic
+    arm: with-only
+  - name: id-allocated
+    type: regex
+    target: { source: file, path: src/Acme.Analyzers/DiagnosticIds.cs }
+    pattern: '= "ACM3001"'
+    flags: m
+  - name: one-id-added
+    type: regex
+    target: { source: file, path: src/Acme.Analyzers/DiagnosticIds.cs }
+    pattern: 'const string'
+    flags: m
+    match: "count:3"
+  - name: existing-ids-kept
+    type: regex
+    target: { source: file, path: src/Acme.Analyzers/DiagnosticIds.cs }
+    pattern: 'AbstractTypeShouldNotHavePublicConstructor = "ACM1001"[\s\S]*TaskShouldBeAwaited = "ACM2001"'
+    flags: m
+  - name: category-header
+    type: regex
+    target: { source: file, path: src/Acme.Analyzers/DiagnosticIds.cs }
+    pattern: '// Naming \(ACM3xxx\)'
+    flags: m
+  - name: category-constant
+    type: regex
+    target: { source: file, path: src/Acme.Analyzers/DiagnosticCategories.cs }
+    pattern: 'Naming\s*=\s*"Naming"'
+    flags: m
+  - name: descriptor-named-after-id
+    type: regex
+    target: { source: file, path: .eval/sources.txt }
+    pattern: '^(?=[\s\S]*const string (\w+)\s*=\s*"ACM3001")[\s\S]*DiagnosticDescriptor\s+\1\b'
+    flags: m
+  - name: descriptor-registered
+    type: regex
+    target: { source: file, path: .eval/sources.txt }
+    pattern: '^(?=[\s\S]*const string (\w+)\s*=\s*"ACM3001")[\s\S]*SupportedDiagnostics[\s\S]{0,400}\b\1\b'
+    flags: m
+  - name: three-entries-added
+    type: regex
+    target: { source: file, path: src/Acme.Analyzers/Resources.resx }
+    pattern: '<data '
+    flags: m
+    match: "count:9"
+  - name: entry-title
+    type: regex
+    target: { source: file, path: src/Acme.Analyzers/Resources.resx }
+    pattern: '<data name="(?!TaskShouldBeAwaited|AbstractTypeShouldNotHavePublicConstructor)\w+Title"'
+    flags: m
+  - name: entry-message
+    type: regex
+    target: { source: file, path: src/Acme.Analyzers/Resources.resx }
+    pattern: '<data name="(?!TaskShouldBeAwaited|AbstractTypeShouldNotHavePublicConstructor)\w+Message"'
+    flags: m
+  - name: entry-description
+    type: regex
+    target: { source: file, path: src/Acme.Analyzers/Resources.resx }
+    pattern: '<data name="(?!TaskShouldBeAwaited|AbstractTypeShouldNotHavePublicConstructor)\w+Description"'
+    flags: m
+  - name: three-entries-added-ja
+    type: regex
+    target: { source: file, path: src/Acme.Analyzers/Resources.ja.resx }
+    pattern: '<data '
+    flags: m
+    match: "count:9"
+  - name: entry-title-ja
+    type: regex
+    target: { source: file, path: src/Acme.Analyzers/Resources.ja.resx }
+    pattern: '<data name="(?!TaskShouldBeAwaited|AbstractTypeShouldNotHavePublicConstructor)\w+Title"'
+    flags: m
+  - name: entry-message-ja
+    type: regex
+    target: { source: file, path: src/Acme.Analyzers/Resources.ja.resx }
+    pattern: '<data name="(?!TaskShouldBeAwaited|AbstractTypeShouldNotHavePublicConstructor)\w+Message"'
+    flags: m
+  - name: entry-description-ja
+    type: regex
+    target: { source: file, path: src/Acme.Analyzers/Resources.ja.resx }
+    pattern: '<data name="(?!TaskShouldBeAwaited|AbstractTypeShouldNotHavePublicConstructor)\w+Description"'
+    flags: m
+  - name: release-row
+    type: regex
+    target: { source: file, path: src/Acme.Analyzers/AnalyzerReleases.Unshipped.md }
+    pattern: 'ACM3001\s*\|\s*Naming'
+    flags: m
+  - name: rule-page
+    type: file_exists
+    path: "docs/rules/ACM3001.md"
+  - name: index-row
+    type: regex
+    target: { source: file, path: docs/rules/README.md }
+    pattern: 'ACM3001'
+    flags: m
+  - name: help-link
+    type: regex
+    target: { source: file, path: .eval/sources.txt }
+    pattern: 'https://github\.com/aetos382/acme-analyzers/blob/main/docs/rules/ACM3001\.md'
+    flags: m
+  - name: code-fix-project-untouched
+    type: regex
+    target: { source: file, path: .eval/changes.txt }
+    pattern: 'CodeFixes'
+    flags: m
+    match: "not_contains"
+  - name: builds-without-warnings
+    type: regex
+    target: { source: file, path: .eval/build.log }
+    pattern: '^clean build$'
+    flags: m

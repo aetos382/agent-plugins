@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Turns the empty workspace of a run into a clone of one fixture.
+#
+# Usage: scaffold.sh <fixture> <name of the GitHub repository>
+set -euo pipefail
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+
+cp -R "${here}/fixtures/$1/." .
+
+# Kept out of git, so that the skill sees nothing but the fixture in git status.
+mkdir .eval
+cp "${here}/record.sh" .eval/record.sh
+
+git init --quiet --initial-branch main
+printf '/.eval/\n' >> .git/info/exclude
+git config user.name eval
+git config user.email eval@example.invalid
+git config commit.gpgsign false
+git add --all
+git commit --quiet --message 'Initial state'
+
+# The remote is where the skill gets the URL of a rule page from. Nothing is at the other end of it, so the
+# remote-tracking branch, which record.sh compares with, is made by hand.
+git remote add origin "https://github.com/aetos382/$2.git"
+git update-ref refs/remotes/origin/main HEAD
+
+# A fixture that does not build, or that builds with warnings, cannot say anything about the agent's edits.
+bash .eval/record.sh
+grep --quiet '^clean build$' .eval/build.log
+
+# Left in place, the records would pass for the agent's when it never gets to run the script.
+find .eval -type f ! -name record.sh -delete

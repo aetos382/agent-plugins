@@ -6,9 +6,6 @@
   <ItemGroup>
     <GlobalPackageReference Include="Microsoft.CodeAnalysis.CSharp.CodeStyle" Version="5.9.0" />
   </ItemGroup>
-  <ItemGroup>
-    <PackageVersion Include="Spectre.Console" Version="0.57.2" />
-  </ItemGroup>
 
   <!--
     The packages the helper tool uses, at the versions plugins/roslyn-analyzer/tools/Directory.Packages.props names.

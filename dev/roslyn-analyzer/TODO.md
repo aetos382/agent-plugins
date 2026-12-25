@@ -21,7 +21,7 @@
 混在と `SupportedDiagnostics` 未登録はどこでも欠陥だが、カテゴリごとに番号を分けるのはこちらの意見なので `.editorconfig` の analyzer option でオプトインにする。
 
 副次的な効果として、規約が実行可能な仕様になる。
-`evals/AddDiagnostic/evals.json` の assertion を、正規表現の照合ではなく「このアナライザーが何も報告しない」に置き換えられる。
+evals の採点を、正規表現の照合ではなく「このアナライザーが何も報告しない」に置き換えられる。
 
 未確認: RS1007 が既定で有効かどうか。混在ルールが冗長かどうかがこれで決まる。
 Learn に RS1xxx のページが無く、GitHub MCP サーバーも `gh search code` も `dotnet/roslyn-analyzers` に届かなかったため、確認できていない。

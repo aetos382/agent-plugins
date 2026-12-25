@@ -74,11 +74,15 @@ jobs:
         run: dotnet test --configuration Release --report-gh
 
       # The tests compile the tool's sources into their own project. Running the file the way the skills
-      # do covers what they do not: its directives, and the build settings beside it.
+      # do covers what they do not: its directives, and the build settings beside it. The tool looks at a
+      # whole Git repository, so the fixture has to become one of its own.
       - name: "Run the helper tool"
-        run: >-
-          dotnet ../../plugins/roslyn-analyzer/tools/helper.cs --
-          add-diagnostic inspect --path "${GITHUB_WORKSPACE}" > /dev/null
+        run: |
+          set -euo pipefail
+          cp -R evals/fixtures/mature "${RUNNER_TEMP}/mature"
+          git -C "${RUNNER_TEMP}/mature" init --quiet
+          dotnet ../../plugins/roslyn-analyzer/tools/helper.cs -- \
+            add-diagnostic inspect --path "${RUNNER_TEMP}/mature"
 
   # Lints this repository's workflows and the workflow templates that plugins ship. actionlint also
   # runs ShellCheck, which its image includes, on the Bash embedded in run steps; the shellcheck job

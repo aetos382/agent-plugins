@@ -12,9 +12,8 @@ Roslyn アナライザー開発用のスキルと、スキルが使う補助ツ�
 - `plugins/roslyn-analyzer/`: 配布するもの。
   - `tools/`: スキルが `dotnet` で実行する補助ツール。`helper.cs` を入口にした file-based app。スキルごとにコマンド グループを 1 つ持つ。
 - `dev/roslyn-analyzer/`: 開発にだけ使うもの。
-  - `unit-tests/`: 補助ツールと evals のハーネスの単体テスト。`tests/` という名前にしないのは、Renovate の共有 preset が `**/tests/**` を更新の対象から外すためである。
-  - `evals/`: スキルを持たせたエージェントの end-to-end 評価。詳細は `dev/roslyn-analyzer/evals/README.md` にある。実行は手動で、CI では回さない。
-  - `Temp/`: evals の実行結果。Git の管理外。
+  - `unit-tests/`: 補助ツールの単体テスト。`tests/` という名前にしないのは、Renovate の共有 preset が `**/tests/**` を更新の対象から外すためである。
+  - `evals/`: スキルを持たせたエージェントの end-to-end 評価。`claude plugin eval` で実行する。詳細は `dev/roslyn-analyzer/evals/README.md` にある。実行は手動で、CI では回さない。
   - `TODO.md`: 今後作るものの検討。
 
 .NET のビルド設定（`Directory.Build.props`、`global.json` など）は `dev/roslyn-analyzer/` に置き、リポジトリの直下には置かない。
@@ -25,7 +24,6 @@ Roslyn アナライザー開発用のスキルと、スキルが使う補助ツ�
 
 ```bash
 dotnet test                        # ソリューション全体（RoslynAnalyzer.slnx）
-dotnet run --project evals -- list # evals の一覧
 ```
 
 ## ビルド設定の前提

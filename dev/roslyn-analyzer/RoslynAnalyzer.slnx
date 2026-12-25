@@ -1,9 +1,5 @@
 <Solution>
-  <Folder Name="/evals/">
-    <Project Path="evals/Aetos.RoslynAnalyzer.Evals.csproj" />
-  </Folder>
   <Folder Name="/unit-tests/">
     <Project Path="unit-tests/Aetos.RoslynAnalyzer.Tools.Tests/Aetos.RoslynAnalyzer.Tools.Tests.csproj" />
-    <Project Path="unit-tests/Aetos.RoslynAnalyzer.Evals.Tests/Aetos.RoslynAnalyzer.Evals.Tests.csproj" />
   </Folder>
 </Solution>
