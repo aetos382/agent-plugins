@@ -8,12 +8,8 @@ namespace Aetos.RoslynAnalyzer.Tools.Tests;
 [TestClass]
 public sealed class CSharpSourceTests
 {
-    /// <summary>
-    /// Guarantees a declaration quoted inside a string literal is not read as a declaration, so a file that
-    /// carries a code template is not mined for the IDs and classes the template merely illustrates.
-    /// </summary>
     [TestMethod]
-    public void ADeclarationInsideAStringLiteralIsNotADeclaration()
+    public void 文字列リテラルの中に宣言があるとき_定数を読むと_その宣言を含めない()
     {
         var source = CSharpSource.Parse(
             """"
@@ -32,12 +28,8 @@ public sealed class CSharpSourceTests
         Assert.AreEqual("Snippet", source.ConstStrings().Single().Name);
     }
 
-    /// <summary>
-    /// Guarantees a declaration inside a region no ordinary build compiles is not reported, so a debug-only
-    /// ID cannot be taken for a released one when the next ID is computed.
-    /// </summary>
     [TestMethod]
-    public void ADeclarationInADisabledRegionIsNotReported()
+    public void 無効なプリプロセッサの領域に宣言があるとき_定数を読むと_その宣言を含めない()
     {
         var source = CSharpSource.Parse(
             """
@@ -53,12 +45,8 @@ public sealed class CSharpSourceTests
         Assert.AreEqual("Released", source.ConstStrings().Single().Name);
     }
 
-    /// <summary>
-    /// Guarantees a class is reported as playing a role only when it really derives from the role's base type,
-    /// so a file that just mentions the type in a comment or a type argument is not mistaken for one.
-    /// </summary>
     [TestMethod]
-    public void OnlyARealBaseListCountsAsDerivingFromAType()
+    public void コメントや型引数で型に触れているだけのとき_クラスを読むと_派生クラスとして数えない()
     {
         var classes = CSharpSource.Parse(
             """

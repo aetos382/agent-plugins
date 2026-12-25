@@ -18,12 +18,8 @@ public sealed partial class SkillDocumentTests
     [GeneratedRegex(@"(?<dir>references|examples)/(?<file>[A-Za-z0-9][A-Za-z0-9._-]*\.[A-Za-z0-9]+)")]
     private static partial Regex CompanionFile { get; }
 
-    /// <summary>
-    /// Guarantees every references/ and examples/ file the documents name exists: those paths are instructions to
-    /// read a file, and a renamed one turns into a step the agent silently skips.
-    /// </summary>
     [TestMethod]
-    public void EveryCompanionFileTheDocumentsNameExists()
+    public void スキルの文書が挙げるファイルは_すべて実在する()
     {
         var missing = new List<string>();
         foreach (var (document, mention) in Mentions())
@@ -37,12 +33,8 @@ public sealed partial class SkillDocumentTests
         Assert.IsEmpty(missing, string.Join(Environment.NewLine, missing));
     }
 
-    /// <summary>
-    /// Guarantees no references/ or examples/ file is shipped without a document naming it: an unmentioned file is
-    /// one the agent never opens, so it is either dead weight or a document that forgot to point at it.
-    /// </summary>
     [TestMethod]
-    public void EveryCompanionFileIsNamedByADocument()
+    public void スキルに付属するファイルは_すべていずれかの文書から挙げられている()
     {
         var mentioned = Mentions().Select(m => m.Mention).ToHashSet(StringComparer.OrdinalIgnoreCase);
 

@@ -29,7 +29,7 @@ public sealed class DocUrlTests : IDisposable
     }
 
     [TestMethod]
-    public void TheUrlIsOnMainWhateverIsCheckedOut()
+    public void 現在のブランチがmainでないとき_URLを求めると_mainのURLを返す()
     {
         this.Git("remote", "add", "origin", "https://github.com/contoso/analyzers.git");
 
@@ -40,7 +40,7 @@ public sealed class DocUrlTests : IDisposable
     }
 
     [TestMethod]
-    public void AnOriginThatIsNotOnGitHubIsRefused()
+    public void リモートのoriginがGitHubに無いとき_URLを求めると_認証情報を除いたoriginのURLを示して失敗を報告する()
     {
         this.Git("remote", "add", "origin", "https://user:secret@gitlab.com/contoso/analyzers.git");
 
@@ -51,7 +51,7 @@ public sealed class DocUrlTests : IDisposable
     }
 
     [TestMethod]
-    public void AnOriginThatCannotBeReadIsReportedAsSuch()
+    public void リモートのoriginが無いとき_URLを求めると_読めなかったことを報告する()
     {
         var report = Tool.Json(1, "add-diagnostic", "doc-url", "--path", this._repo.Root, "--id", "ABC1001");
 

@@ -49,7 +49,7 @@ public sealed class AddResxEntriesTests(TestContext testContext) : IDisposable
 
     /// <summary>The order does not depend on the order the entries were added in, nor on how their names sort.</summary>
     [TestMethod]
-    public void EntriesAreKeptInTheOrderOfTheirIds()
+    public void エントリを別々に追加したとき_IDの順に並ぶ()
     {
         this.WriteIds();
         var resx = this._solution.WriteResx();
@@ -64,7 +64,7 @@ public sealed class AddResxEntriesTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
-    public void AnEntryThatIsAlreadyThereIsLeftAlone()
+    public void 同じ名前のエントリがあるとき_追加すると_既存の値を残してskippedに報告する()
     {
         this.WriteIds();
         var resx = this._solution.WriteResx();
@@ -83,7 +83,7 @@ public sealed class AddResxEntriesTests(TestContext testContext) : IDisposable
     [DataRow("Aaa")]
     [DataRow("AaaJustification")]
     [DataRow("BbbTitle")]
-    public void ANameThatBelongsToNoIdIsRefused(string name)
+    public void 名前に対応するIDが無いとき_追加すると_失敗を報告してresxを変えない(string name)
     {
         this.WriteIds();
         var resx = this._solution.WriteResx();
@@ -94,9 +94,20 @@ public sealed class AddResxEntriesTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
+    public void 前提から外れた構成のとき_追加すると_失敗を報告してresxを変えない()
+    {
+        this._solution.WriteDiagnosticIds("public const string Aaa = \"ABC1001\";");
+        var resx = this._solution.WriteResx();
+        var before = File.ReadAllText(resx);
+
+        Assert.Contains("DiagnosticIds.cs(3)", this.Add(1, resx, "AaaTitle")["error"]!.ToString());
+        Assert.AreEqual(before, File.ReadAllText(resx));
+    }
+
+    [TestMethod]
     [DataRow("\n", "    ")]
     [DataRow("\r\n", "\t")]
-    public void ANewEntryHasTheLineBreaksAndIndentationOfTheFile(string newLine, string indent)
+    public void 改行とインデントが決まったresxに_追加すると_新しいエントリも同じ改行とインデントになる(string newLine, string indent)
     {
         this.WriteIds();
         var resx = this._solution.WriteResx();
@@ -109,7 +120,7 @@ public sealed class AddResxEntriesTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
-    public void ACommentIsWrittenWithItsEntry()
+    public void エントリにコメントがあるとき_追加すると_値と一緒にコメントも書く()
     {
         this.WriteIds();
         var resx = this._solution.WriteResx();
@@ -122,7 +133,7 @@ public sealed class AddResxEntriesTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
-    public void AFileInAnotherEncodingIsWrittenBackAsUtf8()
+    public void UTF8でないresxに_追加すると_UTF8で書き戻す()
     {
         this.WriteIds();
         var resx = this._solution.WriteResx();
@@ -136,9 +147,9 @@ public sealed class AddResxEntriesTests(TestContext testContext) : IDisposable
         Assert.Contains("日本語", text);
     }
 
-    /// <summary>Replacing bytes that are not text would lose somebody's translation, so the file is not touched.</summary>
+    /// <summary>Replacing such bytes would lose somebody's translation.</summary>
     [TestMethod]
-    public void AFileWithBytesThatAreNotTextIsLeftAlone()
+    public void 文字として読めないバイトを含むresxに_追加すると_失敗を報告してresxを変えない()
     {
         this.WriteIds();
         var resx = this._solution.WriteResx();
@@ -154,7 +165,7 @@ public sealed class AddResxEntriesTests(TestContext testContext) : IDisposable
     [DataRow("<other />")]
     [DataRow("<root><data name=\"A\" /><data name=\"A\" /></root>")]
     [DataRow("<root>")]
-    public void ABrokenResxIsLeftAlone(string content)
+    public void 壊れたresxに_追加すると_失敗を報告してresxを変えない(string content)
     {
         this.WriteIds();
         var resx = this._solution.WriteResx();
@@ -173,7 +184,7 @@ public sealed class AddResxEntriesTests(TestContext testContext) : IDisposable
     [DataRow("""[{ "name": "AaaTitle", "value": "1" }, { "name": "AaaTitle", "value": "2" }]""")]
     [DataRow("""[{ "name": "AaaTitle", "name": "AaaMessage", "value": "v" }]""")]
     [DataRow("[{ name: ")]
-    public void EntriesThatCannotBeWrittenAreRefused(string entries)
+    public void 追加するentriesの内容が不正なとき_追加すると_失敗を報告してresxを変えない(string entries)
     {
         this.WriteIds();
         var resx = this._solution.WriteResx();
@@ -185,7 +196,7 @@ public sealed class AddResxEntriesTests(TestContext testContext) : IDisposable
 
     /// <summary>The bytes are Shift_JIS, which would be written to the file as replacement characters.</summary>
     [TestMethod]
-    public void EntriesThatAreNotUtf8AreRefused()
+    public void 追加するentriesがUTF8でないとき_追加すると_失敗を報告してresxを変えない()
     {
         this.WriteIds();
         var resx = this._solution.WriteResx();

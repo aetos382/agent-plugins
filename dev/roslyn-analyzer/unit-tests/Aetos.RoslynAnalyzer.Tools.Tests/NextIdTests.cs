@@ -26,7 +26,7 @@ public sealed class NextIdTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
-    public void TheFirstDiagnosticGetsCategoryNumber1()
+    public void IDがまだ無いとき_カテゴリと接頭辞を指定すると_カテゴリ番号1の最初のIDを返す()
     {
         var next = this.NextId(0, "--category", "Usage", "--prefix", "ABC");
 
@@ -36,7 +36,7 @@ public sealed class NextIdTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
-    public void TheFirstIdNeedsAPrefix()
+    public void IDがまだ無いとき_接頭辞を指定しないと_失敗を報告する()
     {
         Assert.Contains("prefix", this.NextId(1, "--category", "Usage")["error"]!.ToString());
         Assert.Contains("prefix", this.NextId(1, "--suppression")["error"]!.ToString());
@@ -46,9 +46,17 @@ public sealed class NextIdTests(TestContext testContext) : IDisposable
     [DataRow("A")]
     [DataRow("Abc")]
     [DataRow("ABCDEFG")]
-    public void APrefixOfAnotherFormIsRefused(string prefix)
+    public void 形の違う接頭辞を指定すると_失敗を報告する(string prefix)
     {
-        this.NextId(1, "--category", "Usage", "--prefix", prefix);
+        Assert.Contains($"'{prefix}'", this.NextId(1, "--category", "Usage", "--prefix", prefix)["error"]!.ToString());
+    }
+
+    [TestMethod]
+    [DataRow("AB")]
+    [DataRow("ABCDEF")]
+    public void 長さが下限か上限の接頭辞を指定すると_その接頭辞のIDを返す(string prefix)
+    {
+        Assert.AreEqual($"{prefix}1001", Id(this.NextId(0, "--category", "Usage", "--prefix", prefix)));
     }
 
     [TestMethod]
@@ -57,13 +65,13 @@ public sealed class NextIdTests(TestContext testContext) : IDisposable
     [DataRow("Thread Safety")]
     [DataRow("Thread_Safety")]
     [DataRow("Usage2")]
-    public void ACategoryNameWithAnythingButLettersIsRefused(string name)
+    public void 英字以外を含むカテゴリ名を指定すると_失敗を報告する(string name)
     {
         Assert.Contains("category name", this.NextId(1, "--category", name, "--prefix", "ABC")["error"]!.ToString());
     }
 
     [TestMethod]
-    public void AnExistingCategoryContinuesItsNumbers()
+    public void カテゴリがすでにあるとき_そのカテゴリを指定すると_続きの番号のIDを返す()
     {
         this._solution.WriteDiagnosticIds(
             "// Design (ABC1xxx)",
@@ -82,7 +90,7 @@ public sealed class NextIdTests(TestContext testContext) : IDisposable
     [TestMethod]
     [DataRow("")]
     [DataRow("\n## Release 2.0\n\n### Removed Rules\n\nRule ID | Category | Severity | Notes\n--------|----------|----------|------\nABC1002 | Design | Warning | B\n")]
-    public void AShippedIdWithoutAConstantIsNotUsedAgain(string laterRelease)
+    public void 出荷済みのIDの定数が消されているとき_同じカテゴリを指定すると_そのIDを避けて返す(string laterRelease)
     {
         this._solution.WriteDiagnosticIds("// Design (ABC1xxx)", "public const string A = \"ABC1001\";");
         this._solution.Write(
@@ -94,7 +102,7 @@ public sealed class NextIdTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
-    public void ANewCategoryGetsTheNextNumber()
+    public void ほかのカテゴリがあるとき_新しいカテゴリを指定すると_次のカテゴリ番号のIDを返す()
     {
         this._solution.WriteDiagnosticIds("// Design (ABC1xxx)", "public const string A = \"ABC1001\";");
 
@@ -103,7 +111,7 @@ public sealed class NextIdTests(TestContext testContext) : IDisposable
 
     /// <summary>The number has room for 99 categories, so the tenth makes the IDs one digit longer.</summary>
     [TestMethod]
-    public void TheTenthCategoryHasFiveDigits()
+    public void カテゴリ番号が9まであるとき_新しいカテゴリを指定すると_5桁のIDを返す()
     {
         this._solution.WriteDiagnosticIds("// Design (ABC9xxx)", "public const string A = \"ABC9001\";");
 
@@ -114,7 +122,7 @@ public sealed class NextIdTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
-    public void AFullCategoryIsReported()
+    public void カテゴリの番号を使い切ったとき_そのカテゴリを指定すると_失敗を報告する()
     {
         this._solution.WriteDiagnosticIds("// Design (ABC1xxx)", "public const string A = \"ABC1999\";");
 
@@ -122,14 +130,29 @@ public sealed class NextIdTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
-    public void TheFirstSuppressionIsThePrefixAnSAndFourDigits()
+    public void カテゴリ番号が99まであるとき_新しいカテゴリを指定すると_失敗を報告する()
+    {
+        this._solution.WriteDiagnosticIds("// Design (ABC99xxx)", "public const string A = \"ABC99001\";");
+
+        Assert.Contains("category number", this.NextId(1, "--category", "Usage")["error"]!.ToString());
+    }
+
+    [TestMethod]
+    public void 抑制の番号を使い切ったとき_抑制を指定すると_失敗を報告する()
+    {
+        this._solution.WriteSuppressionIds("public const string A = \"ABCS9999\";");
+
+        Assert.Contains("suppression ID", this.NextId(1, "--suppression")["error"]!.ToString());
+    }
+
+    [TestMethod]
+    public void 抑制のIDがまだ無いとき_抑制を指定すると_接頭辞とSと4桁の最初のIDを返す()
     {
         Assert.AreEqual("ABCS0001", Id(this.NextId(0, "--suppression", "--prefix", "ABC")));
     }
 
-    /// <summary>The S of a suppression ID is not part of the prefix, whichever file tells what the prefix is.</summary>
     [TestMethod]
-    public void TheSOfASuppressionIsNotPartOfThePrefix()
+    public void 抑制のIDだけがあるとき_診断のIDを求めると_Sを除いた接頭辞を使う()
     {
         this._solution.WriteSuppressionIds("public const string A = \"ABCS0001\";");
 
@@ -140,9 +163,8 @@ public sealed class NextIdTests(TestContext testContext) : IDisposable
         Assert.AreEqual("ABCS0002", Id(this.NextId(0, "--suppression")));
     }
 
-    /// <summary>A prefix may itself end in S; its suppressions then have two.</summary>
     [TestMethod]
-    public void APrefixThatEndsInSKeepsIt()
+    public void 接頭辞がSで終わるとき_抑制を指定すると_Sが2つ続くIDを返す()
     {
         this._solution.WriteDiagnosticIds("// Design (ABS1xxx)", "public const string A = \"ABS1001\";");
 
@@ -151,7 +173,7 @@ public sealed class NextIdTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
-    public void AnotherPrefixThanTheSolutionHasIsRefused()
+    public void IDがすでにあるとき_別の接頭辞を指定すると_失敗を報告する()
     {
         this._solution.WriteDiagnosticIds("// Design (ABC1xxx)", "public const string A = \"ABC1001\";");
 
@@ -159,7 +181,7 @@ public sealed class NextIdTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
-    public void NoIdIsDecidedForASolutionWithAnotherLayout()
+    public void 前提から外れた構成のとき_IDを求めると_IDを返さずに失敗を報告する()
     {
         this._solution.WriteDiagnosticIds("public const string A = \"ABC1001\";");
 

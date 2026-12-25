@@ -9,17 +9,14 @@ namespace Aetos.RoslynAnalyzer.Tools.Tests;
 [TestClass]
 public sealed class GitInfoTests
 {
-    /// <summary>
-    /// Guarantees the URL shapes git actually stores are all read into the same two parts, since which one a
-    /// clone has depends on how it was cloned and not on anything the repository chose.
-    /// </summary>
+    /// <summary>Which form a clone has depends on how it was cloned, not on anything the repository chose.</summary>
     [TestMethod]
     [DataRow("https://github.com/aetos382/roslyn-skills.git")]
     [DataRow("https://github.com/aetos382/roslyn-skills")]
     [DataRow("git@github.com:aetos382/roslyn-skills.git")]
     [DataRow("ssh://git@github.com/aetos382/roslyn-skills.git")]
     [DataRow("http://github.com/aetos382/roslyn-skills/")]
-    public void EveryUrlShapeGitStoresIsRead(string remote)
+    public void GitHubのリポジトリのURLを読むと_書き方によらず所有者と名前を返す(string remote)
     {
         var repository = GitInfo.ParseRemote(remote);
 
@@ -28,10 +25,6 @@ public sealed class GitInfoTests
         Assert.AreEqual("roslyn-skills", repository.Name);
     }
 
-    /// <summary>
-    /// Guarantees a URL that does not name a repository on github.com yields nothing, since the help link has the
-    /// layout of GitHub's URLs and would be broken anywhere else.
-    /// </summary>
     [TestMethod]
     [DataRow(null)]
     [DataRow("")]
@@ -40,7 +33,7 @@ public sealed class GitInfoTests
     [DataRow("https://github.com/aetos382")]
     [DataRow("https://gitlab.com/contoso/analyzers.git")]
     [DataRow("https://github.com.example.com/contoso/analyzers.git")]
-    public void AUrlThatIsNotAGitHubRepositoryYieldsNothing(string? remote)
+    public void GitHubのリポジトリでないURLを読むと_何も返さない(string? remote)
     {
         Assert.IsNull(GitInfo.ParseRemote(remote));
     }

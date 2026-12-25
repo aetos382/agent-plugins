@@ -7,6 +7,8 @@
     <TargetFramework>net11.0</TargetFramework>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <EnableMicrosoftTestingExtensionsGitHubActionsReport>true</EnableMicrosoftTestingExtensionsGitHubActionsReport>
+    <!-- CA1707: underscores separate the given, when and then of a test name. -->
+    <NoWarn>$(NoWarn);CA1707</NoWarn>
   </PropertyGroup>
 
   <!-- The helper tool is a file-based app, which a project cannot reference, so its sources are compiled in here.

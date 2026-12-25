@@ -16,12 +16,8 @@ public sealed class VendoredPluginTests(TestContext testContext) : IDisposable
         this._repo.Dispose();
     }
 
-    /// <summary>
-    /// Guarantees the repository being inspected is never excluded from itself: this plugin's own repository
-    /// carries a plugin manifest and a SKILL.md, and excluding the scan root would report nothing at all.
-    /// </summary>
     [TestMethod]
-    public void TheScanRootIsNotExcludedFromItself()
+    public void 走査するリポジトリ自体がプラグインのとき_走査すると_ルートを除外しない()
     {
         this._repo.Write(".claude-plugin/plugin.json", "{}");
         this._repo.Write("skills/add-diagnostic/SKILL.md", "# skill");
@@ -32,12 +28,9 @@ public sealed class VendoredPluginTests(TestContext testContext) : IDisposable
         Assert.IsFalse(scan.IsExcluded(Path.Combine(this._repo.Root, "src", "Analyzers", "A.cs")));
     }
 
-    /// <summary>
-    /// Guarantees a plugin checked into the repository is reported once, by its outermost directory, so its
-    /// sample DiagnosticIds.cs is not mistaken for the repository's own conventions.
-    /// </summary>
+    /// <summary>The samples of a plugin, such as its DiagnosticIds.cs, are not the conventions of the repository.</summary>
     [TestMethod]
-    public void AVendoredPluginIsReportedOnceByItsOutermostDirectory()
+    public void リポジトリの中にプラグインがあるとき_走査すると_一番外側のディレクトリだけを除外先として報告する()
     {
         var plugin = Path.Combine(this._repo.Root, "vendor", "roslyn-analyzer");
         this._repo.Write("vendor/roslyn-analyzer/.claude-plugin/plugin.json", "{}");
@@ -50,12 +43,8 @@ public sealed class VendoredPluginTests(TestContext testContext) : IDisposable
         Assert.IsTrue(scan.IsExcluded(Path.Combine(plugin, "skills", "add-diagnostic", "examples", "DiagnosticIds.cs")));
     }
 
-    /// <summary>
-    /// Guarantees a bare SKILL.md with no plugin manifest still excludes its directory, since a skill folder
-    /// dropped into the repository has the same sample files.
-    /// </summary>
     [TestMethod]
-    public void ASkillDirectoryWithoutAManifestIsStillExcluded()
+    public void マニフェストの無いスキルがあるとき_走査すると_そのディレクトリを除外する()
     {
         var skill = Path.Combine(this._repo.Root, "tools", "my-skill");
         this._repo.Write("tools/my-skill/SKILL.md", "# skill");
@@ -63,9 +52,8 @@ public sealed class VendoredPluginTests(TestContext testContext) : IDisposable
         Assert.AreSequenceEqual([skill], new RepoScan(this._repo.Root).VendoredPlugins.ToArray());
     }
 
-    /// <summary>Guarantees an installed-plugins directory is excluded, which is where Claude Code caches plugins.</summary>
     [TestMethod]
-    public void AnInstalledPluginsDirectoryIsExcluded()
+    public void インストール済みプラグインのディレクトリがあるとき_走査すると_そのディレクトリを除外する()
     {
         var plugins = Path.Combine(this._repo.Root, ".claude", "plugins");
         this._repo.Write(".claude/plugins/roslyn-analyzer/skills/add-diagnostic/examples/DiagnosticIds.cs", "// sample");
@@ -73,21 +61,16 @@ public sealed class VendoredPluginTests(TestContext testContext) : IDisposable
         Assert.Contains(plugins, new RepoScan(this._repo.Root).VendoredPlugins.ToArray());
     }
 
-    /// <summary>Guarantees a repository with no plugin in it excludes nothing.</summary>
     [TestMethod]
-    public void ARepositoryWithNoVendoredPluginExcludesNothing()
+    public void プラグインが無いとき_走査すると_何も除外しない()
     {
         this._repo.Write("src/Analyzers/A.cs", "// source");
 
         Assert.IsEmpty(new RepoScan(this._repo.Root).VendoredPlugins);
     }
 
-    /// <summary>
-    /// Guarantees one scan's exclusions cannot reach another: each scan carries its own, so a repository with a
-    /// plugin in it does not leave a later scan of a plugin-free repository excluding the same paths.
-    /// </summary>
     [TestMethod]
-    public void OneScansExclusionsDoNotLeakIntoAnother()
+    public void プラグインのあるリポジトリを走査した後で_別のディレクトリを走査すると_前の除外先が残らない()
     {
         this._repo.Write("vendor/plugin/SKILL.md", "# skill");
         var withPlugin = new RepoScan(this._repo.Root);
@@ -101,12 +84,8 @@ public sealed class VendoredPluginTests(TestContext testContext) : IDisposable
         Assert.IsTrue(withPlugin.IsExcluded(Path.Combine(this._repo.Root, "vendor", "plugin", "sample.cs")));
     }
 
-    /// <summary>
-    /// Guarantees the files a scan reports skip the vendored plugin and the build output, since a sample file
-    /// under either is documentation rather than a source file of the repository.
-    /// </summary>
     [TestMethod]
-    public void TheFileListSkipsVendoredPluginsAndBuildOutput()
+    public void プラグインとビルド出力があるとき_ファイルを列挙すると_どちらのファイルも含めない()
     {
         this._repo.Write("src/Analyzers/A.cs", "// source");
         this._repo.Write("src/Analyzers/obj/Generated.cs", "// generated");
