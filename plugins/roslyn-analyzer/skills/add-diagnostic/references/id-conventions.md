@@ -51,6 +51,8 @@ After 9 comes 10, which makes the IDs of that category one digit longer: `ABC100
 
 `next-id` decides both numbers.
 It continues after the highest number of the category and does not fill gaps, since an ID that has shipped is never used again.
+The IDs in `AnalyzerReleases.Shipped.md` count as well, so the constant of a removed diagnostic can be deleted.
+No file records the suppression IDs that have shipped, so their constants stay in `SuppressionIds.cs` even when the suppression is removed.
 
 ## The definition files
 

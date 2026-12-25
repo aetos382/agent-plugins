@@ -18,8 +18,11 @@ internal sealed partial record Category(string Name, string Prefix, int Number)
 
     private const int IdsPerCategory = 1000;
 
-    [GeneratedRegex(@"^//\s*(?<name>[A-Za-z][\w ]*?)\s*\((?<prefix>[A-Z]{2,6})(?<number>[1-9]\d?)xxx\)\s*$")]
+    [GeneratedRegex(@"^//\s*(?<name>[A-Za-z]+)\s*\((?<prefix>[A-Z]{2,6})(?<number>[1-9]\d?)xxx\)\s*$")]
     private static partial Regex HeaderComment { get; }
+
+    [GeneratedRegex(@"^[A-Za-z]+\z")]
+    private static partial Regex NameValue { get; }
 
     /// <summary>The number no ID gets; the first ID is the one after it.</summary>
     public int Low => this.Number * IdsPerCategory;
@@ -27,6 +30,12 @@ internal sealed partial record Category(string Name, string Prefix, int Number)
     public int High => this.Low + IdsPerCategory - 1;
 
     public string Header => $"// {this.Name} ({this.Prefix}{this.Number.ToString(CultureInfo.InvariantCulture)}xxx)";
+
+    /// <summary>Whether a header can have the name.</summary>
+    public static bool IsName(string name)
+    {
+        return NameValue.IsMatch(name);
+    }
 
     public bool Owns(int number)
     {

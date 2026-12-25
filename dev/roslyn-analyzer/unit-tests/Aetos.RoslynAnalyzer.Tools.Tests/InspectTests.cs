@@ -106,6 +106,19 @@ public sealed class InspectTests(TestContext testContext) : IDisposable
         this.AssertRefused("DiagnosticIds.cs(4)");
     }
 
+    /// <summary>The parser skips one side of a conflict, which would leave its IDs free to be given out again.</summary>
+    [TestMethod]
+    public void AnUnresolvedMergeConflictIsRefused()
+    {
+        this._solution.WriteDiagnosticIds(
+            "// Design (ABC1xxx)",
+            "public const string A = \"ABC1001\";\n<<<<<<< HEAD",
+            "public const string B = \"ABC1002\";\n=======",
+            "public const string C = \"ABC1003\";\n>>>>>>> other");
+
+        this.AssertRefused("DiagnosticIds.cs(5)", "syntax error");
+    }
+
     [TestMethod]
     public void TheSameIdTwiceIsRefused()
     {

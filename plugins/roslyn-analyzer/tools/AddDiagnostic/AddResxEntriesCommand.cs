@@ -39,7 +39,7 @@ internal static class AddResxEntriesCommand
         };
         var entries = new Option<string>("--entries")
         {
-            Description = "Absolute path to a JSON file with an array of { name, value, comment? } objects.",
+            Description = "Absolute path to a UTF-8 JSON file with an array of { name, value, comment? } objects.",
             Required = true,
         };
 
@@ -85,7 +85,7 @@ internal static class AddResxEntriesCommand
             }
         }
 
-        if (ReadEntries(File.ReadAllText(entriesPath), out var entries) is { } entriesError)
+        if (ReadEntries(entriesPath, out var entries) is { } entriesError)
         {
             return Json.Fail(entriesError, EntriesHint);
         }
@@ -159,13 +159,25 @@ internal static class AddResxEntriesCommand
         return 0;
     }
 
-    /// <summary>What is wrong with the JSON, null when nothing is.</summary>
-    private static string? ReadEntries(string json, out List<Entry> entries)
+    /// <summary>What is wrong with the JSON file, null when nothing is.</summary>
+    private static string? ReadEntries(string path, out List<Entry> entries)
     {
         entries = [];
+        string json;
         try
         {
-            if (JsonNode.Parse(json) is not JsonArray array)
+            // File.ReadAllText would turn bytes that are not UTF-8 into replacement characters, and they would end up in
+            // the resx file.
+            json = Utf8WithoutBom.GetString(File.ReadAllBytes(path)).TrimStart('\uFEFF');
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or DecoderFallbackException)
+        {
+            return $"Could not read --entries as UTF-8: {ex.Message}";
+        }
+
+        try
+        {
+            if (JsonNode.Parse(json, documentOptions: new JsonDocumentOptions { AllowDuplicateProperties = false }) is not JsonArray array)
             {
                 return "--entries is not a JSON array.";
             }

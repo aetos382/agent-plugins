@@ -6,7 +6,7 @@ Claude Code plugin with skills for developing Roslyn analyzers, code fixes, sour
 
 | Skill | Invocation | Purpose |
 |-------|------------|---------|
-| `add-diagnostic` | `/roslyn-analyzer:add-diagnostic <what the diagnostic should report>` or a natural-language request such as "add a diagnostic that warns when a Task is not awaited" | Adds the ID constant, DiagnosticDescriptor (or SuppressionDescriptor), resx strings, `AnalyzerReleases.Unshipped.md` row, and optional rule documentation, in a solution with the [layout](#layout) the skill sets up. |
+| `add-diagnostic` | `/roslyn-analyzer:add-diagnostic <what the diagnostic should report>` or a natural-language request such as "add a diagnostic that warns when a Task is not awaited" | Adds the ID constant, DiagnosticDescriptor (or SuppressionDescriptor), resx strings, `AnalyzerReleases.Unshipped.md` row, and rule documentation, in a solution with the [layout](#layout) the skill sets up. |
 
 The skill does not implement analysis logic, code fixes, or tests; it prepares everything around them.
 
@@ -30,8 +30,9 @@ It does not adapt to a solution that is laid out differently: it stops without c
   It runs from a temporary directory and takes repository paths as arguments, so a `global.json` at your repository root, which `dotnet` applies to every folder beneath it, cannot pin it to an SDK that is not installed.
 - In the project that reports the diagnostics, package references to `Microsoft.CodeAnalysis.CSharp` and [`Microsoft.CodeAnalysis.ResxSourceGenerator`](https://www.nuget.org/packages/Microsoft.CodeAnalysis.ResxSourceGenerator), which generates the resource class.
   The latter has prerelease versions only.
+- In that project, the build settings of the MSBuild SDK [Aetos.Build.Sdk](https://github.com/aetos382/msbuild-sdks/blob/main/Sources/Aetos.Build.Sdk/README.md), which the code that the skill writes follows.
+  Without them, the build can fail, since `LangVersion` has to be `latest`.
 - `git` (used to derive the documentation URL from the `origin` remote).
-- [GitHub CLI](https://cli.github.com/) (`gh`), optional, to look up the default branch when the local clone does not record it.
 
 ## Installation
 
@@ -45,8 +46,8 @@ It does not adapt to a solution that is laid out differently: it stops without c
 - **ID**: PascalCase normative name (`TaskShouldBeAwaited`) with a value of the prefix plus a number (`CTS2001`).
   The leading one or two digits are the category number, so related rules stay adjacent.
   Suppressions have an `S` after the prefix and a sequence of their own (`CTSS0001`).
-- **Descriptor**: defined in the analyzer / generator / suppressor class, same name as the ID, with `helpLinkUri` pointing at the rule's documentation page when one exists.
+- **Descriptor**: defined in the analyzer / generator / suppressor class, same name as the ID, with `helpLinkUri` pointing at the rule's documentation page.
 - **Resources**: `{Name}Title`, `{Name}Message`, `{Name}Description` (or `{Name}Justification`), added to every culture file in ID order.
 - **Release tracking**: a row in `AnalyzerReleases.Unshipped.md` with a short description in the Notes column (suppressions are not tracked).
 - **Documentation**: `docs/rules/<ID>.md` plus an index `README.md`, with the GitHub blob URL as the help link.
-  A rule page therefore needs an `origin` remote on github.com.
+  Every diagnostic has a page, so adding one needs an `origin` remote on github.com.

@@ -6,7 +6,7 @@ A `private static readonly` field in the class that reports it, named like the I
 When the target project has a `DiagnosticDescriptors.cs` (`descriptorsFile` in the output of `inspect`), the field goes there instead, `internal`, and the reporting class refers to it.
 
 ```csharp
-private static readonly DiagnosticDescriptor DisposableFieldShouldBeDisposed = new DiagnosticDescriptor(
+private static readonly DiagnosticDescriptor DisposableFieldShouldBeDisposed = new(
     id: DiagnosticIds.DisposableFieldShouldBeDisposed,
     title: new LocalizableResourceString(nameof(Resources.DisposableFieldShouldBeDisposedTitle), Resources.ResourceManager, typeof(Resources)),
     messageFormat: new LocalizableResourceString(nameof(Resources.DisposableFieldShouldBeDisposedMessage), Resources.ResourceManager, typeof(Resources)),
@@ -22,9 +22,9 @@ Use named arguments.
 List the field in the `SupportedDiagnostics` of the reporting class; an analyzer that reports a descriptor not listed there throws.
 A source generator has no such list.
 
-Write `new DiagnosticDescriptor(...)` and `ImmutableArray.Create(...)` in new code, and shorten them only when the build asks for it (IDE0090, IDE0303): `new(...)` and collection expressions need a newer language version or `System.Collections.Immutable` than an analyzer project may have.
+Write `new(...)` and collection expressions (`[...]`), as the examples do: the build settings of `references/layout.md` report the longer forms (IDE0090, IDE0303).
 
-A new analyzer class has the `[DiagnosticAnalyzer(LanguageNames.CSharp)]` attribute, the descriptor, `SupportedDiagnostics`, and an `Initialize` that calls `EnableConcurrentExecution()` and `ConfigureGeneratedCodeAnalysis(...)` and nothing else.
+A new analyzer class has the `[DiagnosticAnalyzer(LanguageNames.CSharp)]` attribute, the descriptor, `SupportedDiagnostics`, and an `Initialize` that checks `context` for null (CA1062), calls `EnableConcurrentExecution()` and `ConfigureGeneratedCodeAnalysis(...)`, and does nothing else.
 
 ## Descriptor fields
 
@@ -39,7 +39,7 @@ Guidelines that keep `Microsoft.CodeAnalysis.Analyzers` quiet:
 | Message | One sentence, no trailing period, no line breaks; a multi-sentence message may end with a period. Use `{0}`, `{1}` placeholders for arguments and quote symbol names as `'{0}'`. Example: `Field '{0}' is IDisposable but is never disposed` | RS1032 |
 | Description | One or more full sentences ending with punctuation. Explains *why* and hints at the fix. Example: `Types that own IDisposable fields should dispose them in their own Dispose method.` | RS1033 |
 
-Ask the user which arguments the message takes (symbol name, type name, member name, count).
+Draft the arguments the message takes (symbol name, type name, member name, count) along with it, and show them with the rest of the draft (SKILL.md, Step 3).
 Record the argument order in a comment above the descriptor when there are two or more arguments, because the `Diagnostic.Create` call sites must pass them in the same order.
 
 ### category
@@ -51,7 +51,7 @@ The category also picks the category number of the ID (see `references/id-conven
 
 ### defaultSeverity
 
-Always ask.
+Ask for it in Step 3, with a proposal, unless the request gives it.
 One answer is spelled three ways, so convert it consistently in the descriptor, in the AnalyzerReleases row, and wherever a default severity is written down:
 
 | User says | `defaultSeverity` | AnalyzerReleases `Severity` | `.editorconfig` |
@@ -73,13 +73,11 @@ Offer this guidance when the user wants a recommendation:
 ### isEnabledByDefault
 
 `true` unless the user says otherwise.
-Opt-in rules (`false`) still need the AnalyzerReleases entry, with `Disabled` in its `Severity` column; note the opt-in status in the documentation.
+Opt-in rules (`false`) still need the AnalyzerReleases entry, with `Disabled` in its `Severity` column; note the opt-in status in the rule page.
 
 ### helpLinkUri
 
-Set to the full URL of the rule's documentation file (from `doc-url`) when documentation is created.
-Omit the argument when it is not.
-Do not point at a page that does not exist.
+The `url` that `doc-url` reported for the ID.
 
 ### customTags
 
@@ -99,7 +97,7 @@ A tag that `WellKnownDiagnosticTags` does not have, which the solution's own too
 ## SuppressionDescriptor
 
 ```csharp
-private static readonly SuppressionDescriptor TestClassesMayBePublic = new SuppressionDescriptor(
+private static readonly SuppressionDescriptor TestClassesMayBePublic = new(
     id: SuppressionIds.TestClassesMayBePublic,
     suppressedDiagnosticId: "CA1515",
     justification: new LocalizableResourceString(nameof(Resources.TestClassesMayBePublicJustification), Resources.ResourceManager, typeof(Resources)));

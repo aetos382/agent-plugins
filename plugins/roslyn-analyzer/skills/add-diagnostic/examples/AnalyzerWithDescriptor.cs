@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Immutable;
+
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 
@@ -33,18 +35,19 @@ public sealed class DisposableFieldAnalyzer : DiagnosticAnalyzer
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: new LocalizableResourceString(nameof(Resources.AbstractTypeShouldNotHavePublicConstructorDescription), Resources.ResourceManager, typeof(Resources)),
+        helpLinkUri: "https://github.com/contoso/analyzers/blob/main/docs/rules/CTS1002.md",
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 
-    // ImmutableArray.Create is the portable form. A collection expression needs both LangVersion 12+ and a
-    // System.Collections.Immutable carrying CollectionBuilderAttribute, which a bare netstandard2.0 project
-    // may lack; switch to [ ... ] only when the project's own analyzers ask for it (IDE0303).
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
-        ImmutableArray.Create(
-            DisposableFieldShouldBeDisposed,
-            AbstractTypeShouldNotHavePublicConstructor);
+        [DisposableFieldShouldBeDisposed, AbstractTypeShouldNotHavePublicConstructor];
 
     public override void Initialize(AnalysisContext context)
     {
+        if (context is null)
+        {
+            throw new ArgumentNullException(nameof(context));
+        }
+
         context.EnableConcurrentExecution();
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
 

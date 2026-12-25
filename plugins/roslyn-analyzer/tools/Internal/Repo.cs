@@ -17,10 +17,16 @@ internal static partial class Repo
 {
     /// <summary>
     /// The repository root: git's answer, else the nearest ancestor holding a .git entry, else the path
-    /// passed in — reported as undetected, with git's reason for not answering.
+    /// passed in — reported as undetected, with git's reason for not answering. A path that does not exist is never
+    /// taken for a part of a repository above it.
     /// </summary>
     public static RepoRoot GetRoot(string start)
     {
+        if (!Directory.Exists(start))
+        {
+            return new RepoRoot(start, false, "the directory does not exist");
+        }
+
         var full = Path.GetFullPath(start);
         var git = Shell.Exec("git", ["rev-parse", "--show-toplevel"], full, 15000);
         if (git.Output is { Length: > 0 } top)
@@ -28,17 +34,24 @@ internal static partial class Repo
             return new RepoRoot(Path.GetFullPath(top), true, null);
         }
 
-        // A worktree and a submodule carry a .git file rather than a directory.
         for (var dir = full; dir is not null; dir = Path.GetDirectoryName(dir))
         {
-            var dotGit = Path.Combine(dir, ".git");
-            if (Directory.Exists(dotGit) || File.Exists(dotGit))
+            if (HasGitEntry(dir))
             {
                 return new RepoRoot(dir, true, null);
             }
         }
 
         return new RepoRoot(full, false, git.Error);
+    }
+
+    /// <summary>
+    /// Whether a directory is the root of a working tree. A worktree and a submodule carry a .git file rather
+    /// than a directory.
+    /// </summary>
+    public static bool HasGitEntry(string directory)
+    {
+        return Path.Exists(Path.Combine(directory, ".git"));
     }
 
     public static string Rel(string root, string full)
@@ -123,9 +136,10 @@ internal sealed class RepoScan
     }
 
     /// <summary>
-    /// Walks the tree a directory at a time. EnumerateFiles with AllDirectories abandons the whole enumeration
-    /// at the first directory it cannot read, which is why the walk is written out: one unreadable directory
-    /// costs that directory and is recorded, not the rest of the repository.
+    /// Walks the tree a directory at a time, without entering the worktrees and submodules below the root.
+    /// EnumerateFiles with AllDirectories abandons the whole enumeration at the first directory it cannot read,
+    /// which is why the walk is written out: one unreadable directory costs that directory and is recorded, not
+    /// the rest of the repository.
     /// </summary>
     public IEnumerable<string> Directories(string start)
     {
@@ -150,7 +164,7 @@ internal sealed class RepoScan
 
             foreach (var child in children)
             {
-                if (!this.IsExcluded(child))
+                if (!this.IsExcluded(child) && !Repo.HasGitEntry(child))
                 {
                     pending.Push(child);
                 }

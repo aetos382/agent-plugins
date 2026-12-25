@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Linq;
 using System.Runtime.CompilerServices;
 
@@ -48,6 +49,14 @@ internal sealed class CSharpSource
     public static CSharpSource Parse([StringSyntax("c#")] string text)
     {
         return Parsed.GetValue(text, static t => new CSharpSource(t));
+    }
+
+    /// <summary>The first syntax error with its line, null when there is none.</summary>
+    public (int Line, string Message)? SyntaxError()
+    {
+        return this._tree.GetDiagnostics().FirstOrDefault(d => d.Severity == DiagnosticSeverity.Error) is { } error
+            ? (error.Location.GetLineSpan().StartLinePosition.Line + 1, error.GetMessage(CultureInfo.InvariantCulture))
+            : null;
     }
 
     /// <summary>Every `const string`, in document order, whatever its accessibility.</summary>

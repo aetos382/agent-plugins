@@ -58,7 +58,7 @@ CTS1001 | Design | Warning | Design | Info | Promoted after stabilizing
 
 Whether tracking actually runs is only observable, never inferable: build once while the descriptor exists and its row does not, and look for RS2000 (SKILL.md, Step 5).
 A clean build proves nothing, because a tracking analyzer that never loads also produces one.
-If neither RS2000 nor RS2008 appears, tell the user that the project has to reference `Microsoft.CodeAnalysis.Analyzers`, and stop.
+If the project compiles and neither RS2000 nor RS2008 appears, tell the user that the project has to reference `Microsoft.CodeAnalysis.Analyzers`, and stop.
 
 Use CRLF or LF to match the existing file.
 End the file with a single newline.
@@ -89,6 +89,6 @@ The descriptor written before it exists by then with no row to match it, so a re
 Either one proves tracking runs, at the cost of one build and with no file to restore.
 A clean build after the row is added proves nothing: it is equally consistent with the analyzer never having run.
 
-When neither appears, the project does not get `Microsoft.CodeAnalysis.Analyzers`, which `Microsoft.CodeAnalysis.CSharp` normally brings along. Adding it is up to the user: stop and report it.
+When the project compiles and neither appears, it does not get `Microsoft.CodeAnalysis.Analyzers`, which `Microsoft.CodeAnalysis.CSharp` normally brings along. Adding it is up to the user: stop and report it.
 Do **not** add `<AdditionalFiles>` items for the release files: the package registers them itself, and their absence from the project file is not a defect.
 The registration is conditioned on the files being in the project directory at evaluation time, which is why a pair created in that step is picked up by the next build without the project file changing — and why a pair placed in a subdirectory is not picked up at all.

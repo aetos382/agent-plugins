@@ -50,6 +50,23 @@ public sealed class RepoTests(TestContext testContext) : IDisposable
     }
 
     /// <summary>
+    /// Covers both forms of a .git entry: the file of a worktree or submodule, and the directory of a submodule
+    /// that keeps its own.
+    /// </summary>
+    [TestMethod]
+    [DataRow(".git")]
+    [DataRow(".git/HEAD")]
+    public void AWorkingTreeInsideTheRepositoryIsNotScanned(string gitEntry)
+    {
+        this._repo.Write(".git/HEAD", "");
+        var source = this._repo.Write("src/A.cs", "");
+        this._repo.Write($".claude/worktrees/t/{gitEntry}", "");
+        this._repo.Write(".claude/worktrees/t/src/A.cs", "");
+
+        Assert.AreSequenceEqual([source], new RepoScan(this._repo.Root).Files(this._repo.Root, "*.cs").ToArray());
+    }
+
+    /// <summary>
     /// Guarantees a reported path is relative to the repository root, since every path in the JSON is read as
     /// repository-relative.
     /// </summary>
@@ -106,5 +123,19 @@ public sealed class RepoTests(TestContext testContext) : IDisposable
 
         Assert.AreEqual(this._repo.Root, root.Path);
         Assert.IsTrue(root.Detected);
+    }
+
+    /// <summary>A mistyped path below a repository would otherwise be answered for that repository.</summary>
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("typo")]
+    public void APathThatDoesNotExistIsInNoRepository(string directory)
+    {
+        this._repo.Write(".git/HEAD", "");
+
+        var root = Repo.GetRoot(directory is "" ? "" : Path.Combine(this._repo.Root, directory));
+
+        Assert.IsFalse(root.Detected);
+        Assert.Contains("does not exist", root.Error!);
     }
 }

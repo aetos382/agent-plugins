@@ -93,6 +93,11 @@ internal static class NextIdCommand
 
     private static int NextDiagnostic(DefinitionFiles files, string prefix, string name)
     {
+        if (!Category.IsName(name))
+        {
+            return Json.Fail($"The category name '{name}' is not made of English letters only.", "Pass a name such as Design or ThreadSafety.");
+        }
+
         var existing = files.CategoryHeaders.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
         var category = existing
             ?? new Category(name, prefix, files.CategoryHeaders.Select(c => c.Number).DefaultIfEmpty().Max() + 1);
@@ -101,7 +106,9 @@ internal static class NextIdCommand
             return Json.Fail("Every category number is taken.", DefinitionFiles.ProblemsHint);
         }
 
-        var number = files.Diagnostics.Select(i => i.Number).Where(category.Owns).DefaultIfEmpty(category.Low).Max() + 1;
+        var number = files.Diagnostics.Select(i => i.Number)
+            .Concat(files.ShippedIds.Select(id => IdConst.DiagnosticNumber(id, prefix)).OfType<int>())
+            .Where(category.Owns).DefaultIfEmpty(category.Low).Max() + 1;
         if (number > category.High)
         {
             return Json.Fail($"Every ID of the category {category.Name} is taken.", DefinitionFiles.ProblemsHint);

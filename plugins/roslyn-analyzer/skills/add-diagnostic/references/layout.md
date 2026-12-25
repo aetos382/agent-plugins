@@ -16,6 +16,7 @@ A repository holds one solution, so everything below that is limited to one per 
 | `DiagnosticCustomTags.cs` | The custom tags that `WellKnownDiagnosticTags` does not have, each a `const string`; most solutions have no such file | At most one per solution |
 
 These definition files are recognized by name and are all in the same directory.
+They have no syntax errors, such as the markers of an unresolved merge conflict.
 That directory can belong to any project, or to none, since several projects may share the files.
 Making them visible to a project, by a linked file or a project reference, is up to the user.
 
@@ -34,13 +35,19 @@ The `S` of a suppression ID is not part of the prefix: `ABCS0001` is a suppressi
 Both files use the same prefix.
 
 In `DiagnosticIds.cs`, each category has a header comment, `// Design (ABC1xxx)`, and every ID has a header with its category number.
+The name of a category consists of English letters only, such as `ThreadSafety`.
 No two headers have the same name or the same number.
 Suppression IDs have no categories.
+The constant of a suppression ID that has shipped is never deleted.
 
 ## Projects
 
 The **target project** is the one whose analyzer, source generator or suppressor reports the diagnostic.
 A solution can have several projects of that kind, and one is settled on before anything is written.
+
+The build settings are the defaults of the MSBuild SDK [Aetos.Build.Sdk](https://github.com/aetos382/msbuild-sdks/blob/main/Sources/Aetos.Build.Sdk/README.md), such as `LangVersion` `latest`, nullable reference types and code style warnings in the build.
+The code the skill writes follows them.
+How a project gets them is up to the user, and the skill does not check it beforehand.
 
 | Piece | Rule |
 |-------|------|
@@ -52,5 +59,5 @@ A solution can have several projects of that kind, and one is settled on before 
 
 ## Rule pages
 
-A diagnostic can have a rule page at `docs/rules/<ID>.md`, listed in `docs/rules/README.md`; suppressions have none.
-The help link of the descriptor is the URL of the page on GitHub, so rule pages need an `origin` remote on github.com.
+Every diagnostic has a rule page at `docs/rules/<ID>.md`, listed in `docs/rules/README.md`; suppressions have none.
+The help link of the descriptor is the URL of the page on GitHub, so the repository has an `origin` remote on github.com.

@@ -171,6 +171,7 @@ public sealed class AddResxEntriesTests(TestContext testContext) : IDisposable
     [DataRow("""[{ "name": "AaaTitle", "value": "\u0001" }]""")]
     [DataRow("""[{ "name": "AaaTitle", "value": "\ud800" }]""")]
     [DataRow("""[{ "name": "AaaTitle", "value": "1" }, { "name": "AaaTitle", "value": "2" }]""")]
+    [DataRow("""[{ "name": "AaaTitle", "name": "AaaMessage", "value": "v" }]""")]
     [DataRow("[{ name: ")]
     public void EntriesThatCannotBeWrittenAreRefused(string entries)
     {
@@ -179,6 +180,22 @@ public sealed class AddResxEntriesTests(TestContext testContext) : IDisposable
         var before = File.ReadAllText(resx);
 
         Assert.IsNull(this.AddJson(1, resx, entries)["unexpected"]);
+        Assert.AreEqual(before, File.ReadAllText(resx));
+    }
+
+    /// <summary>The bytes are Shift_JIS, which would be written to the file as replacement characters.</summary>
+    [TestMethod]
+    public void EntriesThatAreNotUtf8AreRefused()
+    {
+        this.WriteIds();
+        var resx = this._solution.WriteResx();
+        var before = File.ReadAllText(resx);
+        var entries = this._solution.Write("entries.json", "");
+        byte[] bytes = [.. "[{ \"name\": \"AaaTitle\", \"value\": \""u8, 0x93, 0xFA, .. "\" }]"u8];
+        File.WriteAllBytes(entries, bytes);
+
+        Tool.Json(1, "add-diagnostic", "add-resx-entries", "--resx", resx, "--entries", entries);
+
         Assert.AreEqual(before, File.ReadAllText(resx));
     }
 }

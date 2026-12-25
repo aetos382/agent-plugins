@@ -39,25 +39,24 @@ internal static class DocUrlCommand
             return Json.Fail($"No repository at '{path}': {root.Error}", "Pass the absolute path of the repository as --path.");
         }
 
-        if (GitInfo.ReadOrigin(root.Path) is not { } repository)
+        var origin = GitInfo.ReadOriginUrl(root.Path);
+        if (origin.Output is not { } url)
         {
-            return Json.Fail(
-                "The 'origin' remote is not a repository on github.com.",
-                "Report this to the user. A rule page needs one, because its URL is built from it.");
+            return Json.Fail($"The URL of the 'origin' remote could not be read: {origin.Error}", "Report this to the user.");
         }
 
-        if (GitInfo.ReadDefaultBranch(root.Path) is not { } branch)
+        if (GitInfo.ParseRemote(url) is not { } repository)
         {
             return Json.Fail(
-                "The default branch of 'origin' is not known in this clone.",
-                "Ask the user to run `git remote set-head origin --auto`, then run doc-url again.");
+                $"The 'origin' remote is not a repository on github.com: {GitInfo.WithoutCredentials(url)}",
+                "Report this to the user. A diagnostic needs one, because the URL of its rule page is built from it.");
         }
 
         var page = $"docs/rules/{id}.md";
         Json.Print(new JsonObject
         {
             ["page"] = page,
-            ["url"] = $"https://github.com/{repository.Owner}/{repository.Name}/blob/{branch}/{page}",
+            ["url"] = $"https://github.com/{repository.Owner}/{repository.Name}/blob/main/{page}",
         });
         return 0;
     }

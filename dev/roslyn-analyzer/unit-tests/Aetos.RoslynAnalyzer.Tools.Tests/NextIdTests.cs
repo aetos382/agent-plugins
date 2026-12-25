@@ -52,6 +52,17 @@ public sealed class NextIdTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
+    [DataRow("")]
+    [DataRow("Thread-Safety")]
+    [DataRow("Thread Safety")]
+    [DataRow("Thread_Safety")]
+    [DataRow("Usage2")]
+    public void ACategoryNameWithAnythingButLettersIsRefused(string name)
+    {
+        Assert.Contains("category name", this.NextId(1, "--category", name, "--prefix", "ABC")["error"]!.ToString());
+    }
+
+    [TestMethod]
     public void AnExistingCategoryContinuesItsNumbers()
     {
         this._solution.WriteDiagnosticIds(
@@ -65,6 +76,21 @@ public sealed class NextIdTests(TestContext testContext) : IDisposable
 
         Assert.AreEqual("ABC1003", Id(next));
         Assert.IsFalse(next["newCategory"]!.GetValue<bool>());
+    }
+
+    /// <summary>The row a rule got when it first shipped is enough, whether or not its removal has shipped too.</summary>
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("\n## Release 2.0\n\n### Removed Rules\n\nRule ID | Category | Severity | Notes\n--------|----------|----------|------\nABC1002 | Design | Warning | B\n")]
+    public void AShippedIdWithoutAConstantIsNotUsedAgain(string laterRelease)
+    {
+        this._solution.WriteDiagnosticIds("// Design (ABC1xxx)", "public const string A = \"ABC1001\";");
+        this._solution.Write(
+            $"{Solution.Directory}/AnalyzerReleases.Shipped.md",
+            "## Release 1.0\n\n### New Rules\n\nRule ID | Category | Severity | Notes\n--------|----------|----------|------\n"
+            + "ABC1001 | Design | Warning | A\nABC1002 | Design | Warning | B\n" + laterRelease);
+
+        Assert.AreEqual("ABC1003", Id(this.NextId(0, "--category", "Design")));
     }
 
     [TestMethod]

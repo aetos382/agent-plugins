@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 
@@ -16,8 +17,7 @@ public sealed class TestClassSuppressor : DiagnosticSuppressor
         suppressedDiagnosticId: "CA1515",
         justification: new LocalizableResourceString(nameof(Resources.TestClassesMayBePublicJustification), Resources.ResourceManager, typeof(Resources)));
 
-    public override ImmutableArray<SuppressionDescriptor> SupportedSuppressions { get; } =
-        ImmutableArray.Create(TestClassesMayBePublic);
+    public override ImmutableArray<SuppressionDescriptor> SupportedSuppressions { get; } = [TestClassesMayBePublic];
 
     public override void ReportSuppressions(SuppressionAnalysisContext context)
     {

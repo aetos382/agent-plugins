@@ -35,6 +35,15 @@ internal sealed partial record IdConst(string Name, string Value, int Line, stri
         return prefix + "S" + number.ToString("D4", CultureInfo.InvariantCulture);
     }
 
+    /// <summary>The number of a diagnostic ID, null when the value is not one with the prefix.</summary>
+    public static int? DiagnosticNumber(string value, string prefix)
+    {
+        var match = DiagnosticValue.Match(value);
+        return match.Success && match.Groups["prefix"].Value == prefix
+            ? int.Parse(match.Groups["number"].Value, CultureInfo.InvariantCulture)
+            : null;
+    }
+
     /// <summary>
     /// Null when the value is not an ID of the kind. Which kind to expect comes from the file the constant is in,
     /// because the value alone does not tell: `ABCS1001` has the form of either.

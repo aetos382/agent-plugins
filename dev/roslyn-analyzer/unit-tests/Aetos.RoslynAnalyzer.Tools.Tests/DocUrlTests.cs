@@ -29,10 +29,9 @@ public sealed class DocUrlTests : IDisposable
     }
 
     [TestMethod]
-    public void TheUrlIsOnTheDefaultBranchRatherThanTheCheckedOutOne()
+    public void TheUrlIsOnMainWhateverIsCheckedOut()
     {
         this.Git("remote", "add", "origin", "https://github.com/contoso/analyzers.git");
-        this.Git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main");
 
         var report = Tool.Json(0, "add-diagnostic", "doc-url", "--path", this._repo.Root, "--id", "ABC1001");
 
@@ -43,10 +42,19 @@ public sealed class DocUrlTests : IDisposable
     [TestMethod]
     public void AnOriginThatIsNotOnGitHubIsRefused()
     {
-        this.Git("remote", "add", "origin", "https://gitlab.com/contoso/analyzers.git");
+        this.Git("remote", "add", "origin", "https://user:secret@gitlab.com/contoso/analyzers.git");
 
         var report = Tool.Json(1, "add-diagnostic", "doc-url", "--path", this._repo.Root, "--id", "ABC1001");
 
-        Assert.Contains("github.com", report["error"]!.ToString());
+        var error = report["error"]!.ToString();
+        Assert.Contains("not a repository on github.com: https://gitlab.com/contoso/analyzers.git", error);
+    }
+
+    [TestMethod]
+    public void AnOriginThatCannotBeReadIsReportedAsSuch()
+    {
+        var report = Tool.Json(1, "add-diagnostic", "doc-url", "--path", this._repo.Root, "--id", "ABC1001");
+
+        Assert.Contains("could not be read", report["error"]!.ToString());
     }
 }

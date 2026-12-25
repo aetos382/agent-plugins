@@ -22,7 +22,7 @@ When a translation cannot be written with confidence, leave the entry out of tha
 
 ## Adding entries
 
-Write the entries of each culture to a JSON file (`examples/resx-entries.json`, `examples/resx-entries.ja.json`) and run the command once per resx file:
+Write the entries of each culture to a UTF-8 JSON file (`examples/resx-entries.json`, `examples/resx-entries.ja.json`) and run the command once per resx file:
 
 ```bash
 helper add-resx-entries --resx "$R/src/A/Resources.resx" --entries "$S/entries.json"

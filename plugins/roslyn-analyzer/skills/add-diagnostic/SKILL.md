@@ -1,6 +1,6 @@
 ---
 name: add-diagnostic
-description: This skill should be used when the user asks to "add a diagnostic", "add a new rule", "add an analyzer rule", "create a DiagnosticDescriptor", "add a diagnostic ID", "register a new diagnostic", "add a suppression", "add a DiagnosticSuppressor", "診断を追加", "警告を追加", "アナライザーにルールを追加", "サプレッサーを追加", or describes a new warning, error, or suppression a Roslyn analyzer, source generator, or suppressor should report. Adds the ID constant, descriptor, its strings as resx entries, AnalyzerReleases.Unshipped.md row, and optional rule docs, in a solution with the layout this skill sets up. Not for implementing analysis logic, code fixes, or tests.
+description: This skill should be used when the user asks to "add a diagnostic", "add a new rule", "add an analyzer rule", "create a DiagnosticDescriptor", "add a diagnostic ID", "register a new diagnostic", "add a suppression", "add a DiagnosticSuppressor", "診断を追加", "警告を追加", "アナライザーにルールを追加", "サプレッサーを追加", or describes a new warning, error, or suppression a Roslyn analyzer, source generator, or suppressor should report. Adds the ID constant, descriptor, its strings as resx entries, AnalyzerReleases.Unshipped.md row, and rule docs, in a solution with the layout this skill sets up. Not for implementing analysis logic, code fixes, or tests.
 argument-hint: <what the diagnostic should report, in plain language>
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, AskUserQuestion, TodoWrite
 ---
@@ -16,7 +16,7 @@ Add everything a new diagnostic or suppression needs, short of the code that rep
 | Descriptor | `DiagnosticDescriptor`, listed in `SupportedDiagnostics` | `SuppressionDescriptor`, listed in `SupportedSuppressions` |
 | Strings, in every culture file | `{Name}Title`, `{Name}Message`, `{Name}Description` | `{Name}Justification` |
 | Row in `AnalyzerReleases.Unshipped.md` | yes | no |
-| Rule page and index row | when the user wants one | no |
+| Rule page and index row | yes | no |
 
 `$ARGUMENTS` is a plain-language description of what to report.
 When it is empty, ask for it before anything else.
@@ -90,14 +90,13 @@ Draft all of it before asking anything:
 3. **Severity** (diagnostics), or the ID of the suppressed rule (suppressions).
 4. **Strings**: as `references/descriptors.md` describes, with the arguments of the message.
 5. **Reporting class**: an existing one when the rule belongs there, else the name of a new one.
-6. **Rule page** (diagnostics): propose one at `docs/rules/<ID>.md`.
 
 Show the draft as a table and ask, in one round, only what the request leaves open.
 The prefix, two to six uppercase letters, is among the questions when `prefix` is null and the request does not give one.
 
 ### Step 4: Decide the ID
 
-Run `next-id`, and `doc-url` with that ID when there will be a rule page.
+Run `next-id`, and for a diagnostic `doc-url` with that ID.
 They write nothing.
 
 ### Step 5: Edit
@@ -115,9 +114,11 @@ A new file takes them from a neighbor of the same kind.
    `references/resources.md` covers a new file, the languages and the comments.
 5. **Descriptor**: add it, and list it in `SupportedDiagnostics` or `SupportedSuppressions` (`references/descriptors.md`).
    A new class starts from `examples/AnalyzerWithDescriptor.cs` or `examples/SuppressorWithDescriptor.cs`, without any analysis logic.
-   `helpLinkUri` is the `url` that `doc-url` reported; leave it out when there is no rule page.
-6. **Release tracking** (diagnostics): build the target project before adding the row and look for RS2000 or RS2008 on the new ID, which proves that tracking runs; then add the row (`references/analyzer-releases.md`).
-7. **Rule page** (when wanted): add the page and its index row (`references/documentation.md`).
+   `helpLinkUri` is the `url` that `doc-url` reported.
+6. **Release tracking** (diagnostics): build the target project before adding the row.
+   When it does not compile, go by the errors as Step 6 describes, since neither rule reports an ID that cannot be resolved.
+   Otherwise look for RS2000 or RS2008 on the new ID, which proves that tracking runs; then add the row (`references/analyzer-releases.md`).
+7. **Rule page** (diagnostics): add the page and its index row (`references/documentation.md`).
 
 Definition files that do not exist yet go to `definitionDirectory`, or to the directory of the target project when that is null.
 Start them from `examples/`, with the namespace of the project and none of the sample constants.
@@ -127,8 +128,8 @@ Start them from `examples/`, with the namespace of the project and none of the s
 - Run `inspect` again: it has to succeed and list the new ID.
 - Build the target project with `dotnet build <csproj> -nodeReuse:false`, from inside the repository, and fix the warnings the new code causes.
 
-When a build cannot find a definition class (CS0103 or CS0122), the project does not see the file; when it cannot find `Resources`, the project does not reference `Microsoft.CodeAnalysis.ResxSourceGenerator`.
-Either is up to the user to correct: stop, and report what is missing and which edits are done.
+When a build cannot find a definition class (CS0103 or CS0122), the project does not see the file; when it cannot find `Resources`, the project does not reference `Microsoft.CodeAnalysis.ResxSourceGenerator`; when a language feature is not available (CS8370, CS8400 and the like), its `LangVersion` is not `latest`.
+Each is up to the user to correct: stop, and report what is missing and which edits are done.
 
 ### Step 7: Report
 

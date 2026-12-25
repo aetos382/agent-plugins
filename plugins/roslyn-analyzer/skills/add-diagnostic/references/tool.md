@@ -48,29 +48,17 @@ Report it and stop; re-running the same command will not help.
 
 Directories that hold a Claude Code plugin are skipped, and `inspect` lists them under `excludedPluginDirectories`: the examples of a plugin look like definition files.
 The tool also skips directories named `bin`, `obj`, `artifacts`, `TestResults`, `node_modules`, `.git` and `.vs`; only names below the repository root count, so where the repository is checked out makes no difference.
+Worktrees and submodules inside the repository are skipped as well, since they are working trees of their own.
 
 ## When the SDK is too old
 
-The tool needs the .NET SDK 10.0.300 or later, and an older one fails before anything is compiled, so the failure carries no `NU####` code and none of the rows below apply.
+The tool needs the .NET SDK 10.0.300 or later, and an older one fails before anything is compiled.
 It arrives as `error: Unrecognized directive 'include'` on 10.0.1xx and 10.0.2xx, and as a complaint about `helper.cs` itself on an SDK before 10, which cannot run a `.cs` file at all.
 "A compatible .NET SDK was not found" is a different case: a `global.json` above the working directory pins a version that is not installed, so the call was not made from the scratch directory. Make it from there.
 Otherwise report it with `dotnet --version` and stop: it is the machine that is short of a prerequisite, not the repository.
 
-## When a package will not resolve
+## When the tool does not build
 
-The tool is compiled against a few NuGet packages, so its first run on a machine has to reach a feed that carries them.
-When it cannot, the output is plain SDK text rather than the JSON above, ending in "The build failed."
-
-The feeds are the ones the user's own NuGet configuration names.
-When the plugin is checked into a repository instead of installed, that repository's `NuGet.config` applies as well, wherever the command is run from.
-
-Which failure it is, is told by the `NU####` code rather than by the message around it: the codes are the same in every language, the prose is not.
-
-| Code | What happened | What to do |
-|------|---------------|------------|
-| `NU1100`, `NU1101`, `NU1102`, `NU1103` | the configured feeds answered; none of them carries the package, or that version of it | Do not re-run the command. Report the package, the version and the feeds the message names, and stop: which feeds to use is the user's decision. |
-| `NU1301`, `NU1302` | the feed itself could not be loaded — DNS, proxy, TLS, a 5xx from the source | Wait a few seconds and run the same command once more. When it fails again, report it and stop. |
-| anything else, including HTTP 401 / 403 | not a case this file knows | Report it with the output and ask the user how to proceed. |
-
-That single retry on `NU1301` / `NU1302` is the only waiting this workflow does.
-Everywhere else, re-running is the user's decision: an agent that sleeps and retries on its own turns a clear failure into a session that looks busy while nothing is happening.
+`dotnet` restores the packages of the tool and compiles it on the first run.
+When that fails, for whatever reason, the output is plain SDK text rather than the JSON above, ending in "The build failed."
+Report the output and stop; do not re-run the command.

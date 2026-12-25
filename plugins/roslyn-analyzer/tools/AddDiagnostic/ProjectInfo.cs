@@ -102,7 +102,7 @@ internal sealed class ProjectInfo
             ["resx"] = this.Resx(),
             ["analyzerReleases"] = new JsonObject
             {
-                ["shipped"] = this.Existing("AnalyzerReleases.Shipped.md"),
+                ["shipped"] = this.Existing(DefinitionFiles.ShippedReleasesName),
                 ["unshipped"] = this.Existing("AnalyzerReleases.Unshipped.md"),
             },
             // Last, since the members above add to it. A project with an entry cannot be the target.
