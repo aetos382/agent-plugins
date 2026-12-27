@@ -7,7 +7,8 @@ namespace Aetos.RoslynAnalyzer.Tools.Internal;
 
 internal static class Json
 {
-    public static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
+    private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
+
     public static JsonArray Array(IEnumerable<string> items)
     {
         var a = new JsonArray();
@@ -40,7 +41,7 @@ internal static class Json
     /// Reports an expected failure as JSON and yields exit code 1, so callers see the same shape they get on
     /// success. A bug in the tool goes through <see cref="Crash"/> instead and gets its own exit code.
     /// </summary>
-    public static int Fail(string error, string? hint = null)
+    public static int Fail(string error, string hint)
     {
         Print(new JsonObject { ["error"] = error, ["hint"] = hint });
         return 1;

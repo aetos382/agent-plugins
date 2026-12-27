@@ -1,6 +1,8 @@
 using System;
 using System.Text.Json.Nodes;
 
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
 namespace Aetos.RoslynAnalyzer.Tools.Tests;
 
 /// <summary>The form and the order of the IDs, as the "IDs" section of references/layout.md describes them.</summary>
@@ -46,6 +48,7 @@ public sealed class NextIdTests(TestContext testContext) : IDisposable
     [DataRow("A")]
     [DataRow("Abc")]
     [DataRow("ABCDEFG")]
+    [DataRow("ABC\n")]
     public void 形の違う接頭辞を指定すると_失敗を報告する(string prefix)
     {
         Assert.Contains($"'{prefix}'", this.NextId(1, "--category", "Usage", "--prefix", prefix)["error"]!.ToString());

@@ -18,7 +18,7 @@ internal sealed partial record Category(string Name, string Prefix, int Number)
 
     private const int IdsPerCategory = 1000;
 
-    [GeneratedRegex(@"^//\s*(?<name>[A-Za-z]+)\s*\((?<prefix>[A-Z]{2,6})(?<number>[1-9]\d?)xxx\)\s*$")]
+    [GeneratedRegex(@"^//\s*(?<name>[A-Za-z]+)\s*\((?<prefix>[A-Z]{2,6})(?<number>[1-9][0-9]?)xxx\)\s*$")]
     private static partial Regex HeaderComment { get; }
 
     [GeneratedRegex(@"^[A-Za-z]+\z")]

@@ -11,13 +11,13 @@ namespace Aetos.RoslynAnalyzer.Tools.AddDiagnostic;
 /// </summary>
 internal sealed partial record IdConst(string Name, string Value, int Line, string Prefix, int Number)
 {
-    [GeneratedRegex("^[A-Z]{2,6}$")]
+    [GeneratedRegex(@"^[A-Z]{2,6}\z")]
     private static partial Regex PrefixValue { get; }
 
-    [GeneratedRegex(@"^(?<prefix>[A-Z]{2,6})(?<number>[1-9]\d{3,4})$")]
+    [GeneratedRegex(@"^(?<prefix>[A-Z]{2,6})(?<number>[1-9][0-9]{3,4})\z")]
     private static partial Regex DiagnosticValue { get; }
 
-    [GeneratedRegex(@"^(?<prefix>[A-Z]{2,6})S(?<number>\d{4})$")]
+    [GeneratedRegex(@"^(?<prefix>[A-Z]{2,6})S(?<number>[0-9]{4})\z")]
     private static partial Regex SuppressionValue { get; }
 
     public static bool IsPrefix(string prefix)

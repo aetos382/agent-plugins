@@ -80,10 +80,10 @@ internal static class MsBuild
     /// </summary>
     public static Dictionary<string, Evaluation> EvaluateAll(IReadOnlyList<string> projects)
     {
-        var results = new System.Collections.Concurrent.ConcurrentDictionary<string, Evaluation>(StringComparer.OrdinalIgnoreCase);
+        var results = new System.Collections.Concurrent.ConcurrentDictionary<string, Evaluation>(StringComparer.Ordinal);
         Parallel.ForEach(projects, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(2, Environment.ProcessorCount / 2) },
             p => results[p] = Evaluate(p));
-        return projects.ToDictionary(p => p, p => results[p], StringComparer.OrdinalIgnoreCase);
+        return projects.ToDictionary(p => p, p => results[p], StringComparer.Ordinal);
     }
 
     private static Evaluation Evaluate(string project)

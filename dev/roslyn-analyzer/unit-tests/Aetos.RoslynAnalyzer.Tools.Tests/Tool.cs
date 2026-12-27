@@ -3,6 +3,8 @@ using System.CommandLine;
 using System.IO;
 using System.Text.Json.Nodes;
 
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
 namespace Aetos.RoslynAnalyzer.Tools.Tests;
 
 /// <summary>

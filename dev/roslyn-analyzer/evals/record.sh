@@ -2,7 +2,8 @@
 # Records the state of the workspace for the graders, which can only look at files. The prompt has the agent run
 # this as its last step.
 #
-#   .eval/changes.txt  every path that differs from the initial state, committed or not
+#   .eval/changes.txt  every path that differs from the initial state, committed or not, except new dotfiles at the
+#                      root
 #   .eval/sources.txt  every .cs and .resx file under src/, one after another
 #   .eval/build.log    the build output; the last line is "clean build" when there was no error and no warning
 set -euo pipefail

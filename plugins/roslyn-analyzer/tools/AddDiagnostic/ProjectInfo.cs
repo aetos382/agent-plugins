@@ -39,8 +39,7 @@ internal sealed class ProjectInfo
     private readonly JsonArray _classes = [];
     private readonly List<string> _problems = [];
 
-    /// <param name="projectDirectories">The directories of every project, so that one inside another is left out.</param>
-    public ProjectInfo(RepoScan scan, string path, Evaluation evaluation, IReadOnlyCollection<string> projectDirectories)
+    public ProjectInfo(RepoScan scan, string path, Evaluation evaluation)
     {
         this._scan = scan;
         this._path = path;
@@ -49,7 +48,6 @@ internal sealed class ProjectInfo
         this._packages = evaluation.Items("PackageReference");
 
         this._files = scan.Directories(this._directory)
-            .Where(d => Owner(d) == this._directory)
             .SelectMany(d => Directory.GetFiles(d))
             .Order(StringComparer.Ordinal)
             .ToList();
@@ -57,19 +55,6 @@ internal sealed class ProjectInfo
         foreach (var file in this._files.Where(f => f.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)))
         {
             this.ReadClasses(file);
-        }
-
-        string? Owner(string directory)
-        {
-            for (var d = directory; d is not null; d = Path.GetDirectoryName(d))
-            {
-                if (projectDirectories.Contains(d))
-                {
-                    return d;
-                }
-            }
-
-            return null;
         }
     }
 

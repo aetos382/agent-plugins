@@ -45,6 +45,7 @@ The constant of a suppression ID that has shipped is never deleted.
 
 The **target project** is the one whose analyzer, source generator or suppressor reports the diagnostic.
 A solution can have several projects of that kind, and one is settled on before anything is written.
+No project is in the directory of another project or below it; the skill does not check it.
 
 The build settings are the defaults of the MSBuild SDK [Aetos.Build.Sdk](https://github.com/aetos382/msbuild-sdks/blob/main/Sources/Aetos.Build.Sdk/README.md), such as `LangVersion` `latest`, nullable reference types and code style warnings in the build.
 The code the skill writes follows them.

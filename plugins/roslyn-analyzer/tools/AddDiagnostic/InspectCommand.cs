@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.CommandLine;
-using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
 
@@ -46,9 +45,8 @@ internal static class InspectCommand
 
         var projectFiles = scan.Files(rootPath, "*.csproj").Order(StringComparer.Ordinal).ToList();
         var evaluations = MsBuild.EvaluateAll(projectFiles);
-        var directories = projectFiles.Select(p => Path.GetDirectoryName(p)!).ToHashSet(StringComparer.Ordinal);
         var projects = projectFiles
-            .Select(p => new ProjectInfo(scan, p, evaluations[p], directories))
+            .Select(p => new ProjectInfo(scan, p, evaluations[p]))
             .Where(p => p.IsCandidate);
 
         Json.Print(new JsonObject

@@ -3,7 +3,6 @@ name: roslyn-analyzer-eval
 description: This skill should be used when the user asks to "run a roslyn-analyzer eval", "roslyn-analyzer の eval を回す", "評価を実行", or names an eval case to try. Runs the cases under dev/roslyn-analyzer/evals with `claude plugin eval` and reads the result.
 argument-hint: <ケースの名前。省略すると一覧を出す>
 allowed-tools: Read, Glob, Grep, Bash
-disable-model-invocation: true
 ---
 
 # roslyn-analyzer の eval

@@ -32,6 +32,7 @@ helper add-resx-entries --resx "$R/src/A/Resources.ja.resx" --entries "$S/entrie
 The command
 
 - takes only entries named after an ID in the definition files, so the ID constant has to be there first;
+- takes only JSON strings for `name`, `value` and `comment`, never an array of lines or an object;
 - keeps the entries in the order of the IDs, diagnostics before suppressions, and within one ID as Title, Message, Description;
 - leaves an entry that is already there alone and lists it under `skipped`;
 - keeps the line breaks and the indentation of the file, and writes it as UTF-8 without a byte order mark, whatever it was read as;

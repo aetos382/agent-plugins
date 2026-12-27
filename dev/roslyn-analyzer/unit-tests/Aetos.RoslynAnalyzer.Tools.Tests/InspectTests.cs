@@ -3,6 +3,8 @@ using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
 
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
 namespace Aetos.RoslynAnalyzer.Tools.Tests;
 
 /// <summary>
@@ -97,6 +99,8 @@ public sealed class InspectTests(TestContext testContext) : IDisposable
     [DataRow("\"ABC1000\"")]
     [DataRow("\"ABC0001\"")]
     [DataRow("\"ABC2001\"")]
+    [DataRow("\"ABC1００1\"")]
+    [DataRow("\"ABC1001\\n\"")]
     [DataRow("Prefix + \"1002\"")]
     public void カテゴリのIDでない定数があるとき_inspectを実行すると_その行を示して失敗を報告する(string value)
     {
@@ -166,6 +170,38 @@ public sealed class InspectTests(TestContext testContext) : IDisposable
 
         Assert.AreEqual("Contoso.Analyzers", project["name"]!.ToString());
         Assert.AreEqual("analyzer", project["classes"]![0]!["kind"]!.ToString());
+    }
+
+    /// <summary>The tests of an analyzer reference Roslyn just as the analyzer does.</summary>
+    [TestMethod]
+    [DataRow("IsTestProject")]
+    [DataRow("UsingMSTestSdk")]
+    public void Roslynを参照するテストプロジェクトがあるとき_inspectを実行すると_そのプロジェクトを含めない(string property)
+    {
+        this._solution.Write(
+            "src/Contoso.Analyzers.Tests/Contoso.Analyzers.Tests.csproj",
+            $"""
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <TargetFramework>net10.0</TargetFramework>
+                <{property}>true</{property}>
+              </PropertyGroup>
+              <ItemGroup><PackageReference Include="{Roslyn}" Version="1.0.0" /></ItemGroup>
+            </Project>
+            """);
+
+        Assert.IsEmpty(this.Inspect()["projects"]!.AsArray());
+    }
+
+    [TestMethod]
+    public void MSBuildが評価できないプロジェクトがあるとき_inspectを実行すると_問題を付けてそのプロジェクトを含める()
+    {
+        this._solution.Write("src/Contoso.Broken/Contoso.Broken.csproj", "<Project>");
+
+        var project = this.Inspect()["projects"]!.AsArray().Single()!;
+
+        Assert.AreEqual("Contoso.Broken", project["name"]!.ToString());
+        Assert.Contains("MSBuild could not evaluate the project", project["problems"]!.AsArray().Single()!.ToString());
     }
 
     [TestMethod]

@@ -5,6 +5,8 @@ using System.Text;
 using System.Text.Json.Nodes;
 using System.Xml.Linq;
 
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
 namespace Aetos.RoslynAnalyzer.Tools.Tests;
 
 /// <summary>What references/resources.md, "Adding entries", says about add-resx-entries.</summary>
@@ -179,6 +181,8 @@ public sealed class AddResxEntriesTests(TestContext testContext) : IDisposable
     [TestMethod]
     [DataRow("""{ "name": "AaaTitle", "value": "v" }""")]
     [DataRow("""[{ "name": "AaaTitle" }]""")]
+    [DataRow("""[{ "name": "AaaTitle", "value": ["v", "w"] }]""")]
+    [DataRow("""[{ "name": "AaaTitle", "value": "v", "comment": { "0": "c" } }]""")]
     [DataRow("""[{ "name": "AaaTitle", "value": "\u0001" }]""")]
     [DataRow("""[{ "name": "AaaTitle", "value": "\ud800" }]""")]
     [DataRow("""[{ "name": "AaaTitle", "value": "1" }, { "name": "AaaTitle", "value": "2" }]""")]

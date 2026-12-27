@@ -27,7 +27,12 @@ git update-ref refs/remotes/origin/main HEAD
 
 # A fixture that does not build, or that builds with warnings, cannot say anything about the agent's edits.
 bash .eval/record.sh
-grep --quiet '^clean build$' .eval/build.log
+if ! grep --quiet '^clean build$' .eval/build.log; then
+  # The result of claude plugin eval shows only the last 500 characters or so of stderr.
+  sed -n -E '/: (error|warning) /{s/ \[[^]]*\]$//;p;}' .eval/build.log >&2
+  echo "The fixture '$1' does not build without warnings." >&2
+  exit 1
+fi
 
 # Left in place, the records would pass for the agent's when it never gets to run the script.
 find .eval -type f ! -name record.sh -delete

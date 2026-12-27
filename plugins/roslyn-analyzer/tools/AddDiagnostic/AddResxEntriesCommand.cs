@@ -189,6 +189,11 @@ internal static class AddResxEntriesCommand
                     return $"Entry {entries.Count + 1} is not an object with 'name' and 'value'.";
                 }
 
+                if (item.Any(p => p.Value is not null && p.Value.GetValueKind() != JsonValueKind.String))
+                {
+                    return $"Entry {entries.Count + 1} has a value that is not a string.";
+                }
+
                 // JSON can escape characters that XML has no way to hold.
                 var comment = item["comment"]?.ToString();
                 XmlConvert.VerifyXmlChars(value);

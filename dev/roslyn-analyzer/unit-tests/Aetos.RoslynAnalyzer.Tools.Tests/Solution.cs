@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using System.Linq;
 
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
 namespace Aetos.RoslynAnalyzer.Tools.Tests;
 
 /// <summary>A repository with the layout references/layout.md describes, for a test to depart from.</summary>

@@ -2,6 +2,8 @@ using System;
 
 using Aetos.RoslynAnalyzer.Tools.Internal;
 
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
 namespace Aetos.RoslynAnalyzer.Tools.Tests;
 
 /// <summary>The help link that references/documentation.md describes.</summary>

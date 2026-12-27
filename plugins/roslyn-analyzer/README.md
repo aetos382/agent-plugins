@@ -48,7 +48,8 @@ Some deviations, such as a missing package, show only when the project is built,
 - **ID**: PascalCase normative name (`TaskShouldBeAwaited`) with a value of the prefix plus a number (`CTS2001`).
   The leading one or two digits are the category number, so related rules stay adjacent.
   Suppressions have an `S` after the prefix and a sequence of their own (`CTSS0001`).
-- **Descriptor**: defined in the analyzer / generator / suppressor class, same name as the ID, with `helpLinkUri` pointing at the rule's documentation page.
+- **Descriptor**: defined in the analyzer / generator / suppressor class, or in `DiagnosticDescriptors.cs` when the project has that file, with the same name as the ID.
+  That of a diagnostic has a `helpLinkUri` pointing at the rule's documentation page.
 - **Resources**: `{Name}Title`, `{Name}Message`, `{Name}Description` (or `{Name}Justification`), added to every culture file in ID order.
 - **Release tracking**: a row in `AnalyzerReleases.Unshipped.md` with a short description in the Notes column (suppressions are not tracked).
 - **Documentation**: `docs/rules/<ID>.md` plus an index `README.md`, with the GitHub blob URL as the help link.

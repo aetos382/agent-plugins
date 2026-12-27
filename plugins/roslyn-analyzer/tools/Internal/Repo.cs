@@ -69,9 +69,9 @@ internal static partial class Repo
 }
 
 /// <summary>
-/// One walk of one repository: the root, the plugin trees left out of it, and the directories that could not
-/// be read. State lives on the instance rather than in statics so a scan cannot leak its exclusions into the
-/// next one, and so a test never has to reset the production copy.
+/// One walk of one repository: the root and the plugin trees left out of it. State lives on the instance rather
+/// than in statics so a scan cannot leak its exclusions into the next one, and so a test never has to reset the
+/// production copy.
 /// </summary>
 internal sealed class RepoScan
 {
@@ -119,8 +119,8 @@ internal sealed class RepoScan
     private bool IsInVendoredPlugin(string path)
     {
         return this._vendoredPlugins.Any(p =>
-            path.Equals(p, StringComparison.OrdinalIgnoreCase) ||
-            path.StartsWith(p + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
+            path.Equals(p, StringComparison.Ordinal) ||
+            path.StartsWith(p + Path.DirectorySeparatorChar, StringComparison.Ordinal));
     }
 
     /// <summary>
@@ -158,7 +158,7 @@ internal sealed class RepoScan
             }
 
             var full = Path.GetFullPath(dir);
-            if (full.Length > this.Root.Length && !found.Contains(full, StringComparer.OrdinalIgnoreCase))
+            if (full.Length > this.Root.Length && !found.Contains(full, StringComparer.Ordinal))
             {
                 found.Add(full);
             }
@@ -181,6 +181,6 @@ internal sealed class RepoScan
 
         // Keep only the outermost tree of each nest, so the report names one directory per plugin.
         return found.Where(f => !found.Any(o => !ReferenceEquals(o, f) && f.Length > o.Length
-            && f.StartsWith(o + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))).ToList();
+            && f.StartsWith(o + Path.DirectorySeparatorChar, StringComparison.Ordinal))).ToList();
     }
 }
