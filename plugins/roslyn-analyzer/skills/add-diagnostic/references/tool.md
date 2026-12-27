@@ -36,7 +36,7 @@ Pass `-nodeReuse:false` to every `dotnet build` or `dotnet msbuild` the workflow
 The switch is spelled `-nodeReuse:false` or `-nr:false`; `/node-reuse:false` is rejected with MSB1001.
 
 Export `DOTNET_CLI_UI_LANGUAGE=en` and `VSLANG=1033` at the top of **every** call that runs `dotnet`, not once at the start: each Bash call is a fresh shell that keeps the working directory and nothing else, so an export made in an earlier call is gone by the next one.
-The SDK and MSBuild otherwise speak the machine's language, and these documents name failures — MSB1001, CS0117, IDE0090, the NuGet codes below — in English only, so a localized build log is one the workflow cannot match against anything written here.
+The SDK and MSBuild otherwise speak the machine's language, and these documents quote messages, such as "A compatible .NET SDK was not found", in English only, so a localized build log is one the workflow cannot match against anything written here.
 The first covers the CLI, the second the MSBuild engine and the compilers it starts; the tool sets both for the processes it starts itself, which does not reach the commands the workflow runs.
 
 ## What the output promises

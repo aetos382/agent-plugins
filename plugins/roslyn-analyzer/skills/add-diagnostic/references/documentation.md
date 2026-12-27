@@ -10,7 +10,6 @@ Create what is not there yet.
 
 Start a page from `examples/rule-doc-template.md` and fill in every section.
 The "Violates" and "Fixed" examples are minimal code that compiles and that would trigger and satisfy the rule.
-Say in "Rule description" what the arguments of the message are.
 
 The index lists the diagnostics in ID order; start it from `examples/rules-index-template.md`.
 The title in a row is the text of the `{Name}Title` resource.

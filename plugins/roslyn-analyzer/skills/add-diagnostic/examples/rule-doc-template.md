@@ -13,7 +13,7 @@
 
 ## Rule description
 
-{Why the pattern is a problem and what the rule enforces. Mention the message arguments if useful.}
+{Why the pattern is a problem and what the rule enforces.}
 
 ## How to fix violations
 

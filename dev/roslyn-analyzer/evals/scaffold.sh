@@ -25,6 +25,9 @@ git commit --quiet --message 'Initial state'
 git remote add origin "https://github.com/aetos382/$2.git"
 git update-ref refs/remotes/origin/main HEAD
 
+# Without the SDK that the fixture asks for, stop here, where the message of dotnet is shown.
+dotnet --version > /dev/null
+
 # A fixture that does not build, or that builds with warnings, cannot say anything about the agent's edits.
 bash .eval/record.sh
 if ! grep --quiet '^clean build$' .eval/build.log; then

@@ -45,7 +45,7 @@ internal static class GitInfo
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
         {
-            return url[(url.LastIndexOf('@', StringComparison.Ordinal) + 1)..];
+            return url.Split('@')[^1];
         }
 
         return uri.UserInfo.Length > 0

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Records the state of the workspace for the graders, which can only look at files. The prompt has the agent run
+# Records the state of the workspace in files for the graders, which cannot run commands. The prompt has the agent run
 # this as its last step.
 #
 #   .eval/changes.txt  every path that differs from the initial state, committed or not, except new dotfiles at the

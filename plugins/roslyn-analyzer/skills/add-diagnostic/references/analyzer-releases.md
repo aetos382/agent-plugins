@@ -31,7 +31,7 @@ CTS2002 | Usage | Warning | Forward the CancellationToken parameter to awaited c
 - The table header row and separator row are required; column order is fixed.
 - `Rule ID` is the value (`CTS2002`), `Category` and `Severity` must match the descriptor's `category` string and `defaultSeverity` name (`Error`, `Warning`, `Info`, `Hidden`), except that a rule with `isEnabledByDefault: false` has `Disabled` as its `Severity`, whatever its `defaultSeverity`.
   A mismatch triggers RS2001.
-- **Notes**: a short plain-language sentence describing what the rule enforces (this repository's convention).
+- **Notes**: a short plain-language sentence describing what the rule enforces.
   Not the analyzer class name, not the title verbatim.
   Keep it on one line and avoid `|`.
 
