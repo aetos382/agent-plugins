@@ -21,7 +21,7 @@ internal static class NextIdCommand
         };
         var category = new Option<string?>("--category")
         {
-            Description = "The category of a diagnostic. One without a header yet gets the next category number.",
+            Description = "The category of a diagnostic. One that no diagnostic has had gets the next category number.",
         };
         var suppression = new Option<bool>("--suppression")
         {
@@ -55,7 +55,8 @@ internal static class NextIdCommand
             return Json.Fail($"No repository at '{path}': {root.Error}", "Pass the absolute path of the repository as --path.");
         }
 
-        var files = new DefinitionFiles(new RepoScan(rootPath));
+        var scan = new RepoScan(rootPath);
+        var files = new DefinitionFiles(scan);
         if (files.Problems.Count > 0)
         {
             return Json.Fail(string.Join(" ", files.Problems), DefinitionFiles.ProblemsHint);
@@ -76,7 +77,7 @@ internal static class NextIdCommand
             return Json.Fail($"The prefix '{prefix}' is not two to six uppercase letters.", "Ask the user for another prefix.");
         }
 
-        return suppression ? NextSuppression(files, prefix) : NextDiagnostic(files, prefix, category!);
+        return suppression ? NextSuppression(files, prefix) : NextDiagnostic(new ReleaseFiles(scan, files, prefix), prefix, category!);
     }
 
     private static int NextSuppression(DefinitionFiles files, string prefix)
@@ -91,24 +92,26 @@ internal static class NextIdCommand
         return 0;
     }
 
-    private static int NextDiagnostic(DefinitionFiles files, string prefix, string name)
+    private static int NextDiagnostic(ReleaseFiles releases, string prefix, string name)
     {
         if (!Category.IsName(name))
         {
             return Json.Fail($"The category name '{name}' is not made of English letters only.", "Pass a name such as Design or ThreadSafety.");
         }
 
-        var existing = files.CategoryHeaders.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
-        var category = existing
-            ?? new Category(name, prefix, files.CategoryHeaders.Select(c => c.Number).DefaultIfEmpty().Max() + 1);
+        if (releases.Problems.Count > 0)
+        {
+            return Json.Fail(string.Join(" ", releases.Problems), DefinitionFiles.ProblemsHint);
+        }
+
+        var existing = releases.Categories.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
+        var category = existing ?? new Category(name, releases.Categories.Select(c => c.Number).DefaultIfEmpty().Max() + 1);
         if (category.Number > Category.MaxNumber)
         {
             return Json.Fail("Every category number is taken.", DefinitionFiles.ProblemsHint);
         }
 
-        var number = files.Diagnostics.Select(i => i.Number)
-            .Concat(files.ShippedIds.Select(id => IdConst.DiagnosticNumber(id, prefix)).OfType<int>())
-            .Where(category.Owns).DefaultIfEmpty(category.Low).Max() + 1;
+        var number = releases.Numbers.Where(n => Category.NumberOf(n) == category.Number).DefaultIfEmpty(category.Low).Max() + 1;
         if (number > category.High)
         {
             return Json.Fail($"Every ID of the category {category.Name} is taken.", DefinitionFiles.ProblemsHint);
@@ -119,8 +122,6 @@ internal static class NextIdCommand
             ["id"] = IdConst.FormatDiagnostic(prefix, number),
             ["prefix"] = prefix,
             ["category"] = category.Name,
-            // To be written above the ID when the category is new.
-            ["categoryHeader"] = category.Header,
             ["newCategory"] = existing is null,
         });
         return 0;

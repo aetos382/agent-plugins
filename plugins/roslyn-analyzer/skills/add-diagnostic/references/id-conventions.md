@@ -49,9 +49,10 @@ The leading digits of a diagnostic's number are its category number, so related 
 The first category gets 1, whatever it is called, and each new one the number after the highest.
 After 9 comes 10, which makes the IDs of that category one digit longer: `ABC10001` lives next to `ABC1001`, and the shipped IDs stay as they are.
 
-`next-id` decides both numbers.
+`next-id` decides both numbers from the rows under `### New Rules` in the `AnalyzerReleases.Shipped.md` and `AnalyzerReleases.Unshipped.md` of every project.
 It continues after the highest number of the category and does not fill gaps, since an ID that has shipped is never used again.
-The IDs in `AnalyzerReleases.Shipped.md` count as well, so the constant of a removed diagnostic can be deleted.
+A diagnostic that has shipped keeps its row when it is removed, so its constant can be deleted.
+One whose category changes (`### Changed Rules`) keeps its ID, and its number still stands for the category it had first.
 No file records the suppression IDs that have shipped, so their constants stay in `SuppressionIds.cs` even when the suppression is removed.
 
 ## The definition files
@@ -61,20 +62,18 @@ namespace Contoso.Analyzers;
 
 public static class DiagnosticIds
 {
-    // Design (CTS1xxx)
     public const string DisposableFieldShouldBeDisposed = "CTS1001";
     public const string AbstractTypeShouldNotHavePublicConstructor = "CTS1002";
 
-    // Usage (CTS2xxx)
     public const string TaskShouldBeAwaited = "CTS2001";
 }
 ```
 
-- The files hold constants and category headers, and no `#region`.
+- The files hold constants and no `#region`; the diagnostic IDs are in the order of their numbers.
 - The value of every ID is a string literal, not put together from other constants.
 - A new class is `public`, so that a code-fix project can use it through a project reference.
   In an existing file, keep the visibility it has.
-- `DiagnosticCategories.cs` has one constant per category, whose name is the name in the header.
+- `DiagnosticCategories.cs` has one constant per category, named like the category.
 - `DiagnosticCustomTags.cs` is only created for a tag that `WellKnownDiagnosticTags` does not have.
 
 `examples/DiagnosticIds.cs`, `examples/SuppressionIds.cs`, `examples/DiagnosticCategories.cs` and `examples/DiagnosticCustomTags.cs` show each file.

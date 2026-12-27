@@ -110,9 +110,8 @@ Copy the resx files of the target project to the scratch directory first; the ba
 Follow the existing indentation, line endings and byte order mark of each file.
 A new file takes them from a neighbor of the same kind.
 
-1. **ID**: add the constant at the end of its category's block, or at the end of `SuppressionIds.cs`.
-   When `newCategory` is true, add `categoryHeader` as a new block at the end of the file first.
-2. **Category**: when it is new, add its constant to `DiagnosticCategories.cs`.
+1. **ID**: add the constant to `DiagnosticIds.cs` in the order of the numbers, or at the end of `SuppressionIds.cs`.
+2. **Category**: when `newCategory` is true, add its constant to `DiagnosticCategories.cs`.
 3. **Custom tags**: only when the rule needs one (`references/descriptors.md`).
 4. **Strings**: write the entries of each culture to a JSON file and run `add-resx-entries` once per culture file.
    `references/resources.md` covers a new file, the languages and the comments.

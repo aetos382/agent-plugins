@@ -57,7 +57,7 @@ public sealed class InspectTests(TestContext testContext) : IDisposable
     [TestMethod]
     public void 定義ファイルがそろっているとき_inspectを実行すると_それぞれの定数を報告する()
     {
-        this._solution.WriteDiagnosticIds("// Design (ABC1xxx)", "public const string A = \"ABC1001\";");
+        this._solution.WriteDiagnostics("Design", "ABC1001");
         this._solution.WriteSuppressionIds("public const string B = \"ABCS0001\";");
         this._solution.WriteClass($"{Solution.Directory}/DiagnosticCategories.cs", "public const string Design = \"Design\";");
         this._solution.WriteClass($"{Solution.Directory}/DiagnosticCustomTags.cs", "public const string Slow = \"Slow\";");
@@ -66,7 +66,7 @@ public sealed class InspectTests(TestContext testContext) : IDisposable
 
         Assert.AreEqual("ABC", report["prefix"]!.ToString());
         Assert.AreEqual(Solution.Directory, report["definitionDirectory"]!.ToString());
-        Assert.AreEqual("ABC1001", report["diagnosticIds"]!["ids"]!["A"]!.ToString());
+        Assert.AreEqual("ABC1001", report["diagnosticIds"]!["ids"]!["RuleABC1001"]!.ToString());
         Assert.AreEqual("ABCS0001", report["suppressionIds"]!["ids"]!["B"]!.ToString());
         Assert.AreEqual("Design", report["categories"]!["values"]!["Design"]!.ToString());
         Assert.AreEqual("Slow", report["customTags"]!["values"]!["Slow"]!.ToString());
@@ -98,15 +98,14 @@ public sealed class InspectTests(TestContext testContext) : IDisposable
     [DataRow("\"hello\"")]
     [DataRow("\"ABC1000\"")]
     [DataRow("\"ABC0001\"")]
-    [DataRow("\"ABC2001\"")]
     [DataRow("\"ABC1００1\"")]
     [DataRow("\"ABC1001\\n\"")]
     [DataRow("Prefix + \"1002\"")]
-    public void カテゴリのIDでない定数があるとき_inspectを実行すると_その行を示して失敗を報告する(string value)
+    public void 診断のIDでない定数があるとき_inspectを実行すると_その行を示して失敗を報告する(string value)
     {
-        this._solution.WriteDiagnosticIds("// Design (ABC1xxx)", $"public const string A = {value};");
+        this._solution.WriteDiagnosticIds($"public const string A = {value};");
 
-        this.AssertRefused("DiagnosticIds.cs(4)");
+        this.AssertRefused("DiagnosticIds.cs(3): A is not a diagnostic ID");
     }
 
     /// <summary>The parser skips one side of a conflict, which would leave its IDs free to be given out again.</summary>
@@ -114,37 +113,44 @@ public sealed class InspectTests(TestContext testContext) : IDisposable
     public void マージの競合が残っているとき_inspectを実行すると_構文エラーとして報告する()
     {
         this._solution.WriteDiagnosticIds(
-            "// Design (ABC1xxx)",
             "public const string A = \"ABC1001\";\n<<<<<<< HEAD",
             "public const string B = \"ABC1002\";\n=======",
             "public const string C = \"ABC1003\";\n>>>>>>> other");
 
-        this.AssertRefused("DiagnosticIds.cs(5)", "syntax error");
+        this.AssertRefused("DiagnosticIds.cs(4)", "syntax error");
     }
 
     [TestMethod]
     public void 同じIDの定数が2つあるとき_inspectを実行すると_両方の名前を示して失敗を報告する()
     {
-        this._solution.WriteDiagnosticIds(
-            "// Design (ABC1xxx)", "public const string A = \"ABC1001\";", "public const string B = \"ABC1001\";");
+        this._solution.WriteDiagnosticIds("public const string A = \"ABC1001\";", "public const string B = \"ABC1001\";");
 
         this.AssertRefused("ABC1001", "A and B");
     }
 
     [TestMethod]
-    [DataRow("// Design (ABC1xxx)", "// Usage (ABC1xxx)")]
-    [DataRow("// Design (ABC1xxx)", "// Design (ABC2xxx)")]
-    public void 番号か名前が同じ見出しが2つあるとき_inspectを実行すると_失敗を報告する(string first, string second)
+    [DataRow("ABC1002", "Usage", "category number 1")]
+    [DataRow("ABC2001", "Design", "category Design")]
+    public void プロジェクトの間でカテゴリと番号の対応が違うとき_inspectを実行すると_両方のIDを示して失敗を報告する(string id, string category, string mention)
     {
-        this._solution.WriteDiagnosticIds(first, second);
+        this._solution.WriteDiagnostics("Design", "ABC1001");
+        this._solution.WriteNewRules("src/Contoso.Generators/AnalyzerReleases.Unshipped.md", (id, category));
 
-        this.AssertRefused("more than one header");
+        this.AssertRefused(mention, "ABC1001 (Design)", $"{id} ({category})");
+    }
+
+    [TestMethod]
+    public void リリース追跡のファイルに行の無いIDがあるとき_inspectを実行すると_その行を示して失敗を報告する()
+    {
+        this._solution.WriteDiagnosticIds("public const string A = \"ABC1001\";");
+
+        this.AssertRefused("DiagnosticIds.cs(3): ABC1001");
     }
 
     [TestMethod]
     public void 接頭辞が2種類あるとき_inspectを実行すると_両方を示して失敗を報告する()
     {
-        this._solution.WriteDiagnosticIds("// Design (ABC1xxx)", "public const string A = \"ABC1001\";");
+        this._solution.WriteDiagnostics("Design", "ABC1001");
         this._solution.WriteSuppressionIds("public const string B = \"XYZS0001\";");
 
         this.AssertRefused("ABC", "XYZ");
@@ -239,7 +245,7 @@ public sealed class InspectTests(TestContext testContext) : IDisposable
     [TestMethod]
     public void プラグインのディレクトリがあるとき_inspectを実行すると_中の定義ファイルを使わずに除外したことを報告する()
     {
-        this._solution.WriteDiagnosticIds("// Design (ABC1xxx)", "public const string A = \"ABC1001\";");
+        this._solution.WriteDiagnostics("Design", "ABC1001");
         this._solution.Write("tools/plugin/.claude-plugin/plugin.json", "{}");
         this._solution.WriteClass("tools/plugin/examples/DiagnosticIds.cs", "public const string B = \"XYZ1001\";");
 

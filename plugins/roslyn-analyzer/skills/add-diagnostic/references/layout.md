@@ -11,7 +11,7 @@ A repository holds one solution, so everything below that is limited to one per 
 
 | File | Contents | How many |
 |------|----------|----------|
-| `DiagnosticIds.cs` | Every diagnostic ID, each a `const string` under the header of its category | At most one per solution |
+| `DiagnosticIds.cs` | Every diagnostic ID, each a `const string`, in the order of their numbers | At most one per solution |
 | `SuppressionIds.cs` | Every suppression ID, each a `const string` | At most one per solution |
 | `DiagnosticCategories.cs` | Every category, each a `const string` | At most one per solution |
 | `DiagnosticCustomTags.cs` | The custom tags that `WellKnownDiagnosticTags` does not have, each a `const string`; most solutions have no such file | At most one per solution |
@@ -35,9 +35,9 @@ The solution has one prefix of two to six uppercase letters, written `ABC` here.
 The `S` of a suppression ID is not part of the prefix: `ABCS0001` is a suppression of the prefix `ABC`.
 Both files use the same prefix.
 
-In `DiagnosticIds.cs`, each category has a header comment, `// Design (ABC1xxx)`, and every ID has a header with its category number.
+Every ID in `DiagnosticIds.cs` has a row under `### New Rules` in the release tracking files of the project that reports it.
+The projects of the solution share one numbering: over the rows of all of them, a category has one number and a number has one category.
 The name of a category consists of English letters only, such as `ThreadSafety`.
-No two headers have the same name or the same number.
 Suppression IDs have no categories.
 The constant of a suppression ID that has shipped is never deleted.
 

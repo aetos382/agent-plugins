@@ -31,11 +31,6 @@ graders:
     pattern: 'const string'
     flags: m
     match: "count:1"
-  - name: category-header
-    type: regex
-    target: { source: file, path: src/Fabrikam.Analyzers/DiagnosticIds.cs }
-    pattern: '// Usage \(FAB1xxx\)'
-    flags: m
   - name: categories-file
     type: file_exists
     path: "src/Fabrikam.Analyzers/DiagnosticCategories.cs"
@@ -72,6 +67,16 @@ graders:
   - name: rule-page
     type: file_exists
     path: "docs/rules/FAB1001.md"
+  - name: index-row
+    type: regex
+    target: { source: file, path: docs/rules/README.md }
+    pattern: 'FAB1001'
+    flags: m
+  - name: help-link
+    type: regex
+    target: { source: file, path: .eval/sources.txt }
+    pattern: 'https://github\.com/aetos382/fabrikam-analyzers/blob/main/docs/rules/FAB1001\.md'
+    flags: m
   - name: project-file-untouched
     type: regex
     target: { source: file, path: .eval/changes.txt }

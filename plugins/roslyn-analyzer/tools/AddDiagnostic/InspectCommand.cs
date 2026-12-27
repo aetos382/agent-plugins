@@ -43,6 +43,12 @@ internal static class InspectCommand
             return Json.Fail(string.Join(" ", files.Problems), DefinitionFiles.ProblemsHint);
         }
 
+        // Without a prefix there is no diagnostic whose row could be missing.
+        if (files.Prefix is { } prefix && new ReleaseFiles(scan, files, prefix).Problems is { Count: > 0 } problems)
+        {
+            return Json.Fail(string.Join(" ", problems), DefinitionFiles.ProblemsHint);
+        }
+
         var projectFiles = scan.Files(rootPath, "*.csproj").Order(StringComparer.Ordinal).ToList();
         var evaluations = MsBuild.EvaluateAll(projectFiles);
         var projects = projectFiles

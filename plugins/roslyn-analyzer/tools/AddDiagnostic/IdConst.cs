@@ -14,7 +14,7 @@ internal sealed partial record IdConst(string Name, string Value, int Line, stri
     [GeneratedRegex(@"^[A-Z]{2,6}\z")]
     private static partial Regex PrefixValue { get; }
 
-    [GeneratedRegex(@"^(?<prefix>[A-Z]{2,6})(?<number>[1-9][0-9]{3,4})\z")]
+    [GeneratedRegex(@"^(?<prefix>[A-Z]{2,6})(?<number>[1-9][0-9]?(?!000)[0-9]{3})\z")]
     private static partial Regex DiagnosticValue { get; }
 
     [GeneratedRegex(@"^(?<prefix>[A-Z]{2,6})S(?<number>[0-9]{4})\z")]

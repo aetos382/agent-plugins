@@ -36,11 +36,6 @@ graders:
     target: { source: file, path: src/Acme.Analyzers/DiagnosticIds.cs }
     pattern: 'AbstractTypeShouldNotHavePublicConstructor = "ACM1001"[\s\S]*TaskShouldBeAwaited = "ACM2001"'
     flags: m
-  - name: category-header
-    type: regex
-    target: { source: file, path: src/Acme.Analyzers/DiagnosticIds.cs }
-    pattern: '// Naming \(ACM3xxx\)'
-    flags: m
   - name: category-constant
     type: regex
     target: { source: file, path: src/Acme.Analyzers/DiagnosticCategories.cs }

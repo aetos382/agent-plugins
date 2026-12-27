@@ -12,6 +12,7 @@
 #:include AddDiagnostic/InspectCommand.cs
 #:include AddDiagnostic/NextIdCommand.cs
 #:include AddDiagnostic/ProjectInfo.cs
+#:include AddDiagnostic/ReleaseFiles.cs
 #:include Cli.cs
 #:include Internal/CSharpSource.cs
 #:include Internal/GitInfo.cs

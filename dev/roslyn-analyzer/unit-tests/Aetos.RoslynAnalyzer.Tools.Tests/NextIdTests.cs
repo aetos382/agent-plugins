@@ -10,6 +10,9 @@ namespace Aetos.RoslynAnalyzer.Tools.Tests;
 [DoNotParallelize]
 public sealed class NextIdTests(TestContext testContext) : IDisposable
 {
+    private const string Shipped = $"{Solution.Directory}/AnalyzerReleases.Shipped.md";
+    private const string Unshipped = $"{Solution.Directory}/AnalyzerReleases.Unshipped.md";
+
     private readonly Solution _solution = new(testContext);
 
     public void Dispose()
@@ -33,7 +36,6 @@ public sealed class NextIdTests(TestContext testContext) : IDisposable
         var next = this.NextId(0, "--category", "Usage", "--prefix", "ABC");
 
         Assert.AreEqual("ABC1001", Id(next));
-        Assert.AreEqual("// Usage (ABC1xxx)", next["categoryHeader"]!.ToString());
         Assert.IsTrue(next["newCategory"]!.GetValue<bool>());
     }
 
@@ -77,11 +79,10 @@ public sealed class NextIdTests(TestContext testContext) : IDisposable
     public void カテゴリがすでにあるとき_そのカテゴリを指定すると_続きの番号のIDを返す()
     {
         this._solution.WriteDiagnosticIds(
-            "// Design (ABC1xxx)",
             "public const string A = \"ABC1001\";",
             "public const string B = \"ABC1002\";",
-            "// Usage (ABC2xxx)",
             "public const string C = \"ABC2001\";");
+        this._solution.WriteNewRules(Unshipped, ("ABC1001", "Design"), ("ABC1002", "Design"), ("ABC2001", "Usage"));
 
         var next = this.NextId(0, "--category", "Design");
 
@@ -95,9 +96,9 @@ public sealed class NextIdTests(TestContext testContext) : IDisposable
     [DataRow("\n## Release 2.0\n\n### Removed Rules\n\nRule ID | Category | Severity | Notes\n--------|----------|----------|------\nABC1002 | Design | Warning | B\n")]
     public void 出荷済みのIDの定数が消されているとき_同じカテゴリを指定すると_そのIDを避けて返す(string laterRelease)
     {
-        this._solution.WriteDiagnosticIds("// Design (ABC1xxx)", "public const string A = \"ABC1001\";");
+        this._solution.WriteDiagnosticIds("public const string A = \"ABC1001\";");
         this._solution.Write(
-            $"{Solution.Directory}/AnalyzerReleases.Shipped.md",
+            Shipped,
             "## Release 1.0\n\n### New Rules\n\nRule ID | Category | Severity | Notes\n--------|----------|----------|------\n"
             + "ABC1001 | Design | Warning | A\nABC1002 | Design | Warning | B\n" + laterRelease);
 
@@ -107,8 +108,44 @@ public sealed class NextIdTests(TestContext testContext) : IDisposable
     [TestMethod]
     public void ほかのカテゴリがあるとき_新しいカテゴリを指定すると_次のカテゴリ番号のIDを返す()
     {
-        this._solution.WriteDiagnosticIds("// Design (ABC1xxx)", "public const string A = \"ABC1001\";");
+        this._solution.WriteDiagnostics("Design", "ABC1001");
 
+        Assert.AreEqual("ABC2001", Id(this.NextId(0, "--category", "Usage")));
+    }
+
+    [TestMethod]
+    public void 番号が最大のカテゴリの定数がすべて消されているとき_新しいカテゴリを指定すると_その番号を避けて返す()
+    {
+        this._solution.WriteDiagnostics("Design", "ABC1001");
+        this._solution.WriteNewRules(Shipped, ("ABC2001", "Usage"));
+
+        Assert.AreEqual("ABC3001", Id(this.NextId(0, "--category", "Naming")));
+        Assert.AreEqual("ABC2002", Id(this.NextId(0, "--category", "Usage")));
+    }
+
+    [TestMethod]
+    public void ほかのプロジェクトにも診断があるとき_IDを求めると_その番号とカテゴリも数える()
+    {
+        this._solution.WriteDiagnosticIds(
+            "public const string A = \"ABC1001\";", "public const string B = \"ABC1002\";", "public const string C = \"ABC2001\";");
+        this._solution.WriteNewRules(Unshipped, ("ABC1001", "Design"));
+        this._solution.WriteNewRules("src/Contoso.Generators/AnalyzerReleases.Unshipped.md", ("ABC1002", "Design"), ("ABC2001", "Usage"));
+
+        Assert.AreEqual("ABC1003", Id(this.NextId(0, "--category", "Design")));
+        Assert.AreEqual("ABC3001", Id(this.NextId(0, "--category", "Naming")));
+    }
+
+    [TestMethod]
+    public void 診断のカテゴリが後から変わったとき_IDを求めると_番号は最初のカテゴリのものとする()
+    {
+        this._solution.WriteDiagnostics("Design", "ABC1001");
+        this._solution.Write(
+            Shipped,
+            "### Changed Rules\n\nRule ID | New Category | New Severity | Old Category | Old Severity | Notes\n"
+            + "--------|--------------|--------------|--------------|--------------|------\n"
+            + "ABC1001 | Usage | Warning | Design | Warning | Note\n");
+
+        Assert.AreEqual("ABC1002", Id(this.NextId(0, "--category", "Design")));
         Assert.AreEqual("ABC2001", Id(this.NextId(0, "--category", "Usage")));
     }
 
@@ -116,18 +153,15 @@ public sealed class NextIdTests(TestContext testContext) : IDisposable
     [TestMethod]
     public void カテゴリ番号が9まであるとき_新しいカテゴリを指定すると_5桁のIDを返す()
     {
-        this._solution.WriteDiagnosticIds("// Design (ABC9xxx)", "public const string A = \"ABC9001\";");
+        this._solution.WriteDiagnostics("Design", "ABC9001");
 
-        var next = this.NextId(0, "--category", "Usage");
-
-        Assert.AreEqual("ABC10001", Id(next));
-        Assert.AreEqual("// Usage (ABC10xxx)", next["categoryHeader"]!.ToString());
+        Assert.AreEqual("ABC10001", Id(this.NextId(0, "--category", "Usage")));
     }
 
     [TestMethod]
     public void カテゴリの番号を使い切ったとき_そのカテゴリを指定すると_失敗を報告する()
     {
-        this._solution.WriteDiagnosticIds("// Design (ABC1xxx)", "public const string A = \"ABC1999\";");
+        this._solution.WriteDiagnostics("Design", "ABC1999");
 
         Assert.Contains("Design", this.NextId(1, "--category", "Design")["error"]!.ToString());
     }
@@ -135,7 +169,7 @@ public sealed class NextIdTests(TestContext testContext) : IDisposable
     [TestMethod]
     public void カテゴリ番号が99まであるとき_新しいカテゴリを指定すると_失敗を報告する()
     {
-        this._solution.WriteDiagnosticIds("// Design (ABC99xxx)", "public const string A = \"ABC99001\";");
+        this._solution.WriteDiagnostics("Design", "ABC99001");
 
         Assert.Contains("category number", this.NextId(1, "--category", "Usage")["error"]!.ToString());
     }
@@ -169,7 +203,7 @@ public sealed class NextIdTests(TestContext testContext) : IDisposable
     [TestMethod]
     public void 接頭辞がSで終わるとき_抑制を指定すると_Sが2つ続くIDを返す()
     {
-        this._solution.WriteDiagnosticIds("// Design (ABS1xxx)", "public const string A = \"ABS1001\";");
+        this._solution.WriteDiagnostics("Design", "ABS1001");
 
         Assert.AreEqual("ABS1002", Id(this.NextId(0, "--category", "Design")));
         Assert.AreEqual("ABSS0001", Id(this.NextId(0, "--suppression")));
@@ -178,7 +212,7 @@ public sealed class NextIdTests(TestContext testContext) : IDisposable
     [TestMethod]
     public void IDがすでにあるとき_別の接頭辞を指定すると_失敗を報告する()
     {
-        this._solution.WriteDiagnosticIds("// Design (ABC1xxx)", "public const string A = \"ABC1001\";");
+        this._solution.WriteDiagnostics("Design", "ABC1001");
 
         Assert.Contains("ABC", this.NextId(1, "--category", "Design", "--prefix", "XYZ")["error"]!.ToString());
     }

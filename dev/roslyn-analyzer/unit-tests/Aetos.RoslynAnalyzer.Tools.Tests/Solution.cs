@@ -53,6 +53,21 @@ internal sealed class Solution : IDisposable
         return this.WriteClass($"{Directory}/DiagnosticIds.cs", lines);
     }
 
+    /// <summary>Writes the diagnostic IDs with their rows in the release tracking file, all in one category.</summary>
+    public void WriteDiagnostics(string category, params string[] ids)
+    {
+        this.WriteDiagnosticIds([.. ids.Select(id => $"public const string Rule{id} = \"{id}\";")]);
+        this.WriteNewRules($"{Directory}/AnalyzerReleases.Unshipped.md", [.. ids.Select(id => (id, category))]);
+    }
+
+    public string WriteNewRules(string path, params (string Id, string Category)[] rules)
+    {
+        return this.Write(
+            path,
+            "### New Rules\n\nRule ID | Category | Severity | Notes\n--------|----------|----------|------\n"
+            + string.Concat(rules.Select(r => $"{r.Id} | {r.Category} | Warning | Note\n")));
+    }
+
     public string WriteSuppressionIds(params string[] lines)
     {
         return this.WriteClass($"{Directory}/SuppressionIds.cs", lines);

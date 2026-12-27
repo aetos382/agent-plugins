@@ -24,10 +24,8 @@ public sealed class AddResxEntriesTests(TestContext testContext) : IDisposable
     private void WriteIds()
     {
         this._solution.WriteDiagnosticIds(
-            "// Design (ABC2xxx)",
             "public const string Zzz = \"ABC2001\";",
             "public const string Aaa = \"ABC2002\";",
-            "// Usage (ABC10xxx)",
             "public const string Mmm = \"ABC10001\";");
         this._solution.WriteSuppressionIds("public const string Bbb = \"ABCS0001\";");
     }
@@ -98,7 +96,7 @@ public sealed class AddResxEntriesTests(TestContext testContext) : IDisposable
     [TestMethod]
     public void 前提から外れた構成のとき_追加すると_失敗を報告してresxを変えない()
     {
-        this._solution.WriteDiagnosticIds("public const string Aaa = \"ABC1001\";");
+        this._solution.WriteDiagnosticIds("public const string Aaa = \"ABC1000\";");
         var resx = this._solution.WriteResx();
         var before = File.ReadAllText(resx);
 

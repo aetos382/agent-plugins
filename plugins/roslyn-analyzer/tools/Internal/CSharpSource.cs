@@ -72,13 +72,6 @@ internal sealed class CSharpSource
         }
     }
 
-    /// <summary>The `//` comments, in document order.</summary>
-    public IEnumerable<string> SingleLineComments()
-    {
-        return this._root.DescendantTrivia().Where(t => t.IsKind(SyntaxKind.SingleLineCommentTrivia))
-            .Select(t => t.ToString());
-    }
-
     /// <summary>
     /// Each class that declares base types, with those types as their simple names. Only a real base list
     /// counts, so a file that merely mentions DiagnosticAnalyzer is not reported as declaring one.
