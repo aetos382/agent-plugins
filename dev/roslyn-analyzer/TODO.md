@@ -12,9 +12,9 @@
 - 1 つのプロジェクトのディスクリプタでリテラル文字列と resx が混在している
 - カテゴリの見出しのコメント（`// Usage (FAB1xxx)`）と `category` 引数の不一致。コメントは trivia なので構文木から読める
 - ディスクリプタのフィールド名と ID 定数名の不一致
-- ID の重複と、見出しと合わない番号
+- ID の重複と、見出しと合わない番号。ID の重複は RS1019 と重なりそうなので、試して、重なっていれば外す
 - 抑制の ID の形と番号。連番は 0001 からなので `ABCS0000` は誤り（補助ツールは見ない）
-- report しているのに `SupportedDiagnostics` に載っていないディスクリプタ
+- report しているのに `SupportedDiagnostics` に載っていないディスクリプタ。RS1005 と重なりそうなので、試して、重なっていれば外す
 - プロジェクトの他のディスクリプタと形の違う `helpLinkUri`
 - 日本語のリソースの句読点。詳細は下の「日本語のリソースの句読点」にある
 
@@ -46,6 +46,23 @@ RS1031、RS1032、RS1033 の句読点の検査に当たるものを、日本語�
 
 - 説明の末尾に、「。」のほかに何を認めるか（「！」「？」など）。
 - 「」や（）の中の「。」を、文の区切りと見なすか。
+
+### 追加の候補
+
+`Microsoft.CodeAnalysis.Analyzers` の規則と、aetos382 のアナライザーやソース ジェネレーターのコードを見比べて挙げた。
+作る前に、`Microsoft.CodeAnalysis.Analyzers` が報告しないことを試して確かめる。
+
+| 候補 | 実例 |
+| --- | --- |
+| A. インクリメンタル ジェネレーターの途中の値に、中身で比較できない型（`HashSet<T>`、`IReadOnlyList<T>` など）が入っている。キャッシュが効かなくなる | BlueBlaze の `CommandSourceGenerator` と `ParseResult` |
+| B. `CompilationProvider` をそのまま出力につないでいる。編集のたびに出力を作り直す | BlueBlaze の `CommandSourceGenerator` |
+| C. ノードやシンボルごとの処理の中で、型の検索を毎回やり直している。`RegisterCompilationStartAction` で 1 回にできる | EventSourceToolkit の `EventSourceClassSignatureAnalyzer` と `EventSourceMethodSignatureAnalyzer` |
+| D. `CodeFixProvider` に `[ExportCodeFixProvider]` が無い | EventSourceToolkit の `EventListenerCodeFixProvider`（作りかけ） |
+| E. `FixableDiagnosticIds` などで、初期化していない `ImmutableArray<T>` を返している | 同上 |
+| F. `Diagnostic.Create` に渡す引数の数と、メッセージの `{0}` の数が合わない | なし |
+| G. ニュートラルとサテライトの resx で、プレースホルダーや文字列の有無が違う | なし |
+
+最初に作るなら F と G、練習には D と E が向く。A は、比較できる型かどうかの判定が難しいので後にする。
 
 ### 分類と確認
 
@@ -87,6 +104,6 @@ RS1007 は、文字列を直接書いたディスクリプタを報告するが�
 実測: `Resources.resx`（Alpha, Beta）と `Resources.fr.resx`（Alpha, Gamma）を持つプロジェクトは、`AnalysisLevel=latest-all` と `WarningLevel=9999` の下でも警告ゼロでビルドされる。
 欠落したエントリは実行時に中立言語へフォールバックし、孤児は誰も参照できない `fr/*.resources.dll` に入って出荷される。
 
-これらを別プラグインに出す場合、ツール側に既に一般的な resx 部分がある。
-`AddResxEntriesCommand` と、`ProjectInfo` の resx ファイルの検出。
+これらを別プラグインに出す場合、補助ツールから流用できるのは、`AddResxEntriesCommand` の、改行とインデントを保って resx に書き込む部分だけである。
+受け付ける文字列の名前、並び順、`ProjectInfo` の resx ファイルの検出は、`add-diagnostic` の決まりに合わせてある。
 重複させる、共有パッケージに切り出す、1 つのツールを NuGet パッケージにして両プラグインから使う、のいずれか。未決。
