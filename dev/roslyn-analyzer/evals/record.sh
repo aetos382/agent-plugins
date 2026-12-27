@@ -10,10 +10,11 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-# The sandbox of a run puts dotfiles of its own at the root, which are not the agent's.
+# New dotfiles at the root are ignored by the .git/info/exclude that scaffold.sh writes: the sandbox of a run puts its
+# own there, which are not the agent's.
 {
   git diff --name-only refs/remotes/origin/main
-  git ls-files --others --exclude-standard -- . ':(top,exclude).*'
+  git ls-files --others --exclude-standard
 } > .eval/changes.txt
 
 find src -type f \( -name '*.cs' -o -name '*.resx' \) -exec cat {} + > .eval/sources.txt

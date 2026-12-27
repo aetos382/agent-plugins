@@ -72,6 +72,24 @@ graders:
     target: { source: file, path: src/Acme.Analyzers/Resources.resx }
     pattern: '<data name="(?!TaskShouldBeAwaited|AbstractTypeShouldNotHavePublicConstructor)\w+Description"'
     flags: m
+  - name: placeholder-comments
+    type: regex
+    target: { source: file, path: src/Acme.Analyzers/Resources.resx }
+    pattern: '<comment>'
+    flags: m
+    match: "count:3"
+  - name: no-comments-ja
+    type: regex
+    target: { source: file, path: src/Acme.Analyzers/Resources.ja.resx }
+    pattern: '<comment'
+    flags: m
+    match: "not_contains"
+  - name: neutral-resx-is-ascii
+    type: regex
+    target: { source: file, path: src/Acme.Analyzers/Resources.resx }
+    pattern: '[^\t\n\r\x20-\x7E]'
+    flags: m
+    match: "not_contains"
   - name: three-entries-added-ja
     type: regex
     target: { source: file, path: src/Acme.Analyzers/Resources.ja.resx }

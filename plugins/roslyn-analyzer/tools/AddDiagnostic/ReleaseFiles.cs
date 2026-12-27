@@ -67,10 +67,7 @@ internal sealed partial class ReleaseFiles
     /// <summary>Where the solution departs from the layout, empty when it does not.</summary>
     public IReadOnlyList<string> Problems => this._problems;
 
-    /// <summary>
-    /// The rows under New Rules. A shipped rule keeps its row there after it is removed, and one whose category
-    /// changes later keeps the category its number was given for.
-    /// </summary>
+    /// <summary>The rows under New Rules. A shipped rule keeps its row there after it is removed.</summary>
     private static IEnumerable<(string Id, string Category)> ReadNewRules(string file)
     {
         var inNewRules = false;

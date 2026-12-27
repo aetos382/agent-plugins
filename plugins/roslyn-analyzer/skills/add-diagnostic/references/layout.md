@@ -2,8 +2,9 @@
 
 The skill assumes a solution that started out empty and whose diagnostics were all added by this skill.
 It does not adapt to any other layout.
-When it meets something that does not fit, it stops without writing anything and says what does not fit; correcting it is up to the user.
-Some deviations, such as a missing package, show only when the project is built, after the edits: the skill then stops, leaves the edits in place and reports them as well.
+When it meets something that does not fit, it stops and says what does not fit; correcting it is up to the user.
+Some deviations, such as a missing package, show only when the project is built, after the edits: the skill then undoes its edits before it stops.
+So that it can tell its edits from other changes, it does not start while the repository has uncommitted ones.
 
 ## Solution
 

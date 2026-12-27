@@ -26,10 +26,22 @@ When it is empty, ask for it before anything else.
 Read `references/layout.md` first.
 The skill works only on a solution with that layout: one that started out empty and got all its diagnostics from this skill.
 
-Anything that departs from it ends the run.
-Stop before writing, say what does not fit and what the layout expects, and leave the correction to the user.
+Anything that departs from it is a failure for the user to correct ("When something fails" below).
 Do not adapt to the deviation, work around it, or offer to migrate the solution.
 The helper tool finds most deviations; the same holds for one noticed while reading the code, such as a descriptor with literal strings.
+
+## When something fails
+
+There are two cases, whatever failed and whenever:
+
+- **The run itself made a mistake**, such as a wrong argument or an error in the code it wrote: correct it and go on.
+- **Anything else**, such as a deviation from the layout, a missing package or a tool that does not start: undo every edit and stop.
+  Report what failed and what the user has to correct, and that no edit is left.
+  Once it is corrected and committed, the request can be made again.
+
+To undo the edits, run `git restore` on the files the run changed and delete the files it created.
+Name each file, and leave every other one alone: the user may have been working on it in the meantime.
+This is safe only because the run starts without uncommitted changes (Step 1).
 
 ## The helper tool
 
@@ -64,8 +76,12 @@ Track the steps as a todo list, so that an interrupted run shows how far it got.
 
 ### Step 1: Inspect the solution
 
-Run `inspect`.
-An `error` is a deviation from the layout: report it and stop.
+Run `git -C "$R" status --porcelain` before anything else.
+When it lists anything, untracked files included, stop and advise the user to commit or stash the changes first.
+Do neither for them.
+
+Then run `inspect`.
+An `error` is a deviation from the layout.
 
 Then settle whether to add a diagnostic or a suppression.
 Words such as "suppress" or "CA1515 is wrong for test classes" mean a suppression; otherwise it is a diagnostic.
@@ -80,7 +96,7 @@ The **target project** is the first of these that applies:
 3. The only entry whose `classes` have a fitting `kind`: `analyzer` or `generator` for a diagnostic, `suppressor` for a suppression.
 
 When none does, ask.
-When `projects[]` is empty, or the target has an entry in `problems`, report that and stop.
+When `projects[]` is empty, or the target has an entry in `problems`, that is a deviation from the layout.
 
 Read the target project's existing descriptors, if any, and look for the same rule among the existing IDs.
 When one exists under the same or another name, say so and ask how to go on.
@@ -105,13 +121,11 @@ They write nothing.
 
 ### Step 5: Edit
 
-Copy the resx files of the target project to the scratch directory first; the backup is what a failed edit is undone from, never `git checkout` or `git stash`, which would take earlier uncommitted work along.
-
 Follow the existing indentation, line endings and byte order mark of each file.
 A new file takes them from a neighbor of the same kind.
 
 1. **ID**: add the constant to `DiagnosticIds.cs` in the order of the numbers, or at the end of `SuppressionIds.cs`.
-2. **Category**: when `newCategory` is true, add its constant to `DiagnosticCategories.cs`.
+2. **Category**: when `DiagnosticCategories.cs` has no constant for it, add one.
 3. **Custom tags**: only when the rule needs one (`references/descriptors.md`).
 4. **Strings**: write the entries of each culture to a JSON file and run `add-resx-entries` once per culture file.
    `references/resources.md` covers a new file, the languages and the comments.
@@ -119,8 +133,8 @@ A new file takes them from a neighbor of the same kind.
    A new class starts from `examples/AnalyzerWithDescriptor.cs` or `examples/SuppressorWithDescriptor.cs`, without any analysis logic.
    `helpLinkUri` is the `url` that `doc-url` reported.
 6. **Release tracking** (diagnostics): build the target project before adding the row.
-   When it does not compile, go by the errors as Step 6 describes, since neither rule reports an ID that cannot be resolved.
-   Otherwise look for RS2000 or RS2008 on the new ID, which proves that tracking runs; then add the row (`references/analyzer-releases.md`).
+   It has to compile, since neither rule reports an ID that cannot be resolved, and to report RS2000 or RS2008 on the new ID, which proves that tracking runs.
+   Then add the row (`references/analyzer-releases.md`).
 7. **Rule page** (diagnostics): add the page and its index row (`references/documentation.md`).
 
 Definition files that do not exist yet go to `definitionDirectory`, or to the directory of the target project when that is null.
@@ -131,18 +145,23 @@ Start them from `examples/`, with the namespace of the project and none of the s
 - Run `inspect` again: it has to succeed and list the new ID.
 - Build the target project with `dotnet build <csproj> -nodeReuse:false`, from inside the repository, and fix the warnings the new code causes.
 
-When a build cannot find a definition class (CS0103 or CS0122), the project does not see the file; when it cannot find `Resources`, the project does not reference `Microsoft.CodeAnalysis.ResxSourceGenerator`; when a language feature is not available (CS8370, CS8400 and the like), its `LangVersion` is not `latest`.
-Each is up to the user to correct: stop, and report what is missing and which edits are done.
+Not every build error is a mistake in the new code.
+These come from the project, so they are for the user to correct:
+
+- A definition class cannot be found (CS0103 or CS0122): the project does not see the file.
+- `Resources` cannot be found: the project does not reference `Microsoft.CodeAnalysis.ResxSourceGenerator`.
+- A language feature is not available (CS8370, CS8400 and the like): the `LangVersion` of the project is not `latest`.
 
 ### Step 7: Report
 
 List the ID and name, the files changed, and the help link.
-Name what is left to the user: the analysis or suppression logic, and tests.
+Name what is left to the user: the analysis or suppression logic, tests, and committing the changes, without which the next diagnostic cannot be added.
 
 ## Rules that always hold
 
 - The descriptor field, the ID constant and the resource names share one name.
 - Never renumber or reuse an ID.
+- Never change the category of a diagnostic that has shipped.
 - Never edit a project file to make a definition file visible or to add a package.
 - Do not implement analysis logic, code fixes or tests.
 

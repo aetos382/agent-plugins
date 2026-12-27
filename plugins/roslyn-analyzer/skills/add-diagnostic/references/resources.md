@@ -15,7 +15,11 @@
 
 Add every entry to the neutral file and to each culture file, translated.
 The neutral file is in American English, whatever language the request is in.
-Keep the placeholders and the quotes around them the same in every language.
+Its strings and comments consist of ASCII characters only.
+This goes for every kind of character: write an ASCII equivalent instead, for example `-` for a dash, `"` for a curly quote, `...` for an ellipsis, `->` for an arrow or `>=` for `≥`, and reword the text when there is none.
+
+Two things are the same in every language: the placeholders, and the `'` around a placeholder or a name from the code, such as `'{0}'` or `'Dispose'`.
+Other quotes and the punctuation are part of the translation and follow the language: `"hello"` becomes `「こんにちは」` in Japanese.
 
 Never put the text of another language into a culture file, where it looks translated and stays that way.
 When a translation cannot be written with confidence, leave the entry out of that file, which then falls back to the neutral text, and say so in the report.
@@ -39,7 +43,7 @@ The command
 - leaves the file untouched and exits with 1 when the file is not a valid resx or an entry cannot be written.
 
 A file whose bytes do not match the encoding it declares cannot be read.
-Report it to the user, for whom saving the file as UTF-8 is the way out; decoding it some other way would damage the text.
+It is for the user to save as UTF-8; decoding it some other way would damage the text.
 
 ## Placeholder comments
 

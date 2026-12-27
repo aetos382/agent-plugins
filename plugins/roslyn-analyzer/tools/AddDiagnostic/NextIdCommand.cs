@@ -21,7 +21,7 @@ internal static class NextIdCommand
         };
         var category = new Option<string?>("--category")
         {
-            Description = "The category of a diagnostic. One that no diagnostic has had gets the next category number.",
+            Description = "The category of a diagnostic. One that has no row under New Rules gets the next category number.",
         };
         var suppression = new Option<bool>("--suppression")
         {
@@ -104,8 +104,8 @@ internal static class NextIdCommand
             return Json.Fail(string.Join(" ", releases.Problems), DefinitionFiles.ProblemsHint);
         }
 
-        var existing = releases.Categories.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
-        var category = existing ?? new Category(name, releases.Categories.Select(c => c.Number).DefaultIfEmpty().Max() + 1);
+        var category = releases.Categories.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase))
+            ?? new Category(name, releases.Categories.Select(c => c.Number).DefaultIfEmpty().Max() + 1);
         if (category.Number > Category.MaxNumber)
         {
             return Json.Fail("Every category number is taken.", DefinitionFiles.ProblemsHint);
@@ -122,7 +122,6 @@ internal static class NextIdCommand
             ["id"] = IdConst.FormatDiagnostic(prefix, number),
             ["prefix"] = prefix,
             ["category"] = category.Name,
-            ["newCategory"] = existing is null,
         });
         return 0;
     }

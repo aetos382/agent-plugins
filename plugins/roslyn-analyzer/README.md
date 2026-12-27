@@ -13,8 +13,9 @@ The skill does not implement analysis logic, code fixes, or tests; it prepares e
 ## Layout
 
 The skill is for a solution that starts out empty and gets all its diagnostics from this skill.
-It does not adapt to a solution that is laid out differently: it stops without changing anything and says what does not fit.
-Some deviations, such as a missing package, show only when the project is built, after the edits: the skill then stops, leaves the edits in place and reports them as well.
+It does not adapt to a solution that is laid out differently: it stops and says what does not fit.
+Some deviations, such as a missing package, show only when the project is built, after the edits: the skill then undoes its edits before it stops.
+So that it can tell its edits from yours, it does not start while the repository has uncommitted changes; commit or stash them first.
 [`layout.md`](skills/add-diagnostic/references/layout.md) has the full rules; in short:
 
 - The solution has one `DiagnosticIds.cs`, one `SuppressionIds.cs`, one `DiagnosticCategories.cs` and, if needed, one `DiagnosticCustomTags.cs`, all in the same directory, and one ID prefix.
@@ -34,7 +35,7 @@ Some deviations, such as a missing package, show only when the project is built,
   The latter has prerelease versions only.
 - In that project, the build settings of the MSBuild SDK [Aetos.Build.Sdk](https://github.com/aetos382/msbuild-sdks/blob/main/Sources/Aetos.Build.Sdk/README.md), which the code that the skill writes follows.
   Without them, the build can fail, since `LangVersion` has to be `latest`.
-- `git` (used to derive the documentation URL from the `origin` remote).
+- `git` (used to check for uncommitted changes, to undo the edits of a failed run, and to derive the documentation URL from the `origin` remote).
 
 ## Installation
 

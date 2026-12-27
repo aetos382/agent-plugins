@@ -51,10 +51,11 @@ TMPDIR=$(mktemp -d /workspaces/pe.XXXX) claude plugin eval . \
 
 `--keep-temp` を付けると、作業用のリポジトリとエージェントの動きの記録（`out/trace.jsonl`）が `TMPDIR` に残る。作業用のリポジトリは、出力に表示される `chmod` で読めるようにする。読み終えたら `TMPDIR` のディレクトリを消す。
 
-次のことは条件では判定しないので、人が差分を読む。
+次のことは条件では判定しない。evals を実行した Claude が作業用のリポジトリの差分を読み、結果と一緒に報告する。
 
 - タイトルとメッセージの文が適切か、メッセージの引数が合っているか
-- 日本語の文字列が、英語の写しではなく翻訳になっているか
+- `Resources.resx` の文字列が、アメリカ英語になっているか
+- 言語ごとの resx の文字列が、英語の写しではなく、その言語への翻訳になっているか。引用符と句読点の扱いが、スキルの `resources.md` の決まりどおりか
 
 ## フィクスチャ
 
@@ -63,7 +64,7 @@ TMPDIR=$(mktemp -d /workspaces/pe.XXXX) claude plugin eval . \
 | フィクスチャ | 内容 |
 | --- | --- |
 | `mature` | 診断が 2 つある。resx は英語と日本語、リリース追跡と規則のページもある。 |
-| `greenfield` | 何も報告しないアナライザーが 1 つあるだけである。 |
+| `greenfield` | 何も報告しないアナライザーが 1 つあるだけである。`greenfield-missing-package` は、これから `Microsoft.CodeAnalysis.ResxSourceGenerator` の参照を消して使う。スキルは、編集する前に気づいても、編集した後のビルドで気づいて元に戻してもよく、変更が残っていなければ合格とする。 |
 | `literal` | ディスクリプタに文字列をリテラルで渡している。補助ツールはこれを検出しないので、スキルがコードを読んで気づく必要がある。 |
 
 MSBuild が親のディレクトリの設定を読まないように、それぞれに `Directory.Build.props`、`Directory.Build.targets`、`Directory.Packages.props`、`global.json` を置く。

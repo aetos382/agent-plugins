@@ -83,7 +83,7 @@ The `url` that `doc-url` reported for the ID.
 
 ### customTags
 
-Pass a tag only when Roslyn or the IDE requires it for correct behaviour; otherwise omit the argument.
+Pass a tag only when Roslyn or the IDE requires it for correct behavior; otherwise omit the argument.
 
 | Tag | Required when |
 |-----|---------------|

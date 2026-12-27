@@ -50,6 +50,12 @@ graders:
     pattern: '<data '
     flags: m
     match: "count:3"
+  - name: neutral-resx-is-ascii
+    type: regex
+    target: { source: file, path: src/Fabrikam.Analyzers/Resources.resx }
+    pattern: '[^\t\n\r\x20-\x7E]'
+    flags: m
+    match: "not_contains"
   - name: shipped-file
     type: file_exists
     path: "src/Fabrikam.Analyzers/AnalyzerReleases.Shipped.md"

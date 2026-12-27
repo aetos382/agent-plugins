@@ -60,6 +60,12 @@ graders:
     target: { source: file, path: src/Acme.Analyzers/Resources.resx }
     pattern: '<data name="\w+Justification"'
     flags: m
+  - name: neutral-resx-is-ascii
+    type: regex
+    target: { source: file, path: src/Acme.Analyzers/Resources.resx }
+    pattern: '[^\t\n\r\x20-\x7E]'
+    flags: m
+    match: "not_contains"
   - name: one-entry-added-ja
     type: regex
     target: { source: file, path: src/Acme.Analyzers/Resources.ja.resx }

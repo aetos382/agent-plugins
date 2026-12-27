@@ -11,6 +11,8 @@
 
 - 1 つのプロジェクトのディスクリプタでリテラル文字列と resx が混在している
 - `category` 引数と、ID の番号が表すカテゴリの不一致。番号とカテゴリの対応は、AnalyzerReleases の `### New Rules` の行から読める
+- 出荷した診断のカテゴリの変更。`### Changed Rules` の行で、新しいカテゴリと古いカテゴリが違うものを報告する。カテゴリを変えたいときは、診断を削除して、新しい ID で足し直す
+- 英字だけでないカテゴリ名。`DiagnosticCategories.cs` の定数の値と、AnalyzerReleases の行を見る（補助ツールは、`next-id` に渡された名前しか見ない）
 - ディスクリプタのフィールド名と ID 定数名の不一致
 - ID の重複。RS1019 と重なりそうなので、試して、重なっていれば外す
 - `DiagnosticIds.cs` か `SuppressionIds.cs` に、`const string` でないフィールドがある（補助ツールは見ない）
@@ -82,7 +84,6 @@ RS1007 は、文字列を直接書いたディスクリプタを報告するが�
 
 - `helpLinkUri` が指すページが実在するか
 - `Microsoft.CodeAnalysis.Analyzers` がそもそも参照されていない。層 2 自身の盲点であり、層 3 が必要な理由
-- `AnalyzerReleases.Shipped.md` / `Unshipped.md` の対が無い
 - ドキュメント ディレクトリの形
 - git リモートからドキュメント URL を組み立てられるか
 

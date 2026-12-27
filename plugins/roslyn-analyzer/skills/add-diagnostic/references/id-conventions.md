@@ -52,7 +52,8 @@ After 9 comes 10, which makes the IDs of that category one digit longer: `ABC100
 `next-id` decides both numbers from the rows under `### New Rules` in the `AnalyzerReleases.Shipped.md` and `AnalyzerReleases.Unshipped.md` of every project.
 It continues after the highest number of the category and does not fill gaps, since an ID that has shipped is never used again.
 A diagnostic that has shipped keeps its row when it is removed, so its constant can be deleted.
-One whose category changes (`### Changed Rules`) keeps its ID, and its number still stands for the category it had first.
+The category of a diagnostic that has shipped never changes, since its number stands for it.
+To move the rule to another category, remove the diagnostic and add a new one, with an ID of that category.
 No file records the suppression IDs that have shipped, so their constants stay in `SuppressionIds.cs` even when the suppression is removed.
 
 ## The definition files

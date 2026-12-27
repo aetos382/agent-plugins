@@ -8,16 +8,17 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
 cp -R "${here}/fixtures/$1/." .
 
-# Kept out of git, so that the skill sees nothing but the fixture in git status.
+# The skill does not start with uncommitted changes, so .eval and the dotfiles that the sandbox of a run puts at the
+# root are kept out of git status. This does not affect the dotfiles of the fixture, which are committed.
 mkdir .eval
 cp "${here}/record.sh" .eval/record.sh
 
 git init --quiet --initial-branch main
-printf '/.eval/\n' >> .git/info/exclude
 git config user.name eval
 git config user.email eval@example.invalid
 git config commit.gpgsign false
-git add --all
+git add --all -- . ':(top,exclude).eval'
+printf '/.*\n' >> .git/info/exclude
 git commit --quiet --message 'Initial state'
 
 # The remote is where the skill gets the URL of a rule page from. Nothing is at the other end of it, so the

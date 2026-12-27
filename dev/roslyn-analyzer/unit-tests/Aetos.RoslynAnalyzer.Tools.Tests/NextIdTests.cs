@@ -33,10 +33,7 @@ public sealed class NextIdTests(TestContext testContext) : IDisposable
     [TestMethod]
     public void IDがまだ無いとき_カテゴリと接頭辞を指定すると_カテゴリ番号1の最初のIDを返す()
     {
-        var next = this.NextId(0, "--category", "Usage", "--prefix", "ABC");
-
-        Assert.AreEqual("ABC1001", Id(next));
-        Assert.IsTrue(next["newCategory"]!.GetValue<bool>());
+        Assert.AreEqual("ABC1001", Id(this.NextId(0, "--category", "Usage", "--prefix", "ABC")));
     }
 
     [TestMethod]
@@ -84,10 +81,7 @@ public sealed class NextIdTests(TestContext testContext) : IDisposable
             "public const string C = \"ABC2001\";");
         this._solution.WriteNewRules(Unshipped, ("ABC1001", "Design"), ("ABC1002", "Design"), ("ABC2001", "Usage"));
 
-        var next = this.NextId(0, "--category", "Design");
-
-        Assert.AreEqual("ABC1003", Id(next));
-        Assert.IsFalse(next["newCategory"]!.GetValue<bool>());
+        Assert.AreEqual("ABC1003", Id(this.NextId(0, "--category", "Design")));
     }
 
     /// <summary>The row a rule got when it first shipped is enough, whether or not its removal has shipped too.</summary>
@@ -133,20 +127,6 @@ public sealed class NextIdTests(TestContext testContext) : IDisposable
 
         Assert.AreEqual("ABC1003", Id(this.NextId(0, "--category", "Design")));
         Assert.AreEqual("ABC3001", Id(this.NextId(0, "--category", "Naming")));
-    }
-
-    [TestMethod]
-    public void 診断のカテゴリが後から変わったとき_IDを求めると_番号は最初のカテゴリのものとする()
-    {
-        this._solution.WriteDiagnostics("Design", "ABC1001");
-        this._solution.Write(
-            Shipped,
-            "### Changed Rules\n\nRule ID | New Category | New Severity | Old Category | Old Severity | Notes\n"
-            + "--------|--------------|--------------|--------------|--------------|------\n"
-            + "ABC1001 | Usage | Warning | Design | Warning | Note\n");
-
-        Assert.AreEqual("ABC1002", Id(this.NextId(0, "--category", "Design")));
-        Assert.AreEqual("ABC2001", Id(this.NextId(0, "--category", "Usage")));
     }
 
     /// <summary>The number has room for 99 categories, so the tenth makes the IDs one digit longer.</summary>

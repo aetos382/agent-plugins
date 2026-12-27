@@ -24,4 +24,4 @@ The command reports the `page` and its `url`, `https://github.com/<owner>/<repos
 The owner and the repository come from the `origin` remote, which has to be on github.com.
 The branch is always `main`, whatever the default branch or the one that is checked out is called.
 
-An `error` ends the run before anything is written, like any other deviation from the layout.
+An `error` is a deviation from the layout.
