@@ -1,35 +1,10 @@
 <Project>
-  <PropertyGroup>
-    <LangVersion>14</LangVersion>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>disable</ImplicitUsings>
-    <UseArtifactsOutput>true</UseArtifactsOutput>
-    <ArtifactsPath>$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>
-    <DebugType>portable</DebugType>
-    <CheckForOverflowUnderflow>true</CheckForOverflowUnderflow>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <AnalysisLevel>latest-all</AnalysisLevel>
-    <WarningLevel>9999</WarningLevel>
-    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
-    <DefaultItemExcludesInProjectFolder>
-      $(DefaultItemExcludesInProjectFolder);
-      packages.lock.json;
-      TestResults/**;
-      *.lscache
-    </DefaultItemExcludesInProjectFolder>
-    <DefaultItemExcludes>
-      $(DefaultItemExcludes);
-      *.log;
-      *.binlog
-    </DefaultItemExcludes>
-    <IsPackable>false</IsPackable>
-    <NuGetAuditMode>all</NuGetAuditMode>
-    <DisableImplicitNuGetFallbackFolder>true</DisableImplicitNuGetFallbackFolder>
-    <DisableImplicitLibraryPacksFolder>true</DisableImplicitLibraryPacksFolder>
-  </PropertyGroup>
+  <!-- The version is written here because Renovate regenerates packages.lock.json for a Directory.Build.props, but not
+       for a global.json outside the repository root. -->
+  <Sdk Name="Aetos.Build.Sdk" Version="0.2.0" />
 
-  <PropertyGroup Condition="'$(CI)' == 'true'">
-    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  <PropertyGroup>
+    <!-- The tests compile the helper tool's sources, which must also compile with the .NET 10 SDK. -->
+    <LangVersion>14</LangVersion>
   </PropertyGroup>
 </Project>
