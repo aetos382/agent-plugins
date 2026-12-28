@@ -17,6 +17,9 @@
     "ghcr.io/devcontainers/features/docker-in-docker:4": {
       "moby": false
     },
+    "ghcr.io/devcontainers/features/dotnet:2": {
+      "version": "11.0.101"
+    },
     "ghcr.io/devcontainers/features/github-cli:1": {},
     "ghcr.io/devcontainers/features/node:2": {
       "nodeGypDependencies": false
