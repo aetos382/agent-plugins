@@ -28,12 +28,13 @@ dotnet test                        # ソリューション全体（RoslynAnalyze
 
 ## ビルド設定の前提
 
+- 共通の設定（下の `ImplicitUsings` から `AnalysisLevel` まで、コード スタイル、`RestoreLockedMode` など）は、MSBuild SDK の [Aetos.Build.Sdk](https://github.com/aetos382/msbuild-sdks/blob/main/Sources/Aetos.Build.Sdk/README.md) が決める。`dev/roslyn-analyzer/Directory.Build.props` で読み込む。
 - `ImplicitUsings` は無効。`using` は全て明示する。
 - 出力は各プロジェクトの `bin`/`obj` ではなく `artifacts/`（`UseArtifactsOutput`）。
 - `AnalysisLevel=latest-all` かつ `WarningLevel=9999`。警告は多いが `TreatWarningsAsErrors` は false。
 - パッケージを追加・更新したら、restore 後に `packages.lock.json` を必ずコミットする（CI は `RestoreLockedMode` で復元する）。
 - 補助ツールが使うパッケージのバージョンは、`plugins/roslyn-analyzer/tools/Directory.Packages.props` と `dev/roslyn-analyzer/Directory.Packages.props` の両方に書き、同じにする。片方から import しないのは、Renovate が `packages.lock.json` を作り直すのが、更新した `Directory.Packages.props` より下のディレクトリのプロジェクトだけだからである。
-- MSTest.Sdk のバージョンは、同じ理由で `global.json` ではなくテスト プロジェクトの `Sdk` 属性に書く。Renovate は、リポジトリの直下にない `global.json` の更新では `packages.lock.json` を作り直さない。
+- MSTest.Sdk のバージョンはテスト プロジェクトの `Sdk` 属性に、Aetos.Build.Sdk のバージョンは `Directory.Build.props` の `Sdk` 要素に書き、`global.json` には書かない。Renovate は、リポジトリの直下にない `global.json` の更新では `packages.lock.json` を作り直さない。
 
 ## 補助ツール
 
