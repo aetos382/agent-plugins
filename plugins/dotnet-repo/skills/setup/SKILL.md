@@ -16,7 +16,7 @@ Reply to the user in the language they use. This skill writes files in the worki
 1. Determine the target repository: the one the user names, otherwise the one that contains the working directory. Run every command of this skill in its root (`git rev-parse --show-toplevel`). When there is no Git repository, or when the root ignores directories that hold other Git repositories and the user did not name the target, stop and ask which repository is meant.
 2. Check for uncommitted changes with `git status --short`. When a destination file of section 3 has any, ask the user to commit or stash them first, so that the changes of this skill can be told apart.
 3. List the project files: `git ls-files -co --exclude-standard -- '*.csproj' '*.fsproj' '*.vbproj'`.
-4. Check the version of `Aetos.Build.Sdk` under `msbuild-sdks` in `global.json`. This skill supports **0.1.2 or later, below 0.2.0**.
+4. Check the version of `Aetos.Build.Sdk` under `msbuild-sdks` in `global.json`. This skill supports **0.3.0 or later, below 0.4.0**.
 
    | Found | Do |
    |---|---|
@@ -27,7 +27,7 @@ Reply to the user in the language they use. This skill writes files in the worki
    | No entry, and neither project files nor a `Directory.Build.props` | Continue; the repository is new. |
 
 5. Read every destination file of section 3 that exists. Look also for files with the same role whose names differ only in case or extension, such as `nuget.config`, `LICENSE.txt`, or `.github/dependabot.yaml`; treat such a file as the existing one and keep its name. Check whether `.github/workflows/actions.lock` exists, and whether there is a dev container: `.devcontainer/devcontainer.json`, `.devcontainer.json`, or `.devcontainer/<name>/devcontainer.json`.
-6. When there are project files, run `dotnet build --no-incremental` in the root and record whether it succeeds and which warnings it reports, to compare with after the change. An incremental build leaves out the warnings of projects it does not compile again. Then run `git status --short` again: the build also restores, which can rewrite a `packages.lock.json` that was out of date. Report such a change to the user; it is not part of this skill's work.
+6. When there are project files, run `dotnet build --no-incremental` in the root and record whether it succeeds and which warnings it reports, to compare with after the change. An incremental build leaves out the warnings of projects it does not compile again. Then run `git status --short` again: the build also restores, which can rewrite a `packages.lock.json` that was out of date, or create a missing one, since the SDK turns lock files on for executables, tests, and packages. Report such a change to the user; it is not part of this skill's work.
 
 ## 2. Resolve template values
 
@@ -67,7 +67,7 @@ For each destination, decide **Create** (it does not exist), **Update** (it exis
 
 Rules for single files:
 
-- **`global.json`**: never change an existing version, neither `sdk.version` nor those in `msbuild-sdks`; Renovate updates them.
+- **`global.json`**: never change an existing version, neither `sdk.version` nor those in `msbuild-sdks`; Renovate updates them. Set `sdk.rollForward` to `disable` instead of the template's value when `git grep --untracked -lE '"Microsoft\.(NET\.ILLink\.Tasks|DotNet\.ILCompiler)"' -- '*packages.lock.json'` finds a file. The .NET SDK adds these packages itself and decides their versions, so with another version of the .NET SDK the restore in CI fails with `NU1004`.
 - **`NuGet.config`**: keep additional sources together with their mappings. With `packageSourceMapping`, a source without a mapping is never used; point it out, and do not change it.
 - **`renovate.json`**: include `presets/devcontainer` in `extends` only when there is a dev container, and `constraints.ghActionsLock` only when `.github/workflows/actions.lock` exists. Keep an existing `ghActionsLock` version. When Renovate is configured in a file of another name (`.github/renovate.json`, `renovate.json5`, `.renovaterc`, and so on), write no `renovate.json`; tell the user to move the settings there first.
 - **`.github/dependabot.yml`**: covers the `devcontainers` ecosystem only. The preset `presets/devcontainer` turns off Renovate's updates of the dev container's Features, because Renovate cannot update `devcontainer-lock.json`. Propose removing other ecosystems, which Renovate updates.
