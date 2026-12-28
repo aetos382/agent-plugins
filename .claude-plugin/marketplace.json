@@ -14,6 +14,11 @@
       "name": "dotnet-repo",
       "source": "./plugins/dotnet-repo",
       "description": "Sets up the configuration files of a .NET repository and keeps them in line with shared conventions."
+    },
+    {
+      "name": "roslyn-analyzer",
+      "source": "./plugins/roslyn-analyzer",
+      "description": "Skills for developing Roslyn analyzers, code fixes, source generators, and diagnostic suppressors."
     }
   ]
 }

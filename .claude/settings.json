@@ -6,6 +6,7 @@
     ],
     "deny": [
       "Edit(**/*-lock.json)",
+      "Edit(**/*.lock.json)",
       "Edit(**/*.lock)"
     ]
   },

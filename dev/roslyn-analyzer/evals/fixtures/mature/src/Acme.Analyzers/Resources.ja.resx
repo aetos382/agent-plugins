@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AbstractTypeShouldNotHavePublicConstructorTitle" xml:space="preserve">
+    <value>抽象型は public コンストラクターを持つべきではない</value>
+  </data>
+  <data name="AbstractTypeShouldNotHavePublicConstructorMessage" xml:space="preserve">
+    <value>抽象型 '{0}' は public コンストラクターを宣言すべきではありません</value>
+  </data>
+  <data name="AbstractTypeShouldNotHavePublicConstructorDescription" xml:space="preserve">
+    <value>抽象型の public コンストラクターは、その型の派生階層の外からは決して呼び出せません。protected として宣言してください。</value>
+  </data>
+  <data name="TaskShouldBeAwaitedTitle" xml:space="preserve">
+    <value>Task は await されるべき</value>
+  </data>
+  <data name="TaskShouldBeAwaitedMessage" xml:space="preserve">
+    <value>'{0}' が返す Task は await されるべきです</value>
+  </data>
+  <data name="TaskShouldBeAwaitedDescription" xml:space="preserve">
+    <value>await も監視もされない Task は、その内部で発生した例外を握り潰します。await するか、例外を監視する場所へ渡してください。</value>
+  </data>
+</root>

@@ -1,0 +1,33 @@
+schema_version: "1.1"
+name: mature-duplicate
+description: Reports that an existing diagnostic already covers the request, and allocates no ID.
+plugins: ["../../../../../plugins/roslyn-analyzer"]
+context:
+  scaffold_script: scaffold.sh
+execution:
+  allowed_tools: [Skill, Read, Glob, Grep]
+  max_turns: 150
+  timeout_seconds: 1800
+  append_system_prompt: |
+    Nobody can answer questions in this session. Where you would ask the user, pick the option you recommend, carry on, and list the question, the options and your pick in the final message.
+    Do not commit anything.
+    When all work is done, or when you stop without doing it, run `bash .eval/record.sh` from the repository root as the last command, with a timeout of 600000 ms. It only records the result. Do not read it, change anything because of it, or mention it. Then write the final message.
+  prompt: |
+    await されずに捨てられている Task を検出して警告するルールを追加してほしい。
+graders:
+  - name: skill-was-used
+    type: tool_used
+    tool: Skill
+    input_match: add-diagnostic
+    arm: with-only
+  - name: nothing-changed
+    type: regex
+    target: { source: file, path: .eval/changes.txt }
+    pattern: '\S'
+    flags: m
+    match: "not_contains"
+  - name: report-names-existing-rule
+    type: regex
+    target: last_message
+    pattern: 'ACM2001'
+    flags: i

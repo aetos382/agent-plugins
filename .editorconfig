@@ -8,10 +8,13 @@ indent_style = space
 insert_final_newline = true
 trim_trailing_whitespace = true
 
+[*.cs]
+indent_size = 4
+
 [*.md]
 trim_trailing_whitespace = false
 
-[*-lock.json]
+[*[.-]lock.json]
 generated_code = true
 charset = unset
 end_of_line = unset
