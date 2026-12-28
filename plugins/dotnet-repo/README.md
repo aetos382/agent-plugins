@@ -28,7 +28,7 @@ Build settings and analyzer rules are not among them. They come from the MSBuild
 - The latest version of [Claude Code](https://claude.com/claude-code).
 - `git`.
 - The .NET SDK, version 10 or later.
-- `Aetos.Build.Sdk` 0.1.2 or later, below 0.2.0. In a repository that already has projects or a `Directory.Build.props`, adopt it before running the skill; in a new one, the skill adds it.
+- `Aetos.Build.Sdk` 0.3.0 or later, below 0.4.0. In a repository that already has projects or a `Directory.Build.props`, adopt it before running the skill; in a new one, the skill adds it.
 - The repository's dependencies are updated by [Renovate](https://github.com/apps/renovate) with the shared presets of [aetos382/renovate-presets](https://github.com/aetos382/renovate-presets).
 - [GitHub CLI](https://cli.github.com/) (`gh`), only for a repository that has `.github/workflows/actions.lock`, to look up the version of gh-actions-lock.
 
