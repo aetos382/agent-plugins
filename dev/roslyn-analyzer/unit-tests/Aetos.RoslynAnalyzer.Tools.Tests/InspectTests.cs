@@ -180,21 +180,12 @@ public sealed class InspectTests(TestContext testContext) : IDisposable
 
     /// <summary>The tests of an analyzer reference Roslyn just as the analyzer does.</summary>
     [TestMethod]
-    [DataRow("IsTestProject")]
-    [DataRow("UsingMSTestSdk")]
-    public void Roslynを参照するテストプロジェクトがあるとき_inspectを実行すると_そのプロジェクトを含めない(string property)
+    [DataRow("Contoso.Analyzers.Test")]
+    [DataRow("Contoso.Analyzers.Tests")]
+    [DataRow("Contoso.Analyzers.Tests.Common")]
+    public void Roslynを参照するテストプロジェクトがあるとき_inspectを実行すると_そのプロジェクトを含めない(string name)
     {
-        this._solution.Write(
-            "src/Contoso.Analyzers.Tests/Contoso.Analyzers.Tests.csproj",
-            $"""
-            <Project Sdk="Microsoft.NET.Sdk">
-              <PropertyGroup>
-                <TargetFramework>net10.0</TargetFramework>
-                <{property}>true</{property}>
-              </PropertyGroup>
-              <ItemGroup><PackageReference Include="{Roslyn}" Version="1.0.0" /></ItemGroup>
-            </Project>
-            """);
+        this._solution.WriteProject(name, Roslyn);
 
         Assert.IsEmpty(this.Inspect()["projects"]!.AsArray());
     }

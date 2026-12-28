@@ -115,7 +115,6 @@ internal static class AddResxEntriesCommand
         }
 
         var rootElement = document.DocumentElement!;
-        var newLine = HasCarriageReturnLineFeed(document) ? "\r\n" : "\n";
         var added = new List<string>();
         var skipped = new List<string>();
         foreach (var entry in entries.OrderBy(e => keys[e.Name]))
@@ -126,7 +125,7 @@ internal static class AddResxEntriesCommand
                 continue;
             }
 
-            Insert(rootElement, entry, keys, newLine);
+            Insert(rootElement, entry, keys);
             added.Add(entry.Name);
         }
 
@@ -227,7 +226,7 @@ internal static class AddResxEntriesCommand
         return names.FirstOrDefault(g => g.Count() > 1) is { } same ? $"'{same.Key}' is in the file more than once." : null;
     }
 
-    private static void Insert(XmlElement root, Entry entry, Dictionary<string, SortKey> keys, string newLine)
+    private static void Insert(XmlElement root, Entry entry, Dictionary<string, SortKey> keys)
     {
         var data = DataElements(root);
         var key = keys[entry.Name];
@@ -240,8 +239,8 @@ internal static class AddResxEntriesCommand
 
         var neighbor = previous ?? next;
         var indent = neighbor?.PreviousSibling is XmlWhitespace { Value: { } space } ? space[(space.LastIndexOf('\n') + 1)..] : "  ";
-        var element = CreateData(root.OwnerDocument, entry, newLine + indent);
-        var lead = root.OwnerDocument.CreateWhitespace(newLine + indent);
+        var element = CreateData(root.OwnerDocument, entry, "\n" + indent);
+        var lead = root.OwnerDocument.CreateWhitespace("\n" + indent);
         if (next is not null)
         {
             root.InsertBefore(element, next);
@@ -286,16 +285,6 @@ internal static class AddResxEntriesCommand
             data.AppendChild(document.CreateWhitespace(inner));
             data.AppendChild(child);
         }
-    }
-
-    /// <summary>
-    /// Whether the file has CRLF line breaks, which a new entry has to match. <see cref="XmlDocument"/> does not
-    /// normalize them, so they are still in the tree.
-    /// </summary>
-    private static bool HasCarriageReturnLineFeed(XmlNode node)
-    {
-        return node.ChildNodes.Cast<XmlNode>()
-            .Any(c => c.Value?.Contains("\r\n", StringComparison.Ordinal) == true || HasCarriageReturnLineFeed(c));
     }
 
     private static List<XmlElement> DataElements(XmlElement root)

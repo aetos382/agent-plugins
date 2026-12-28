@@ -59,14 +59,24 @@ internal sealed class ProjectInfo
     }
 
     /// <summary>
-    /// Whether the project has a reporting class, or could get its first one: it references Roslyn and is not a
-    /// test project. One that MSBuild could not evaluate is kept as well, since it may be either.
+    /// Whether a file is the project file of a test project, which goes by its name alone. The tests of an analyzer
+    /// reference Roslyn just as the analyzer does.
+    /// </summary>
+    public static bool IsTest(string path)
+    {
+        var name = Path.GetFileName(path);
+        return name.Contains(".Test.", StringComparison.OrdinalIgnoreCase)
+            || name.Contains(".Tests.", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Whether the project has a reporting class, or could get its first one, since it references Roslyn. One that
+    /// MSBuild could not evaluate is kept as well, since it may do so.
     /// </summary>
     public bool IsCandidate =>
         this._evaluation.Error is not null
-        || (!this._evaluation.IsTrue("IsTestProject")
-            && !this._evaluation.IsTrue("UsingMSTestSdk")
-            && (this._classes.Count > 0 || this._packages.Any(RoslynPackages.Contains)));
+        || this._classes.Count > 0
+        || this._packages.Any(RoslynPackages.Contains);
 
     public JsonObject ToJson()
     {

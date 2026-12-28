@@ -15,7 +15,9 @@ The skill does not implement analysis logic, code fixes, or tests; it prepares e
 The skill is for a solution that starts out empty and gets all its diagnostics from this skill.
 It does not adapt to a solution that is laid out differently: it stops and says what does not fit.
 Some deviations, such as a missing package, show only when the project is built, after the edits: the skill then undoes its edits before it stops.
-So that it can tell its edits from yours, it does not start while the repository has uncommitted changes; commit or stash them first.
+So that it can tell its edits from yours, it does not start while the repository has uncommitted changes.
+Commit each diagnostic before you add the next one.
+Do not stash it instead: the skill would not see its ID and would give the same one to the next diagnostic.
 [`layout.md`](skills/add-diagnostic/references/layout.md) has the full rules; in short:
 
 - The solution has one `DiagnosticIds.cs`, one `SuppressionIds.cs`, one `DiagnosticCategories.cs` and, if needed, one `DiagnosticCustomTags.cs`, all in the same directory, and one ID prefix.

@@ -20,11 +20,6 @@ internal sealed class Evaluation
         return this._properties.TryGetValue(name, out var v) && !string.IsNullOrWhiteSpace(v) ? v.Trim() : null;
     }
 
-    public bool IsTrue(string name)
-    {
-        return string.Equals(this.Property(name), "true", StringComparison.OrdinalIgnoreCase);
-    }
-
     /// <summary>The identities of the items of one type, empty when there are none.</summary>
     public IReadOnlyList<string> Items(string name)
     {
@@ -69,7 +64,7 @@ internal static class MsBuild
     // Properties and items the workflow reads. Requesting at least one item keeps the output JSON, which a
     // single -getProperty would not be.
     private static readonly string[] Properties =
-        ["NeutralLanguage", "RootNamespace", "IsTestProject", "UsingMSTestSdk"];
+        ["NeutralLanguage", "RootNamespace"];
     private static readonly string[] Items =
         ["PackageReference"];
 
@@ -101,8 +96,8 @@ internal static class MsBuild
 
         if (result.ExitCode != 0)
         {
-            var message = string.IsNullOrWhiteSpace(result.StdErr) ? result.StdOut : result.StdErr;
-            return Evaluation.Failed(FirstLines(message, 3));
+            // Both, since MSBuild writes errors to either and may write nothing but a warning to stderr.
+            return Evaluation.Failed(JoinLines(result.StdOut + "\n" + result.StdErr));
         }
 
         try
@@ -115,9 +110,8 @@ internal static class MsBuild
         }
     }
 
-    private static string FirstLines(string text, int count)
+    private static string JoinLines(string text)
     {
-        return string.Join(" ",
-            text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(count));
+        return string.Join(" ", text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
     }
 }

@@ -77,8 +77,9 @@ Track the steps as a todo list, so that an interrupted run shows how far it got.
 ### Step 1: Inspect the solution
 
 Run `git -C "$R" status --porcelain` before anything else.
-When it lists anything, untracked files included, stop and advise the user to commit or stash the changes first.
-Do neither for them.
+When it lists anything, untracked files included, stop and advise the user to commit the changes first.
+Mention `git stash` only when no change adds a diagnostic or a suppression: a stashed ID is out of sight, so the next one would get the same number.
+Do neither on your own.
 
 Then run `inspect`.
 An `error` is a deviation from the layout.
@@ -121,8 +122,8 @@ They write nothing.
 
 ### Step 5: Edit
 
-Follow the existing indentation, line endings and byte order mark of each file.
-A new file takes them from a neighbor of the same kind.
+Follow the existing indentation and byte order mark of each file; a new file takes them from a neighbor of the same kind.
+End every new line with LF, whatever the rest of the file has.
 
 1. **ID**: add the constant to `DiagnosticIds.cs` in the order of the numbers, or at the end of `SuppressionIds.cs`.
 2. **Category**: when `DiagnosticCategories.cs` has no constant for it, add one.
@@ -155,7 +156,10 @@ These come from the project, so they are for the user to correct:
 ### Step 7: Report
 
 List the ID and name, the files changed, and the help link.
-Name what is left to the user: the analysis or suppression logic, tests, and committing the changes, without which the next diagnostic cannot be added.
+Name what is left to the user: the analysis or suppression logic, and tests.
+
+End by recommending to commit the changes now, and ask whether to do it; commit only when the user agrees.
+Give the reason: the next diagnostic cannot be added before that, and stashing the changes instead would give it the same ID.
 
 ## Rules that always hold
 

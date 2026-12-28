@@ -60,7 +60,6 @@ Whether tracking actually runs is only observable, never inferable: build once w
 A clean build proves nothing, because a tracking analyzer that never loads also produces one.
 If the project compiles and neither RS2000 nor RS2008 appears, the project has to reference `Microsoft.CodeAnalysis.Analyzers`, which is for the user to correct.
 
-Use CRLF or LF to match the existing file.
 End the file with a single newline.
 
 ## Suppressions

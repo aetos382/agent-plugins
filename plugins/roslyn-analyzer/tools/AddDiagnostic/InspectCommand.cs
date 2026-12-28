@@ -49,7 +49,7 @@ internal static class InspectCommand
             return Json.Fail(string.Join(" ", problems), DefinitionFiles.ProblemsHint);
         }
 
-        var projectFiles = scan.Files(rootPath, "*.csproj").Order(StringComparer.Ordinal).ToList();
+        var projectFiles = scan.Files(rootPath, "*.csproj").Where(p => !ProjectInfo.IsTest(p)).Order(StringComparer.Ordinal).ToList();
         var evaluations = MsBuild.EvaluateAll(projectFiles);
         var projects = projectFiles
             .Select(p => new ProjectInfo(scan, p, evaluations[p]))

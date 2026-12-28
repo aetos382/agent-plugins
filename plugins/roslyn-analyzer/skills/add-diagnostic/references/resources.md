@@ -39,8 +39,11 @@ The command
 - takes only JSON strings for `name`, `value` and `comment`, never an array of lines or an object;
 - keeps the entries in the order of the IDs, diagnostics before suppressions, and within one ID as Title, Message, Description;
 - leaves an entry that is already there alone and lists it under `skipped`;
-- keeps the line breaks and the indentation of the file, and writes it as UTF-8 without a byte order mark, whatever it was read as;
+- follows the indentation of the file, ends the lines it adds with LF, and writes the file as UTF-8 without a byte order mark, whatever it was read as;
 - leaves the file untouched and exits with 1 when the file is not a valid resx or an entry cannot be written.
+
+The JSON file has served its purpose once the command has added its entries.
+To correct an entry after that, edit the resx file itself: running the command again would skip the entry and leave the old text.
 
 A file whose bytes do not match the encoding it declares cannot be read.
 It is for the user to save as UTF-8; decoding it some other way would damage the text.

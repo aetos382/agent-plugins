@@ -4,7 +4,7 @@ namespace Contoso.Analyzers;
 /// Suppression IDs used by the Contoso diagnostic suppressors.
 /// </summary>
 /// <remarks>
-/// Prefix: CTS + 'S'. The sequence is independent from <see cref="DiagnosticIds"/>.
+/// Prefix: CTS + 'S'. The sequence is independent of that of the diagnostic IDs.
 /// Names describe what is allowed (the reason the suppressed diagnostic does not apply).
 /// </remarks>
 public static class SuppressionIds

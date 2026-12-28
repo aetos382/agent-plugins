@@ -21,8 +21,7 @@ public sealed class EvaluationTests
           "Properties": {
             "NeutralLanguage": "  ja  ",
             "LangVersion": "",
-            "TargetFrameworks": "netstandard2.0;net10.0",
-            "IsTestProject": "True"
+            "TargetFrameworks": "netstandard2.0;net10.0"
           },
           "Items": {
             "PackageReference": [
@@ -50,15 +49,6 @@ public sealed class EvaluationTests
 
         Assert.IsNull(evaluation.Property("LangVersion"));
         Assert.IsNull(evaluation.Property("RootNamespace"));
-    }
-
-    [TestMethod]
-    public void 値がTrueのプロパティを真偽値として読むと_大文字と小文字によらず真になる()
-    {
-        var evaluation = Evaluation.Parse(Output);
-
-        Assert.IsTrue(evaluation.IsTrue("IsTestProject"));
-        Assert.IsFalse(evaluation.IsTrue("UsingMSTestSdk"), "an absent property is not true");
     }
 
     [TestMethod]

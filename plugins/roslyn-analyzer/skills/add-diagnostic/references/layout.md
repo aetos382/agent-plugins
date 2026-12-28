@@ -24,6 +24,11 @@ Making them visible to a project, by a linked file or a project reference, is up
 
 A definition file that does not exist yet is created when its first constant is added: next to the other definition files, or in the directory of the target project when there are none.
 
+## Line endings
+
+Text files have LF line endings, with rare exceptions.
+Keeping them that way is not the job of this skill: it writes its own lines with LF, does not check the rest of a file, and does not convert it.
+
 ## IDs
 
 The solution has one prefix of two to six uppercase letters, written `ABC` here.
@@ -47,6 +52,7 @@ The constant of a suppression ID that has shipped is never deleted.
 The **target project** is the one whose analyzer, source generator or suppressor reports the diagnostic.
 A solution can have several projects of that kind, and one is settled on before anything is written.
 No project is in the directory of another project or below it; the skill does not check it.
+The file name of a test project contains `.Test.` or `.Tests.`, such as `Contoso.Analyzers.Tests.csproj`; that is how the skill tells that it is not a target.
 
 The build settings are the defaults of the MSBuild SDK [Aetos.Build.Sdk](https://github.com/aetos382/msbuild-sdks/blob/main/Sources/Aetos.Build.Sdk/README.md), such as `LangVersion` `latest`, nullable reference types and code style warnings in the build.
 The code the skill writes follows them.

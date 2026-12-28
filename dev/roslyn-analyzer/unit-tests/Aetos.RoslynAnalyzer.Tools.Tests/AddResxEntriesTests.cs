@@ -105,18 +105,19 @@ public sealed class AddResxEntriesTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
-    [DataRow("\n", "    ")]
-    [DataRow("\r\n", "\t")]
-    public void 改行とインデントが決まったresxに_追加すると_新しいエントリも同じ改行とインデントになる(string newLine, string indent)
+    [DataRow("    ")]
+    [DataRow("\t")]
+    public void インデントが決まったresxに_追加すると_新しいエントリも同じインデントになり改行はLFになる(string indent)
     {
         this.WriteIds();
         var resx = this._solution.WriteResx();
-        File.WriteAllText(resx, $"<root>{newLine}{indent}<data name=\"ZzzTitle\"><value>z</value></data>{newLine}</root>");
+        File.WriteAllText(resx, $"<root>\n{indent}<data name=\"ZzzTitle\"><value>z</value></data>\n</root>");
 
         this.Add(0, resx, "AaaTitle");
 
-        Assert.Contains($"{newLine}{indent}<data name=\"AaaTitle\"", File.ReadAllText(resx));
-        Assert.AreEqual(newLine == "\r\n", !File.ReadAllText(resx).Replace("\r\n", "").Contains('\n'));
+        var text = File.ReadAllText(resx);
+        Assert.Contains($"\n{indent}<data name=\"AaaTitle\"", text);
+        Assert.DoesNotContain("\r", text);
     }
 
     [TestMethod]

@@ -46,6 +46,11 @@ graders:
     target: { source: file, path: .eval/sources.txt }
     pattern: '^(?=[\s\S]*const string (\w+)\s*=\s*"ACM3001")[\s\S]*DiagnosticDescriptor\s+\1\b'
     flags: m
+  - name: descriptor-uses-resx
+    type: regex
+    target: { source: file, path: .eval/sources.txt }
+    pattern: '^(?=[\s\S]*const string (\w+)\s*=\s*"ACM3001")[\s\S]*DiagnosticDescriptor\s+\1\b[\s\S]{0,800}nameof\(Resources\.\1Title\)'
+    flags: m
   - name: descriptor-registered
     type: regex
     target: { source: file, path: .eval/sources.txt }
