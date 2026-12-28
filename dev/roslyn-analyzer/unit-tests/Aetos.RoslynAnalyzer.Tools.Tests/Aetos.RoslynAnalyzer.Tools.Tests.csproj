@@ -1,6 +1,6 @@
 <!-- The version is written here because Renovate regenerates packages.lock.json for a project file, but not for a
      global.json outside the repository root. -->
-<Project Sdk="MSTest.Sdk/4.4.0">
+<Project Sdk="MSTest.Sdk/4.5.3">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
