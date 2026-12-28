@@ -55,10 +55,7 @@ CTS1001 | Design | Warning | Design | Info | Promoted after stabilizing
    - `AnalyzerReleases.Unshipped.md` from `examples/AnalyzerReleases.Unshipped.md`, replacing the rows.
      Do not add `<AdditionalFiles>` items for them.
      `Microsoft.CodeAnalysis.Analyzers` contributes both items from its own targets, conditioned on the files existing in the project directory, so their absence from the project file means nothing; adding the items by hand duplicates what the package already contributes.
-
-Whether tracking actually runs is only observable, never inferable: build once while the descriptor exists and its row does not, and look for RS2000 (SKILL.md, Step 5).
-A clean build proves nothing, because a tracking analyzer that never loads also produces one.
-If the project compiles and neither RS2000 nor RS2008 appears, the project has to reference `Microsoft.CodeAnalysis.Analyzers`, which is for the user to correct.
+     A pair in a subdirectory is not picked up.
 
 End the file with a single newline.
 
@@ -80,14 +77,3 @@ Do not add suppression IDs to either file.
 | RS2006 | Rule listed again, unchanged, in a later release | Remove the row from Unshipped. |
 | RS2007 | Row or heading malformed, including a release heading in Unshipped | Fix what the message quotes: four columns for New Rules, the exact section heading, `## Release x.y` in Shipped only. |
 | RS2008 | No release-tracking files found | Create the pair. |
-
-## Proving that tracking runs
-
-SKILL.md, Step 5 builds the analyzer project **before** adding the row, which looks backwards and is not.
-The descriptor written before it exists by then with no row to match it, so a release-tracking analyzer that is actually running reports **RS2000** for the new ID, or **RS2008** ("enable analyzer release tracking") when the release files do not exist yet.
-Either one proves tracking runs, at the cost of one build and with no file to restore.
-A clean build after the row is added proves nothing: it is equally consistent with the analyzer never having run.
-
-When the project compiles and neither appears, it does not get `Microsoft.CodeAnalysis.Analyzers`, which `Microsoft.CodeAnalysis.CSharp` normally brings along. Adding it is up to the user.
-Do **not** add `<AdditionalFiles>` items for the release files: the package registers them itself, and their absence from the project file is not a defect.
-The registration is conditioned on the files being in the project directory at evaluation time, which is why a pair created in that step is picked up by the next build without the project file changing — and why a pair placed in a subdirectory is not picked up at all.

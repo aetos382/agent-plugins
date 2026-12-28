@@ -116,7 +116,8 @@ public sealed class AddResxEntriesTests(TestContext testContext) : IDisposable
         this.Add(0, resx, "AaaTitle");
 
         var text = File.ReadAllText(resx);
-        Assert.Contains($"\n{indent}<data name=\"AaaTitle\"", text);
+        Assert.Contains($"\n{indent}<data name=\"AaaTitle\" xml:space=\"preserve\">\n{indent}{indent}<value>", text);
+        Assert.Contains($"</value>\n{indent}</data>", text);
         Assert.DoesNotContain("\r", text);
     }
 

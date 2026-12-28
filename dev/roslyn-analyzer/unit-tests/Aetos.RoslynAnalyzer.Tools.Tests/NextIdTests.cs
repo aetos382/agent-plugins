@@ -100,6 +100,18 @@ public sealed class NextIdTests(TestContext testContext) : IDisposable
     }
 
     [TestMethod]
+    public void 見出しの大文字と小文字が違う出荷済みのIDの定数が消されているとき_同じカテゴリを指定すると_そのIDを避けて返す()
+    {
+        this._solution.WriteDiagnostics("Design", "ABC1001");
+        this._solution.Write(
+            Shipped,
+            "## Release 1.0\n\n### New rules\n\nRule ID | Category | Severity | Notes\n--------|----------|----------|------\n"
+            + "ABC1002 | Design | Warning | B\n");
+
+        Assert.AreEqual("ABC1003", Id(this.NextId(0, "--category", "Design")));
+    }
+
+    [TestMethod]
     public void ほかのカテゴリがあるとき_新しいカテゴリを指定すると_次のカテゴリ番号のIDを返す()
     {
         this._solution.WriteDiagnostics("Design", "ABC1001");

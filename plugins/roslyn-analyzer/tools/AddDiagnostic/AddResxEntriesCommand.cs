@@ -102,7 +102,9 @@ internal static class AddResxEntriesCommand
         var document = new XmlDocument { PreserveWhitespace = true };
         try
         {
-            document.Load(resx);
+            // From a stream, since Load takes a path for a URL and would read "%41" as "A".
+            using var stream = File.OpenRead(resx);
+            document.Load(stream);
         }
         catch (Exception ex) when (ex is XmlException or IOException or UnauthorizedAccessException)
         {
@@ -239,7 +241,7 @@ internal static class AddResxEntriesCommand
 
         var neighbor = previous ?? next;
         var indent = neighbor?.PreviousSibling is XmlWhitespace { Value: { } space } ? space[(space.LastIndexOf('\n') + 1)..] : "  ";
-        var element = CreateData(root.OwnerDocument, entry, "\n" + indent);
+        var element = CreateData(root.OwnerDocument, entry, indent);
         var lead = root.OwnerDocument.CreateWhitespace("\n" + indent);
         if (next is not null)
         {
@@ -263,9 +265,10 @@ internal static class AddResxEntriesCommand
         }
     }
 
-    private static XmlElement CreateData(XmlDocument document, Entry entry, string outer)
+    private static XmlElement CreateData(XmlDocument document, Entry entry, string indent)
     {
-        var inner = outer + (outer.EndsWith('\t') ? "\t" : "  ");
+        // The element is a child of the root, so its own indentation is that of one level.
+        var inner = "\n" + indent + indent;
         var data = document.CreateElement("data");
         data.SetAttribute("name", entry.Name);
         data.SetAttribute("xml:space", "preserve");
@@ -275,7 +278,7 @@ internal static class AddResxEntriesCommand
             Append("comment", entry.Comment);
         }
 
-        data.AppendChild(document.CreateWhitespace(outer));
+        data.AppendChild(document.CreateWhitespace("\n" + indent));
         return data;
 
         void Append(string name, string text)

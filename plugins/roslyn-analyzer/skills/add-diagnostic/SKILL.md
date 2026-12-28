@@ -76,7 +76,7 @@ Track the steps as a todo list, so that an interrupted run shows how far it got.
 
 ### Step 1: Inspect the solution
 
-Run `git -C "$R" status --porcelain` before anything else.
+Run `git -C "$R" status --porcelain --untracked-files=normal` before anything else.
 When it lists anything, untracked files included, stop and advise the user to commit the changes first.
 Mention `git stash` only when no change adds a diagnostic or a suppression: a stashed ID is out of sight, so the next one would get the same number.
 Do neither on your own.
@@ -133,9 +133,7 @@ End every new line with LF, whatever the rest of the file has.
 5. **Descriptor**: add it, and list it in `SupportedDiagnostics` or `SupportedSuppressions` (`references/descriptors.md`).
    A new class starts from `examples/AnalyzerWithDescriptor.cs` or `examples/SuppressorWithDescriptor.cs`, without any analysis logic.
    `helpLinkUri` is the `url` that `doc-url` reported.
-6. **Release tracking** (diagnostics): build the target project before adding the row.
-   It has to compile, since neither rule reports an ID that cannot be resolved, and to report RS2000 or RS2008 on the new ID, which proves that tracking runs.
-   Then add the row (`references/analyzer-releases.md`).
+6. **Release tracking** (diagnostics): add the row to `AnalyzerReleases.Unshipped.md` (`references/analyzer-releases.md`).
 7. **Rule page** (diagnostics): add the page and its index row (`references/documentation.md`).
 
 Definition files that do not exist yet go to `definitionDirectory`, or to the directory of the target project when that is null.

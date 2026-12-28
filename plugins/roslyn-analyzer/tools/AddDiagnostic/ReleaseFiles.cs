@@ -67,7 +67,10 @@ internal sealed partial class ReleaseFiles
     /// <summary>Where the solution departs from the layout, empty when it does not.</summary>
     public IReadOnlyList<string> Problems => this._problems;
 
-    /// <summary>The rows under New Rules. A shipped rule keeps its row there after it is removed.</summary>
+    /// <summary>
+    /// The rows under New Rules. A shipped rule keeps its row there after it is removed. The case of the heading does
+    /// not matter, as it does not to the release tracking analyzer.
+    /// </summary>
     private static IEnumerable<(string Id, string Category)> ReadNewRules(string file)
     {
         var inNewRules = false;
@@ -75,7 +78,7 @@ internal sealed partial class ReleaseFiles
         {
             if (line is ['#', ..])
             {
-                inNewRules = line.TrimEnd() == "### New Rules";
+                inNewRules = line.TrimEnd().Equals("### New Rules", StringComparison.OrdinalIgnoreCase);
             }
             else if (inNewRules && Row.Match(line) is { Success: true } row)
             {

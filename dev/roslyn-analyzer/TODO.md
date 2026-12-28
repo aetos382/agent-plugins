@@ -13,6 +13,7 @@
 - `category` 引数と、ID の番号が表すカテゴリの不一致。番号とカテゴリの対応は、AnalyzerReleases の `### New Rules` の行から読める
 - 出荷した診断のカテゴリの変更。`### Changed Rules` の行で、新しいカテゴリと古いカテゴリが違うものを報告する。カテゴリを変えたいときは、診断を削除して、新しい ID で足し直す
 - 英字だけでないカテゴリ名。`DiagnosticCategories.cs` の定数の値と、AnalyzerReleases の行を見る（補助ツールは、`next-id` に渡された名前しか見ない）
+- 接頭辞の不揃い。ID の定数と、AnalyzerReleases の行を見る（補助ツールは、定数どうししか比べず、接頭辞の違う行は無視する）
 - ディスクリプタのフィールド名と ID 定数名の不一致
 - ID の重複。RS1019 と重なりそうなので、試して、重なっていれば外す
 - `DiagnosticIds.cs` か `SuppressionIds.cs` に、`const string` でないフィールドがある（補助ツールは見ない）
@@ -106,6 +107,6 @@ RS1007 は、文字列を直接書いたディスクリプタを報告するが�
 実測: `Resources.resx`（Alpha, Beta）と `Resources.fr.resx`（Alpha, Gamma）を持つプロジェクトは、`AnalysisLevel=latest-all` と `WarningLevel=9999` の下でも警告ゼロでビルドされる。
 欠落したエントリは実行時に中立言語へフォールバックし、孤児は誰も参照できない `fr/*.resources.dll` に入って出荷される。
 
-これらを別プラグインに出す場合、補助ツールから流用できるのは、`AddResxEntriesCommand` の、改行とインデントを保って resx に書き込む部分だけである。
+これらを別プラグインに出す場合、補助ツールから流用できるのは、`AddResxEntriesCommand` の、既存の内容を保ち、インデントを合わせて resx に書き込む部分だけである（足す行の改行は LF）。
 受け付ける文字列の名前、並び順、`ProjectInfo` の resx ファイルの検出は、`add-diagnostic` の決まりに合わせてある。
 重複させる、共有パッケージに切り出す、1 つのツールを NuGet パッケージにして両プラグインから使う、のいずれか。未決。
