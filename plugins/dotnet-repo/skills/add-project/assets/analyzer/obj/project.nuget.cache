@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "dgSpecHash": "J5LTNBTo8f4=",
+  "success": false,
+  "projectFilePath": "/workspaces/dotnet-mega-repo/repos/agent-plugins/plugins/dotnet-repo/skills/add-project/assets/analyzer/analyzer.csproj",
+  "expectedPackageFiles": [],
+  "logs": [
+    {
+      "code": "NU1015",
+      "level": "Error",
+      "message": "The following PackageReference item(s) do not have a version specified: Aetos.CSharpPolyfills, Aetos.ResxSourceGenerator, Microsoft.CodeAnalysis.CSharp",
+      "projectPath": "/workspaces/dotnet-mega-repo/repos/agent-plugins/plugins/dotnet-repo/skills/add-project/assets/analyzer/analyzer.csproj",
+      "filePath": "/workspaces/dotnet-mega-repo/repos/agent-plugins/plugins/dotnet-repo/skills/add-project/assets/analyzer/analyzer.csproj",
+      "targetGraphs": []
+    }
+  ]
+}

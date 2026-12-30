@@ -1,0 +1,88 @@
+{
+  "format": 1,
+  "restore": {
+    "/workspaces/dotnet-mega-repo/repos/agent-plugins/plugins/dotnet-repo/skills/add-project/assets/analyzer/analyzer.csproj": {}
+  },
+  "projects": {
+    "/workspaces/dotnet-mega-repo/repos/agent-plugins/plugins/dotnet-repo/skills/add-project/assets/analyzer/analyzer.csproj": {
+      "version": "1.0.0",
+      "restore": {
+        "projectUniqueName": "/workspaces/dotnet-mega-repo/repos/agent-plugins/plugins/dotnet-repo/skills/add-project/assets/analyzer/analyzer.csproj",
+        "projectName": "analyzer",
+        "projectPath": "/workspaces/dotnet-mega-repo/repos/agent-plugins/plugins/dotnet-repo/skills/add-project/assets/analyzer/analyzer.csproj",
+        "packagesPath": "/home/vscode/.nuget/packages/",
+        "outputPath": "/workspaces/dotnet-mega-repo/repos/agent-plugins/plugins/dotnet-repo/skills/add-project/assets/analyzer/obj/",
+        "projectStyle": "PackageReference",
+        "configFilePaths": [
+          "/home/vscode/.nuget/NuGet/NuGet.Config"
+        ],
+        "originalTargetFrameworks": [
+          "netstandard2.0"
+        ],
+        "sources": {
+          "https://api.nuget.org/v3/index.json": {}
+        },
+        "frameworks": {
+          "netstandard2.0": {
+            "framework": "netstandard2.0",
+            "targetAlias": "netstandard2.0",
+            "projectReferences": {}
+          }
+        },
+        "warningProperties": {
+          "warnAsError": [
+            "NU1605"
+          ]
+        },
+        "restoreAuditProperties": {
+          "enableAudit": "true",
+          "auditLevel": "low",
+          "auditMode": "direct"
+        },
+        "SdkAnalysisLevel": "11.0.100"
+      },
+      "frameworks": {
+        "netstandard2.0": {
+          "framework": "netstandard2.0",
+          "targetAlias": "netstandard2.0",
+          "dependencies": {
+            "Aetos.CSharpPolyfills": {
+              "include": "Runtime, Build, Native, ContentFiles, Analyzers, BuildTransitive",
+              "suppressParent": "All",
+              "target": "Package",
+              "version": "(, )"
+            },
+            "Aetos.ResxSourceGenerator": {
+              "include": "Runtime, Build, Native, ContentFiles, Analyzers, BuildTransitive",
+              "suppressParent": "All",
+              "target": "Package",
+              "version": "(, )"
+            },
+            "Microsoft.CodeAnalysis.CSharp": {
+              "target": "Package",
+              "version": "(, )"
+            },
+            "NETStandard.Library": {
+              "suppressParent": "All",
+              "target": "Package",
+              "version": "[2.0.3, )",
+              "autoReferenced": true
+            }
+          },
+          "imports": [
+            "net461",
+            "net462",
+            "net47",
+            "net471",
+            "net472",
+            "net48",
+            "net481"
+          ],
+          "assetTargetFallback": true,
+          "warn": true,
+          "runtimeIdentifierGraphPath": "/usr/share/dotnet/sdk/11.0.101/RuntimeIdentifierGraph.json"
+        }
+      }
+    }
+  }
+}

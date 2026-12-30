@@ -110,7 +110,7 @@ Present the steps that apply as a checklist, with the owner and repository fille
 
 1. **Renovate**: install the [Renovate GitHub App](https://github.com/apps/renovate) for the repository. It starts to open pull requests once `renovate.json` is on the default branch.
 2. **Dependabot**: in Settings → Advanced Security, enable Dependabot alerts and disable Dependabot security updates. Renovate opens the pull requests for vulnerable dependencies.
-3. **CI**: in a repository without projects, the `test` job of the CI workflow fails until there is a solution with a test project that has at least one test.
+3. **CI**: in a repository without projects, the `test` job of the CI workflow fails until there is a solution with a test project that has at least one test. For an analyzer or a source generator, `/dotnet-repo:add-project` creates them.
 4. **Dev container**: after creating it, rebuild the container or create a new codespace, and commit the `.devcontainer/devcontainer-lock.json` that this generates. Outside a dev container, run `git config set --append --local include.path ../.gitconfig` once to enable the hooks, and `pwsh .claude/install-plugins.ps1` to install the plugins.
 5. **Branch rules**, when the default branch is to be protected (Settings → Rules → Rulesets): require a pull request and the status checks of CI.
 6. **Lock files**: when a merge or rebase reports a conflict in `packages.lock.json`, resolve the project files first and then run `dotnet restore --force-evaluate`, instead of editing the lock file.
