@@ -1,7 +1,7 @@
 <Project>
   <!-- The version is written here because Renovate regenerates packages.lock.json for a Directory.Build.props, but not
        for a global.json outside the repository root. -->
-  <Sdk Name="Aetos.Build.Sdk" Version="0.3.0" />
+  <Sdk Name="Aetos.Build.Sdk" Version="0.4.0" />
 
   <PropertyGroup>
     <!-- The tests compile the helper tool's sources, which must also compile with the .NET 10 SDK. -->
