@@ -4,7 +4,7 @@ paths:
 ---
 # dotnet-repo
 
-.NET のリポジトリの設定ファイルと CI ワークフローを配るエージェント プラグイン。
+.NET のリポジトリの設定ファイル、CI ワークフロー、dev container の定義を配るエージェント プラグイン。
 
 ## 利用の前提
 
@@ -15,6 +15,8 @@ paths:
 - 配るのは、パッケージで配れず、リポジトリにファイルとして要るものだけである。ビルドの設定とアナライザーの規則は aetos382/msbuild-sdks の SDK で配るので、雛形に入れない。
 - 初回の展開も、その後の追従も、`setup` スキル 1 つで行う。`dotnet new` のテンプレートは使わない。
 - CI ワークフローは、aetos382/actions の composite action（`dotnet-test`）を呼ぶだけの短いものを配る。ビルドとテストの手順は composite action に置き、雛形に書かない。
+- リポジトリを 1 つだけ開いて作業できるようにする。そのために、dev container、Claude Code の設定、Git フックの登録も配る。
+- dev container は、無いリポジトリに作るだけにし、既存のものには追従させない。バージョンは Renovate と Dependabot が更新し、それ以外はリポジトリごとに違うためである。
 - リポジトリ独自の行は残す。
 
 ## SDK との関係
@@ -23,5 +25,5 @@ paths:
 
 ## 雛形のファイル名
 
-- `editorconfig`、`gitattributes`、`gitignore` は、先頭のドットを付けない。付けると、このリポジトリの `assets/` の下で効いてしまうためである。
+- `editorconfig`、`gitattributes`、`gitconfig`、`gitignore` と、ディレクトリの `claude`、`devcontainer`、`githooks` は、先頭のドットを付けない。付けると、このリポジトリの `assets/` の下で効いてしまうためである。
 - `global.json` は `global.template.json` にする。`global.json` のままだと、このリポジトリの Renovate が更新の対象にするためである。

@@ -1,0 +1,7 @@
+# Config-based hooks, which need Git 2.54 or later. They run only when .git/config includes this file:
+#   git config set --append --local include.path ../.gitconfig
+
+# The branch ruleset on GitHub protects the default branch. This only catches a forgotten topic branch early.
+[hook "block-commit-to-main"]
+  event = pre-commit
+  command = bash .githooks/block-commit-to-main.sh
