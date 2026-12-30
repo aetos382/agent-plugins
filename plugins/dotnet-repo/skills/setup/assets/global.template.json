@@ -5,7 +5,8 @@
     "allowPrerelease": false
   },
   "msbuild-sdks": {
-    "Aetos.Build.Sdk": "__AETOS_BUILD_SDK_VERSION__"
+    "Aetos.Build.Sdk": "__AETOS_BUILD_SDK_VERSION__",
+    "MSTest.Sdk": "__MSTEST_SDK_VERSION__"
   },
   "test": {
     "runner": "Microsoft.Testing.Platform"
