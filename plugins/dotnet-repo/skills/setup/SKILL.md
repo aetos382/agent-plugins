@@ -1,11 +1,11 @@
 ---
 name: setup
-description: This skill should be used when the user asks to "set up a .NET repository", "initialize a C# repository", "bring this .NET repo up to date with my conventions", "update .editorconfig and .gitattributes to the shared version", "apply the shared .NET repository settings", or runs /dotnet-repo:setup. Creates the root configuration files of a .NET repository that uses Aetos.Build.Sdk (.editorconfig, .gitattributes, .gitignore, NuGet.config, global.json, renovate.json, and others), or updates them to the current templates.
+description: This skill should be used when the user asks to "set up a .NET repository", "initialize a C# repository", "bring this .NET repo up to date with my conventions", "update .editorconfig and .gitattributes to the shared version", "apply the shared .NET repository settings", or runs /dotnet-repo:setup. Creates the root configuration files of a .NET repository that uses Aetos.Build.Sdk (.editorconfig, .gitattributes, .gitignore, NuGet.config, global.json, renovate.json, the CI workflow, and others), or updates them to the current templates.
 ---
 
 # Set up a .NET repository
 
-Create the root configuration files of the current Git repository from the templates in `assets/`, or bring existing ones in line with them. The same steps serve a new repository and later updates.
+Create the root configuration files and the CI workflow of the current Git repository from the templates in `assets/`, or bring existing ones in line with them. The same steps serve a new repository and later updates.
 
 The templates hold only what cannot be distributed as a package. Build settings and analyzer rules come from the MSBuild SDK [Aetos.Build.Sdk](https://github.com/aetos382/msbuild-sdks/blob/main/Sources/Aetos.Build.Sdk/README.md); never copy them into a repository.
 
@@ -26,7 +26,7 @@ Reply to the user in the language they use. This skill writes files in the worki
    | No entry, and there are project files or a `Directory.Build.props` | Stop. Tell the user to adopt the SDK first, as its README describes. Finding which existing properties duplicate the SDK's is a decision for each repository, which this skill does not make. |
    | No entry, and neither project files nor a `Directory.Build.props` | Continue; the repository is new. |
 
-5. Read every destination file of section 3 that exists. Look also for files with the same role whose names differ only in case or extension, such as `nuget.config`, `LICENSE.txt`, or `.github/dependabot.yaml`; treat such a file as the existing one and keep its name. Check whether `.github/workflows/actions.lock` exists, and whether there is a dev container: `.devcontainer/devcontainer.json`, `.devcontainer.json`, or `.devcontainer/<name>/devcontainer.json`.
+5. Read every destination file of section 3 that exists. Look also for files with the same role whose names differ only in case or extension, such as `nuget.config`, `LICENSE.txt`, or `.github/dependabot.yaml`; treat such a file as the existing one and keep its name. The existing CI workflow is the one that `grep -lE 'uses: aetos382/actions/dotnet-test@' .github/workflows/*` finds, whatever its name; when it finds none, note the workflows that build or test the projects in another way. Check whether `.github/workflows/actions.lock` exists, and whether there is a dev container: `.devcontainer/devcontainer.json`, `.devcontainer.json`, or `.devcontainer/<name>/devcontainer.json`.
 6. When there are project files, run `dotnet build --no-incremental` in the root and record whether it succeeds and which warnings it reports, to compare with after the change. An incremental build leaves out the warnings of projects it does not compile again. Then run `git status --short` again: the build also restores, which can rewrite a `packages.lock.json` that was out of date, or create a missing one, since the SDK turns lock files on for executables, tests, and packages. Report such a change to the user; it is not part of this skill's work.
 
 ## 2. Resolve template values
@@ -37,6 +37,10 @@ Resolve only the values that a file to be written needs. Never leave a placehold
 |---|---|
 | `__DOTNET_SDK_VERSION__` | The highest version without a prerelease suffix in `dotnet --list-sdks` |
 | `__AETOS_BUILD_SDK_VERSION__` | The highest version in the supported range: `dotnet package search Aetos.Build.Sdk --exact-match --source https://api.nuget.org/v3/index.json --format json` |
+| `__MSTEST_SDK_VERSION__` | The highest version without a prerelease suffix: `dotnet package search MSTest.Sdk --exact-match --source https://api.nuget.org/v3/index.json --format json` |
+| `__DEFAULT_BRANCH__` | The default branch: `gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`. When there is no repository on GitHub yet, ask the user. |
+| `__CHECKOUT_TAG__`, `__SETUP_DOTNET_TAG__` | The latest release of `actions/checkout` and of `actions/setup-dotnet`, as its tag, looked up as below |
+| `__AETOS382_ACTIONS_TAG__` | The highest tag `vX.Y.Z` of `aetos382/actions`, which publishes tags but no releases: `git ls-remote --tags --refs https://github.com/aetos382/actions 'refs/tags/v*'` |
 | `__GH_ACTIONS_LOCK_VERSION__` | The latest release of `github/gh-actions-lock`, as its tag: `gh release view -R github/gh-actions-lock --json tagName --jq .tagName` |
 | `__YEAR__` | The current year |
 
@@ -50,6 +54,7 @@ Resolve only the values that a file to be written needs. Never leave a placehold
 | `assets/NuGet.config` | `NuGet.config` | Merge |
 | `assets/global.template.json` | `global.json` | Merge |
 | `assets/renovate.json` | `renovate.json` | Merge |
+| `assets/ci.yml` | `.github/workflows/ci.yml`, or the existing CI workflow | Merge |
 | `assets/dependabot-devcontainers.yml` | `.github/dependabot.yml`, only with a dev container | Merge |
 | `assets/Directory.Build.props` | `Directory.Build.props` | Keep |
 | `assets/Directory.Packages.props` | `Directory.Packages.props` | Keep |
@@ -67,10 +72,11 @@ For each destination, decide **Create** (it does not exist), **Update** (it exis
 
 Rules for single files:
 
-- **`global.json`**: never change an existing version, neither `sdk.version` nor those in `msbuild-sdks`; Renovate updates them. Set `sdk.rollForward` to `disable` instead of the template's value when `git grep --untracked -lE '"Microsoft\.(NET\.ILLink\.Tasks|DotNet\.ILCompiler)"' -- '*packages.lock.json'` finds a file. The .NET SDK adds these packages itself and decides their versions, so with another version of the .NET SDK the restore in CI fails with `NU1004`.
+- **`global.json`**: never change an existing version, neither `sdk.version` nor those in `msbuild-sdks`; Renovate updates them. In a repository with project files, add `MSTest.Sdk` to `msbuild-sdks` only when a project uses that SDK without a version of its own. Set `sdk.rollForward` to `disable` instead of the template's value when `git grep --untracked -lE '"Microsoft\.(NET\.ILLink\.Tasks|DotNet\.ILCompiler)"' -- '*packages.lock.json'` finds a file. The .NET SDK adds these packages itself and decides their versions, so with another version of the .NET SDK the restore in CI fails with `NU1004`.
 - **`NuGet.config`**: keep additional sources together with their mappings. With `packageSourceMapping`, a source without a mapping is never used; point it out, and do not change it.
-- **`renovate.json`**: include `presets/devcontainer` in `extends` only when there is a dev container, and `constraints.ghActionsLock` only when `.github/workflows/actions.lock` exists. Keep an existing `ghActionsLock` version. When Renovate is configured in a file of another name (`.github/renovate.json`, `renovate.json5`, `.renovaterc`, and so on), write no `renovate.json`; tell the user to move the settings there first.
+- **`renovate.json`**: include `presets/devcontainer` in `extends` only when there is a dev container, and `constraints.ghActionsLock` only when `.github/workflows/actions.lock` exists or this run creates it. Keep an existing `ghActionsLock` version. When Renovate is configured in a file of another name (`.github/renovate.json`, `renovate.json5`, `.renovaterc`, and so on), write no `renovate.json`; tell the user to move the settings there first.
 - **`.github/dependabot.yml`**: covers the `devcontainers` ecosystem only. The preset `presets/devcontainer` turns off Renovate's updates of the dev container's Features, because Renovate cannot update `devcontainer-lock.json`. Propose removing other ecosystems, which Renovate updates.
+- **CI workflow**: when no workflow calls `aetos382/actions/dotnet-test` but one builds or tests the projects in another way, write no `ci.yml`; point it out and let the user decide. In the existing CI workflow, never change the version of an action, which Renovate updates, and keep additional jobs, steps, and inputs. Leave out the `renovate-config` job when another workflow already calls `aetos382/renovate-presets/.github/workflows/renovate-config.yml`.
 - **`LICENSE`**: before creating it, confirm the license with the user. The SDK declares `BSD-2-Clause-Patent` in packages, so another license also needs `PackageLicenseFile` or `PackageLicenseExpression` in the projects.
 
 ### Approval
@@ -79,7 +85,9 @@ Present the plan as a table (destination, action, summary of changes), followed 
 
 ## 4. Apply
 
-Write the approved files, then check them:
+Write the approved files. When a workflow was created or its `uses` changed, run `gh actions-lock` in the root: it pins every action to its commit in `.github/workflows/actions.lock`. It needs the gh extension `github/gh-actions-lock`; when it is not installed, tell the user to install it with `gh extension install github/gh-actions-lock`, and never write `actions.lock` by hand. The lock file belongs in the same commit as the workflow.
+
+Then check the files:
 
 1. Search the written files for a leftover `__[A-Z_]+__`.
 2. Run `dotnet --version` in the root, which fails when no installed SDK satisfies `global.json`.
@@ -93,7 +101,7 @@ Present the steps that apply as a checklist, with the owner and repository fille
 
 1. **Renovate**: install the [Renovate GitHub App](https://github.com/apps/renovate) for the repository. It starts to open pull requests once `renovate.json` is on the default branch.
 2. **Dependabot**: in Settings → Advanced Security, enable Dependabot alerts and disable Dependabot security updates. Renovate opens the pull requests for vulnerable dependencies.
-3. **CI**: when no workflow calls it yet, add a job with `uses: aetos382/renovate-presets/.github/workflows/renovate-config.yml@main`, which validates `renovate.json`. This skill does not write workflows.
+3. **CI**: in a repository without projects, the `test` job of the CI workflow fails until there is a solution with a test project that has at least one test.
 4. **Branch rules**, when the default branch is to be protected (Settings → Rules → Rulesets): require a pull request and the status checks of CI.
 5. **Lock files**: when a merge or rebase reports a conflict in `packages.lock.json`, resolve the project files first and then run `dotnet restore --force-evaluate`, instead of editing the lock file.
 

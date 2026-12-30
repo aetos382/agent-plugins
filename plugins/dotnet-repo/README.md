@@ -18,8 +18,11 @@ It also runs when you describe the task in your own words. Run it again whenever
 | File | When it already exists |
 |---|---|
 | `.editorconfig`, `.gitattributes`, `.gitignore`, `NuGet.config`, `global.json`, `renovate.json` | Merged with the template. What only your repository has is kept. |
+| `.github/workflows/ci.yml` | A workflow that already calls [`aetos382/actions/dotnet-test`](https://github.com/aetos382/actions) is merged with the template, whatever its name. When another workflow builds or tests the projects, no file is written. |
 | `.github/dependabot.yml` (only with a dev container) | Merged with the template. |
 | `Directory.Build.props`, `Directory.Packages.props`, `LICENSE` | Left as it is. |
+
+When it writes the workflow, the skill also has `gh actions-lock` create or update `.github/workflows/actions.lock`.
 
 Build settings and analyzer rules are not among them. They come from the MSBuild SDK [Aetos.Build.Sdk](https://github.com/aetos382/msbuild-sdks/blob/main/Sources/Aetos.Build.Sdk/README.md), which Renovate updates through `global.json`.
 
@@ -30,7 +33,7 @@ Build settings and analyzer rules are not among them. They come from the MSBuild
 - The .NET SDK, version 10 or later.
 - `Aetos.Build.Sdk` 0.3.0 or later, below 0.4.0. In a repository that already has projects or a `Directory.Build.props`, adopt it before running the skill; in a new one, the skill adds it.
 - The repository's dependencies are updated by [Renovate](https://github.com/apps/renovate) with the shared presets of [aetos382/renovate-presets](https://github.com/aetos382/renovate-presets).
-- [GitHub CLI](https://cli.github.com/) (`gh`), only for a repository that has `.github/workflows/actions.lock`, to look up the version of gh-actions-lock.
+- [GitHub CLI](https://cli.github.com/) (`gh`), signed in, with the [gh-actions-lock](https://github.com/github/gh-actions-lock) extension.
 
 ## Installation
 
