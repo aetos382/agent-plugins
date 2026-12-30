@@ -13,7 +13,7 @@
     {
       "name": "dotnet-repo",
       "source": "./plugins/dotnet-repo",
-      "description": "Sets up the configuration files of a .NET repository and keeps them in line with shared conventions."
+      "description": "Sets up the configuration files of a .NET repository, keeps them in line with shared conventions, and adds projects from templates."
     },
     {
       "name": "roslyn-analyzer",
