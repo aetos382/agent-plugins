@@ -46,8 +46,8 @@ A compiler does not load an analyzer that references a newer `Microsoft.CodeAnal
 
 | Source | Destination |
 |---|---|
-| `assets/analyzer/analyzer.csproj` | `Sources/__PROJECT__/__PROJECT__.csproj` |
-| `assets/analyzer-tests/analyzer-tests.csproj` | `Tests/__PROJECT__.Tests/__PROJECT__.Tests.csproj` |
+| `assets/analyzer/analyzer.csproj.txt` | `Sources/__PROJECT__/__PROJECT__.csproj` |
+| `assets/analyzer-tests/analyzer-tests.csproj.txt` | `Tests/__PROJECT__.Tests/__PROJECT__.Tests.csproj` |
 | `assets/analyzer-tests/PlaceholderTests.cs` | `Tests/__PROJECT__.Tests/PlaceholderTests.cs` |
 | The versions of section 2 | `Directory.Packages.props`, sorted by package ID |
 | `<Solution />` | `<repository name>.slnx`, when there is no solution |

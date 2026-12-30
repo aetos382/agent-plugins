@@ -33,3 +33,4 @@ paths:
 
 - `editorconfig`、`gitattributes`、`gitconfig`、`gitignore` と、ディレクトリの `claude`、`devcontainer`、`githooks` は、先頭のドットを付けない。付けると、このリポジトリの `assets/` の下で効いてしまうためである。
 - `global.json` は `global.template.json` にする。`global.json` のままだと、このリポジトリの Renovate が更新の対象にするためである。
+- プロジェクトの雛形は `*.csproj.txt` にする。`*.csproj` のままだと、VS Code の C# の拡張機能が本物のプロジェクトとして開き、`assets/` の下に `obj/` を作るためである。

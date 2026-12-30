@@ -1,8 +1,0 @@
-is_global = true
-build_property.RootNamespace = analyzer
-build_property.ProjectDir = /workspaces/dotnet-mega-repo/repos/agent-plugins/plugins/dotnet-repo/skills/add-project/assets/analyzer/
-build_property.EnableComHosting = 
-build_property.EnableGeneratedComInterfaceComImportInterop = 
-build_property.CsWinRTUseWindowsUIXamlProjections = false
-build_property.EffectiveAnalysisLevelStyle = 
-build_property.EnableCodeStyleSeverity = 
