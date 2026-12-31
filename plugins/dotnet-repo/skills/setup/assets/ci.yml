@@ -21,7 +21,9 @@ jobs:
         with:
           global-json-file: global.json
 
+      # A template repository has no projects to build.
       - uses: aetos382/actions/dotnet-test@__AETOS382_ACTIONS_TAG__
+        if: ${{ !github.event.repository.is_template }}
 
   # A mistake in renovate.json is easy to miss until Renovate stops after the merge, so validate it before.
   # gh actions-lock does not pin the `uses` of a job, so it refers to @main, as the presets do.
