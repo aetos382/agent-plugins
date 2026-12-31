@@ -62,6 +62,7 @@ Resolve only the values that a file to be written needs. Never leave a placehold
 | `assets/claude/settings.json` | `.claude/settings.json` | Merge |
 | `assets/claude/install-plugins.ps1` | `.claude/install-plugins.ps1` | Merge |
 | `assets/devcontainer/*` | `.devcontainer/*` | Keep, when there is any dev container |
+| None; an empty file | `devcontainer-lock.json`, next to `devcontainer.json` | Keep |
 | `assets/Directory.Build.props` | `Directory.Build.props` | Keep |
 | `assets/Directory.Packages.props` | `Directory.Packages.props` | Keep |
 | `assets/LICENSE-BSD-2-Clause-Patent.txt` | `LICENSE` | Keep |
@@ -85,6 +86,7 @@ Rules for single files:
 - **`.gitconfig`**: the hooks are [config-based hooks](https://git-scm.com/docs/git-hook), which need Git 2.54 or later. When the repository manages hooks in another way, such as `core.hooksPath` or a tool of npm, point it out and write neither `.gitconfig` nor `.githooks/`.
 - **`.claude/settings.json`**: keep additional plugins, permissions, and hooks. When a plugin of the template is set to `false`, leave it. Add `"roslyn-analyzer@aetos382": true` to `enabledPlugins` when a project sets `IsRoslynComponent`, or when the user says that the repository will hold analyzers or source generators; ask in a new repository.
 - **`.devcontainer/`**: the template is for a repository without a dev container. Renovate and Dependabot update the versions in an existing one, and the rest is specific to the repository. In an existing one, only check that its creation commands add `.gitconfig` to `include.path` and run `.claude/install-plugins.ps1`, as `assets/devcontainer/post-create.sh` does, and propose adding what is missing.
+- **`devcontainer-lock.json`**: create it as an empty file with `touch`, for example `touch .devcontainer/devcontainer-lock.json`, and never write its content. The dev container CLI fills in an empty lock file when it builds the container, but versions before 0.87.0, which GitHub Codespaces still uses, do not create a missing one. For a `.devcontainer.json` in the root, the name is `.devcontainer-lock.json`. When the command is denied, do not try another way; show the user the `touch` command to run.
 - **CI workflow**: when no workflow calls `aetos382/actions/dotnet-test` but one builds or tests the projects in another way, write no `ci.yml`; point it out and let the user decide. In the existing CI workflow, never change the version of an action, which Renovate updates, and keep additional jobs, steps, and inputs. Leave out the `renovate-config` job when another workflow already calls `aetos382/renovate-presets/.github/workflows/renovate-config.yml`.
 - **`LICENSE`**: before creating it, confirm the license with the user. The SDK declares `BSD-2-Clause-Patent` in packages, so another license also needs `PackageLicenseFile` or `PackageLicenseExpression` in the projects.
 
@@ -111,7 +113,7 @@ Present the steps that apply as a checklist, with the owner and repository fille
 1. **Renovate**: install the [Renovate GitHub App](https://github.com/apps/renovate) for the repository. It starts to open pull requests once `renovate.json` is on the default branch.
 2. **Dependabot**: in Settings → Advanced Security, enable Dependabot alerts and disable Dependabot security updates. Renovate opens the pull requests for vulnerable dependencies.
 3. **CI**: in a repository without projects, the `test` job of the CI workflow fails until there is a solution with a test project that has at least one test. For an analyzer or a source generator, `/dotnet-repo:add-project` creates them.
-4. **Dev container**: after creating it, rebuild the container or create a new codespace, and commit the `.devcontainer/devcontainer-lock.json` that this generates. Outside a dev container, run `git config set --append --local include.path ../.gitconfig` once to enable the hooks, and `pwsh .claude/install-plugins.ps1` to install the plugins.
+4. **Dev container**: after creating it, commit the empty `devcontainer-lock.json` with it. Then rebuild the container or create a new codespace, and commit the content that this writes to `devcontainer-lock.json`. Outside a dev container, run `git config set --append --local include.path ../.gitconfig` once to enable the hooks, and `pwsh .claude/install-plugins.ps1` to install the plugins.
 5. **Branch rules**, when the default branch is to be protected (Settings → Rules → Rulesets): require a pull request and the status checks of CI.
 6. **Lock files**: when a merge or rebase reports a conflict in `packages.lock.json`, resolve the project files first and then run `dotnet restore --force-evaluate`, instead of editing the lock file.
 

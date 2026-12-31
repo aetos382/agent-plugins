@@ -1,6 +1,6 @@
 {
   "name": "dotnet-repo",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Sets up the configuration files of a .NET repository, keeps them in line with shared conventions, and adds projects from templates.",
   "author": {
     "name": "aetos382"
